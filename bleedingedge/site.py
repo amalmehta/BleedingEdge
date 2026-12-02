@@ -1,6 +1,7 @@
-"""The website's data: four JSON files built from the weekly briefs, for the BleedingEdge Radar page.
+"""The website's data: JSON files built from the weekly briefs and the daily emails, for the BleedingEdge Radar page.
 
     uv run python -m bleedingedge.site            # writes site/*.json (gitignored build output)
+    uv run python -m bleedingedge.site days       # writes only site/days.json (the 7:30 task)
 
 The page (a private claude.ai dashboard) draws everything from these files, so every number on it
 can be traced back here and from here to the repo's data:
@@ -13,6 +14,9 @@ can be traced back here and from here to the repo's data:
   scores.json   each covered topic's score in every brief since 27 Oct 2026 (data/Trends.csv)
   picks.json    every study pick with its ledger grade (data/Picks.csv) and the brief's own words
   record.json   the backtest's track record the brief leads with, read from the round-2 result files
+  days.json     the last 14 days of daily emails, for the Today section: one row per day (lead fact,
+                step, its question), per paper (topic, title, the checked line, abstract) and per
+                deadline. Read from data/cache/daily/days/, which `daily sent` writes; kept off GitHub
 
 Each file is {"rows": [...], "meta": [...]}; meta carries this script's text and its inputs, so a
 reader can check how a number was made. Nothing here changes a number: it only reshapes.
@@ -25,10 +29,13 @@ from pathlib import Path
 from urllib.parse import quote
 
 from . import brief as br
+from .http import CACHE
 from .windows import WINDOW_DAYS
 
 OUT = br.ROOT / "site"
 REPO = "https://github.com/amalmehta/BleedingEdge/blob/main"
+DAYS = CACHE / "daily" / "days"   # written by `daily sent`, one file per email that went out
+KEEP_DAYS = 14                    # how far back the Today section can step (your choice, 2026-12-02)
 SMALL = 30          # the brief's "consensus" line: 30+ bulk papers in 12 weeks (backtest.LOCAL_SMALL_MAX)
 
 
@@ -71,10 +78,33 @@ def record() -> list[dict]:
     return [{"flagged": flagged, "took_off": hit, "candidates": judged, "took_off_any": took_off}]
 
 
+def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
+    """The daily emails of the last `keep` days, flattened to rows the page can draw and mark:
+    kind "day" (one per email), "paper" (in the email's order, pick first) and "deadline"."""
+    today = today or date.today()
+    first = (today - timedelta(days=keep - 1)).isoformat()
+    rows = []
+    for path in sorted(DAYS.glob("20*.json")) if DAYS.exists() else []:
+        if not first <= path.stem <= today.isoformat():
+            continue
+        d = json.loads(path.read_text())
+        n = sum(len(t["papers"]) for t in d["topics"])
+        rows.append({"kind": "day", "date": d["date"], "pick": d["pick"], "lead": d["lead"],
+                     "lead_paper": d["lead_paper"], "step": d["step"], "question": d["question"],
+                     "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"])})
+        for k, t in enumerate(d["topics"]):
+            for p in t["papers"]:
+                rows.append({"kind": "paper", "date": d["date"], "topic": t["topic"], "is_pick": t["is_pick"],
+                             "order": k, "search": t["search"], **p})
+        for r in d["deadlines"]:
+            rows.append({"kind": "deadline", "date": d["date"], **r})
+    return rows
+
+
 def build() -> dict[str, list[dict]]:
     bs = briefs()
     if not bs:
-        return {"topics": [], "series": [], "scores": [], "picks": [], "record": record()}
+        return {"topics": [], "series": [], "scores": [], "picks": [], "record": record(), "days": days()}
     latest = bs[-1]["date"]
     picked = {p["topic"]: p["date"] for p in picks()}
     ex_path = br.ROOT / "data" / "Explainers.json"
@@ -122,17 +152,19 @@ def build() -> dict[str, list[dict]]:
               "peak_12w": int(p["peak_12w"]) if p.get("peak_12w") else None,
               "status": p.get("status") or "open", "graded_on": p.get("checked_on") or ""}
              for p in picks()]
-    return {"topics": topics, "series": series, "scores": scores, "picks": prows, "record": record()}
+    return {"topics": topics, "series": series, "scores": scores, "picks": prows, "record": record(), "days": days()}
 
 
-def write(out: Path = OUT) -> dict[str, Path]:
+def write(out: Path = OUT, only: str = "") -> dict[str, Path]:
     out.mkdir(parents=True, exist_ok=True)
     code = Path(__file__).read_text()
     inputs = {"topics": "data/briefs/*.json, data/Picks.csv, data/Explainers.json", "series": "data/briefs/*.json",
               "scores": "data/Trends.csv", "picks": "data/Picks.csv, briefs/*.md",
-              "record": "data/backtest/Run2024RO/Summary.json, data/backtest/Run2024RO/Holdout/Summary.json"}
+              "record": "data/backtest/Run2024RO/Summary.json, data/backtest/Run2024RO/Holdout/Summary.json",
+              "days": f"data/cache/daily/days/*.json (the last {KEEP_DAYS} days of sent emails)"}
     paths = {}
-    for name, rows in build().items():
+    built = {"days": days()} if only == "days" else build()
+    for name, rows in built.items():
         p = out / f"{name}.json"
         p.write_text(json.dumps({"rows": rows, "meta": [
             {"label": "site.py", "value": code, "type": "code", "lang": "python"},
@@ -143,5 +175,6 @@ def write(out: Path = OUT) -> dict[str, Path]:
 
 
 if __name__ == "__main__":
-    for name, p in write().items():
+    import sys
+    for name, p in write(only=sys.argv[1] if len(sys.argv) > 1 else "").items():
         print(f"{p.relative_to(br.ROOT)}: {len(json.loads(p.read_text())['rows'])} rows, {p.stat().st_size // 1024} KB")

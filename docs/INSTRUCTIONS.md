@@ -144,6 +144,32 @@ uv run python -m bleedingedge.daily compose --hooks site/hooks.json
 
 > Hooks. If compose printed `send: true`, follow `prompts/DailyHooks.md`: read `site/email.json`'s `draft`, write `site/hooks.json`, then run compose again with the same `--site` and `--to` plus `--hooks site/hooks.json`. Send the email that second compose wrote. Put any `dropped` lines in your report.
 
+## Read the day on one page
+
+Each email starts with **Open today's page**. It opens the Radar page, whose top section shows that
+morning's email laid out to read: the lead fact as a headline, today's step, and each topic with a
+small line of its papers over about 3 years, so you can tell whether today's papers sit on a rise.
+Open a paper to read its abstract; tap a topic's name to jump to its full history. Use ‹ Earlier and
+Later › (or the arrow keys) to step back through the last 14 days.
+
+How it gets there: `daily sent` saves each sent email to `data/cache/daily/days/`, and the 7:30 task
+runs this every morning, then uploads the file to the page:
+
+```bash
+uv run python -m bleedingedge.site days
+```
+
+It writes `site/days.json` from the last 14 days. On a day with no email the page keeps showing the
+last day that had one.
+
+The 7:30 task's step for this was added on 2 Dec 2026 (step 5, "Update today's page"). Until this
+code is on `main`, the command doesn't exist there and the task skips the step and says so.
+
+**After merging:** the daily improver deploys `web/radar.html` only when the live page matches its
+last deploy, and the live page was changed outside it. So after merging, set
+`data/cache/improver/deployed.txt` in the project folder to the merge commit, or the improver will
+keep reporting a hand edit and skip page deploys.
+
 ## When something goes wrong
 
 - **`gh auth token` fails** (`CalledProcessError`): run `gh auth login`, then try again.

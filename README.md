@@ -12,6 +12,7 @@ A personal research radar: it looks for AI research topics that are heating up b
 
 - **Run it:** [Setup and instructions](docs/INSTRUCTIONS.md) (one `uv run` command; the first run fetches about 2 hours of data, then re-runs are free)
 - **Results:** [What the backtest found](docs/BACKTEST.md) · [Every count, query and chart](docs/BacktestResults.md)
+- **Reading it:** each daily email links to a private page with that morning's papers, abstracts and each topic's 3-year trend ([how](docs/INSTRUCTIONS.md#read-the-day-on-one-page))
 - **How it works:** [System design](docs/SYSTEM-DESIGN.md) · [What's where](docs/FILE-STRUCTURE.md)
 - **The spec:** [BleedingEdge.md](BleedingEdge.md)
 

@@ -73,7 +73,7 @@ def test_written_files_carry_their_code_and_inputs(paths, tmp_path):
     out = site.write(tmp_path / "site")
     d = json.loads(out["topics"].read_text())
     assert d["meta"][0]["label"] == "site.py" and "def build" in d["meta"][0]["value"]
-    assert set(out) == {"topics", "series", "scores", "picks", "record"}
+    assert set(out) == {"topics", "series", "scores", "picks", "record", "days"}
 
 
 def test_record_matches_the_brief(paths):
@@ -97,3 +97,29 @@ def test_explainers_ride_along_with_their_topic(paths, monkeypatch):
     t = {r["topic"]: r for r in site.build()["topics"]}
     assert (t["small new"]["plain_what"], t["small new"]["plain_why"]) == ("W", "Y")
     assert t["small new"]["plain_sources"][0]["title"] == "t" and t["big crowd"]["plain_what"] == ""
+
+
+def _day(d, topic="flow policies", n=2, deadlines=()):
+    return {"date": d, "pick": topic, "lead": "", "lead_paper": "", "step": "Read.", "question": "", "next": "",
+            "topics": [{"topic": topic, "is_pick": True, "search": "https://export.arxiv.org/x",
+                        "papers": [{"id": f"2612.{d[-2:]}{k}", "title": f"Paper {k}", "line": "", "abstract": "A.",
+                                    "url": "https://arxiv.org/abs/x", "submitted": d} for k in range(n)]}],
+            "deadlines": [{"name": x, "url": "https://a", "deadline": "2026-12-10", "days": 7} for x in deadlines]}
+
+
+def test_days_keep_the_last_14_and_flatten_to_rows(tmp_path, monkeypatch):
+    monkeypatch.setattr(site, "DAYS", tmp_path)
+    for d in ("2026-11-18", "2026-11-19", "2026-12-02", "2026-12-03"):
+        (tmp_path / f"{d}.json").write_text(json.dumps(_day(d, deadlines=("RSS",) if d == "2026-12-02" else ())))
+    from datetime import date
+    rows = site.days(date(2026, 12, 2))
+    assert sorted({r["date"] for r in rows}) == ["2026-11-19", "2026-12-02"]     # 18 Nov is 15 days back; 3 Dec is later
+    day = next(r for r in rows if r["kind"] == "day" and r["date"] == "2026-12-02")
+    assert (day["papers"], day["topics"], day["deadlines"]) == (2, 1, 1)
+    papers = [r for r in rows if r["kind"] == "paper" and r["date"] == "2026-12-02"]
+    assert [p["title"] for p in papers] == ["Paper 0", "Paper 1"] and papers[0]["is_pick"]
+
+
+def test_no_days_yet_is_an_empty_list(tmp_path, monkeypatch):
+    monkeypatch.setattr(site, "DAYS", tmp_path / "missing")
+    assert site.days() == []

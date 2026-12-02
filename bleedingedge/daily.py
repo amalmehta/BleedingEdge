@@ -12,7 +12,7 @@ runs `sent`. Three things can make an email, and nothing else does:
   - Today's step: on Tuesday to Friday, one 30-minute piece of the pick's 2-hour first step, from
     data/steps/<pick date>.json, which the Monday task writes.
   - An opportunity deadline exactly 14, 7, 3 or 1 days away (data/Opportunities.csv).
-The website link rides along but never makes an email by itself. With --to, each topic gets
+The website link sits at the top ("Open today's page") but never makes an email by itself. With --to, each topic gets
 "More like this" / "Less like this" links that open a ready-to-send email to you; the task records
 those and your replies with bleedingedge.feedback before composing, so muted topics aren't watched. Papers count as emailed only once
 `sent` runs, so a failed send shows them again tomorrow.
@@ -24,6 +24,11 @@ line, one line per paper on why it matters, today's step as a question, and the 
 step answers. Composing again with --hooks keeps only lines that pass check_hooks (every number
 appears in its source, short, no hype words) and drops the rest, so the email never says more than
 its sources. The arXiv searches are cached, so the second compose costs nothing.
+
+Today's page (added 2026-12-02): compose also stores the email's content under "day" (every paper with
+its abstract, the step, deadlines and the kept hook lines). `sent` saves it to data/cache/daily/days/,
+and `python -m bleedingedge.site days` turns the last 14 into site/days.json for the Radar page's
+Today section. So the page shows exactly what was emailed, with room to read the abstracts.
 """
 import argparse
 import csv
@@ -46,6 +51,7 @@ OUT = br.ROOT / "site" / "email.json"
 HOOKS = br.ROOT / "site" / "hooks.json"       # the task's hook lines (prompts/DailyHooks.md)
 SEEN = CACHE / "daily" / "seen.json"          # arXiv ids already emailed (gitignored cache)
 THREAD = CACHE / "daily" / "thread.json"      # the last sent email's "tomorrow" question
+DAYS = CACHE / "daily" / "days"               # one file per sent email, for the website's Today section
 STEPS = br.ROOT / "data" / "steps"
 FRAGMENTS = br.ROOT / "data" / "Fragments.csv"  # mined phrases that aren't topics; never watched
 LOOKBACK = 7                                  # days of submissions to look at
@@ -252,7 +258,10 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None)
     Hh = [f'<div style="{BOX}">',
           # Preheader: the inbox preview line under the subject. Hidden in the email itself.
           f'<div style="display:none;max-height:0;overflow:hidden">{e(counts.capitalize())}</div>',
-          f'<p style="margin:0;font-size:13px;color:{MUTED}">BleedingEdge · {day:%A %-d %B}</p>']
+          f'<p style="margin:0;font-size:13px;color:{MUTED}">BleedingEdge · {day:%A %-d %B}'
+          + (f' · <a href="{e(site)}" style="color:{ACCENT}">Open today\'s page</a>' if site else "") + "</p>"]
+    if site:
+        T += [f"Open today's page: {site}"]
     if lead:
         p = by_id[lead["paper"]]
         T += [lead["text"], f"  {p['url']}", counts, ""]
@@ -345,14 +354,33 @@ def compose(day: date, site: str = "", fetch=get_text, to: str = "", hooks: dict
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
                        "pick": pick["topic"] if pick else "", "step": step, "next_step": next_step,
                        "thread": thread(day) if step else ""},
-             "hooks": kept, "dropped": dropped}
+             "hooks": kept, "dropped": dropped,
+             "day": snapshot(day, pick, papers, step, due, kept)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
     return email
 
 
+def snapshot(day, pick, papers, step, due, hooks) -> dict:
+    """What the website's Today section shows for this email: the same papers, step, deadlines and
+    checked hook lines, plus every paper's abstract (the email only has room for titles)."""
+    lead = hooks.get("lead") or {}
+    return {"date": day.isoformat(), "pick": pick["topic"] if pick else "",
+            "lead": lead.get("text", ""), "lead_paper": lead.get("paper", ""),
+            "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
+            "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),
+                        "papers": [{"id": p["id"], "title": p["title"], "line": hooks.get("lines", {}).get(p["id"], ""),
+                                    "abstract": p.get("abstract", ""), "url": p["url"], "submitted": p["submitted"]}
+                                   for p in ps]}
+                       for t, ps in papers.items()],
+            "deadlines": [{"name": r["name"], "url": r["url"], "deadline": r["deadline"], "days": r["days"]} for r in due]}
+
+
 def mark_sent() -> int:
     email = json.loads(OUT.read_text())
+    if email.get("day"):
+        DAYS.mkdir(parents=True, exist_ok=True)
+        (DAYS / f"{email['date']}.json").write_text(json.dumps(email["day"], ensure_ascii=False))
     done = seen() | set(email["paper_ids"])
     SEEN.parent.mkdir(parents=True, exist_ok=True)
     SEEN.write_text(json.dumps(sorted(done)))
