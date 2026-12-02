@@ -36,7 +36,7 @@ BleedingEdge/
 │   └── DailyHooks.md        How the 7:30 task writes the email's lead, paper lines and questions
 │
 ├── web/radar.html           The BleedingEdge Radar page (stored in a private claude.ai dashboard)
-├── site/                    Not in git: the page's data files, rebuilt each Monday
+├── site/                    Not in git: the page's data files, rebuilt each Monday (days.json each morning)
 │
 ├── data/
 │   ├── TestTopics.csv       The 3 test topics and their search phrases
@@ -50,7 +50,7 @@ BleedingEdge/
 │   ├── steps/               Each pick's first step in four Tue–Fri pieces, for the daily email
 │   ├── Picks.csv            The study picks, each with its bar, due date and grade (ledger.py fills these)
 │   ├── backtest/            Generated: Counts.csv, Summary.json, MinedArxivCounts.json, WithReadme/ comparison
-│   └── cache/               Not in git: raw API responses, about 1 GB
+│   └── cache/               Not in git: raw API responses, about 1 GB; daily/days/ holds each sent email for the Today section
 │
 ├── docs/
 │   ├── INSTRUCTIONS.md      Setup, running and reading the results

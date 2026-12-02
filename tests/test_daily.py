@@ -177,3 +177,29 @@ def test_tomorrows_question_is_carried_to_the_next_day(paths):
     daily.mark_sent()
     assert daily.compose(date(2026, 11, 25), "", lambda url: EMPTY)["draft"]["thread"] == "What does section 2 add?"
     assert daily.thread(date(2026, 11, 27)) == ""                         # only the day after
+
+
+def test_the_site_link_sits_at_the_top(paths):
+    e = daily.compose(TUE, "https://site", lambda url: EMPTY)
+    assert e["text"].splitlines()[1] == "Open today's page: https://site"
+    assert e["html"].index("Open today's page") < e["html"].index("Today's step")
+
+
+def test_sent_saves_the_day_for_the_website(paths, monkeypatch):
+    monkeypatch.setattr(daily, "DAYS", paths / "days")
+    f = fetch_map({"flow policies": feed(("2611.00001", "A flow paper", "We reach 93% success."))})
+    hooks = {"lines": {"2611.00001": "Reaches 93% success."}, "lead": {"paper": "2611.00001", "text": "93% success on real robots"}}
+    daily.compose(TUE, "", f, hooks=hooks)
+    daily.mark_sent()
+    d = json.loads((paths / "days" / f"{TUE}.json").read_text())
+    assert d["lead"] == "93% success on real robots" and d["step"] == "Read section 1."
+    t = d["topics"][0]
+    assert t["topic"] == "flow policies" and t["is_pick"]
+    assert t["papers"][0]["line"] == "Reaches 93% success." and t["papers"][0]["abstract"] == "We reach 93% success."
+    assert d["deadlines"][0]["name"] == "Soon"
+
+
+def test_a_quiet_compose_saves_no_day(paths, monkeypatch):
+    monkeypatch.setattr(daily, "DAYS", paths / "days")
+    daily.compose(TUE, "", lambda url: EMPTY)          # composed but never sent
+    assert not (paths / "days").exists()

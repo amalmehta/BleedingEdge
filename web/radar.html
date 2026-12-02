@@ -112,6 +112,48 @@
   .br-table td::before { content: attr(data-label); color: var(--br-soft); text-align: left; }
   .br-table td:nth-child(2) { font-weight: var(--cds-font-weight-medium); }
 }
+
+/* Today: the morning's email as one page */
+.br-today { gap: var(--cds-gap-md); }
+.br-today-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
+.br-daynav { display: flex; gap: 4px; }
+.br-navbtn { font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-clay); background: none; border: 1px solid var(--br-line); border-radius: 999px; padding: 2px 12px; cursor: pointer; }
+.br-navbtn:disabled { color: var(--br-soft); opacity: 0.5; cursor: default; }
+.br-navbtn:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 1px; }
+@media (hover: hover) { .br-navbtn:not(:disabled):hover { background: var(--br-wash); } }
+.br-today-lead { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.25; margin: 0; max-width: 34ch; text-wrap: balance; }
+.br-today-from { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); }
+.br-today-counts { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); font-variant-numeric: tabular-nums; }
+.br-today-counts b { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
+.br-today-step { border-left: 3px solid var(--br-bar); padding: 2px 0 2px 14px; display: grid; gap: 4px; max-width: 65ch; }
+.br-today-step p { margin: 0; }
+.br-step-q { font-size: 1.08em; font-weight: var(--cds-font-weight-medium); }
+.br-step-q:empty { display: none; }
+.br-today-topics { display: grid; gap: var(--cds-gap-lg); min-height: 3rem; }
+.br-ttopic { display: grid; gap: 4px; }
+.br-ttopic-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); padding-bottom: 4px; border-bottom: 1px solid var(--br-line); }
+.br-ttopic-name { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); margin: 0; }
+.br-ttopic-name button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--br-line); text-underline-offset: 4px; }
+.br-ttopic-name button:hover { text-decoration-color: var(--br-clay); }
+.br-ttopic-name button:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 2px; }
+.br-spark { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--br-soft); margin-left: auto; font-variant-numeric: tabular-nums; }
+.br-paper { border-bottom: 1px solid color-mix(in oklab, var(--br-line) 60%, transparent); }
+.br-paper > summary { list-style: none; cursor: pointer; padding: 8px 0; display: grid; gap: 2px; }
+.br-paper > summary::-webkit-details-marker { display: none; }
+.br-paper > summary:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 2px; border-radius: 4px; }
+.br-paper-title { font-weight: var(--cds-font-weight-medium); }
+.br-paper-title::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--br-clay); transition: transform var(--cds-dur-slow, 200ms) var(--cds-ease-out, ease-out); }
+.br-paper[open] .br-paper-title::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .br-paper-title::before { transition: none; } }
+.br-paper-line { padding-left: 1.1em; max-width: 65ch; }
+.br-paper-body { padding: 0 0 12px 1.1em; display: grid; gap: 6px; max-width: 65ch; }
+.br-paper-body p { margin: 0; }
+.br-abstract { color: var(--br-ink); }
+.br-paper-meta { font-size: var(--cds-font-size-caption); color: var(--br-soft); display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); }
+.br-paper-meta a { color: var(--br-clay); }
+.br-today-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.br-today-next { margin: 0; max-width: 65ch; }
+@media (pointer: coarse) { .br-navbtn { min-height: 44px; padding: 2px 16px; } .br-paper > summary { min-height: 44px; } }
 </style>
 
 <div class="br">
@@ -122,6 +164,33 @@
     <p class="br-changed" id="changed">Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list<span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span>, and <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off<span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span>.</p>
     <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year, about what picking at random finds. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
   </header>
+
+  <section class="br-card br-today" id="today" aria-labelledby="today-h">
+    <div class="br-today-top">
+      <p class="br-eyebrow" id="today-h">The day's email · <span data-draw="td-date" data-source="days" data-field="date">—</span></p>
+      <div class="br-daynav" role="group" aria-label="Choose a day (or use the ← and → keys)">
+        <button type="button" class="br-navbtn" id="day-prev">‹ Earlier</button>
+        <button type="button" class="br-navbtn" id="day-next">Later ›</button>
+      </div>
+    </div>
+    <p class="br-help" id="td-empty" hidden>No email has gone out in the last 14 days. On mornings with something new, the 7:30 task fills this in: new papers on your pick and early topics, today's step and deadlines, with each paper's abstract.</p>
+    <p class="br-help br-bad" id="td-failed" hidden>The day's papers didn't load. Reload the page to try again.</p>
+    <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
+    <p class="br-today-from" id="td-from" data-draw="td-from"></p>
+    <p class="br-today-counts" id="td-counts"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new papers · <b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topics · <b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadlines</p>
+    <div class="br-today-step" id="td-step">
+      <p class="br-eyebrow">Today's step · about 30 minutes · <span data-draw="td-step-topic" data-source="days" data-field="pick">—</span></p>
+      <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
+      <p data-draw="td-step" data-source="days" data-field="step">—</p>
+    </div>
+    <div class="br-today-topics" id="td-papers" data-draw="td-topics" data-source="days series"></div>
+    <div id="td-dl">
+      <p class="br-eyebrow">Deadlines</p>
+      <ul class="br-today-list" data-draw="td-dl-list" data-source="days"></ul>
+    </div>
+    <p class="br-today-next" id="td-next"><span class="br-eyebrow">Tomorrow · </span><span data-draw="td-next" data-source="days" data-field="next">—</span></p>
+    <p class="br-help">Papers submitted in the last 7 days whose title or abstract contains the topic's words, each shown on one day only. Open a paper to read its abstract. The headline and the line under a paper are written by Claude from the abstract, and kept only if every number in them appears there. Beside each topic: its papers per 4 weeks over about 3 years, so you can see whether today's papers sit on a rise.</p>
+  </section>
 
   <section class="br-card" id="pick" aria-labelledby="pick-topic">
     <p class="br-eyebrow">Study this next · picked <span data-draw="pick-date" data-source="picks" data-field="date">—</span></p>
@@ -712,6 +781,268 @@
       tr.append(tasteTd, actedTd);
       [...tr.children].forEach((td, i) => { if (labels[i]) td.dataset.label = labels[i]; });
       el.appendChild(tr);
+    }
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const { rows, num, enc } = window.brFmt;
+  const long = d3.utcFormat('%A %-d %B');
+  const short = d3.utcFormat('%-d %b');
+  const safe = (u) => (typeof u === 'string' && /^https?:\/\//.test(u) ? u : null);
+
+  // The days the page can show, oldest first, and the one chosen (the latest unless you stepped back).
+  function dates() {
+    return rows('days').filter((r) => r.kind === 'day').map((r) => r.date).sort();
+  }
+  function chosen() {
+    const all = dates();
+    const want = dash.params().day;
+    return all.includes(want) ? want : all[all.length - 1] || null;
+  }
+  function dayRow() {
+    const d = chosen();
+    return rows('days').find((r) => r.kind === 'day' && r.date === d) || null;
+  }
+  function step(by) {
+    const all = dates();
+    const i = all.indexOf(chosen()) + by;
+    if (i >= 0 && i < all.length) dash.setParams({ day: all[i] });
+  }
+
+  document.querySelectorAll('#day-prev').forEach((b) => b.addEventListener('click', () => step(-1)));
+  document.querySelectorAll('#day-next').forEach((b) => b.addEventListener('click', () => step(1)));
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+
+  // Show only the parts the chosen day has. Outside drawings, only `hidden` and `disabled` change.
+  dash.onData(() => {
+    const d = dash.data('days');
+    const r = d.status === 'ok' ? dayRow() : null;
+    const none = d.status === 'ok' && !r;
+    const failed = d.status === 'error';
+    const set = (sel, hide) => document.querySelectorAll(sel).forEach((x) => { x.hidden = hide; });
+    set('#td-empty', !none);
+    set('#td-failed', !failed);
+    set('#td-lead, #td-counts, #td-papers', none || failed);
+    set('#td-from', !(r && r.lead));
+    set('#td-step', !(r && r.step));
+    set('#td-dl', !(r && num(r.deadlines) > 0));
+    set('#td-next', !(r && r.next));
+    const all = dates();
+    const i = all.indexOf(chosen());
+    document.querySelectorAll('#day-prev').forEach((b) => { b.disabled = i <= 0; });
+    document.querySelectorAll('#day-next').forEach((b) => { b.disabled = i < 0 || i >= all.length - 1; });
+  });
+
+  function dayText(name, field, fmt) {
+    dash.draw(name, (el) => {
+      const r = dash.data('days').status === 'ok' ? dayRow() : null;
+      if (!r) { el.textContent = '—'; return; }
+      el.dataset.where = 'kind=day&date=' + enc(r.date);
+      const v = r[field];
+      el.textContent = v === null || v === undefined || v === '' ? (fmt ? '' : '—') : fmt ? fmt(v, r) : v;
+    });
+  }
+  dayText('td-date', 'date', (v) => long(window.brFmt.parse(v)));
+  dayText('td-papers', 'papers');
+  dayText('td-topics-n', 'topics');
+  dayText('td-deadlines-n', 'deadlines');
+  dayText('td-step-topic', 'pick');
+  dayText('td-question', 'question', (v) => v);
+  dayText('td-step', 'step');
+  dayText('td-next', 'next');
+
+  // The headline: the day's checked lead fact, or what the email held when it had none.
+  dash.draw('td-lead', (el) => {
+    const d = dash.data('days');
+    if (d.status === 'loading') { el.textContent = ''; return; }
+    el.classList.remove('dash-skeleton');
+    const r = d.status === 'ok' ? dayRow() : null;
+    if (!r) { el.textContent = '—'; return; }
+    el.dataset.where = 'kind=day&date=' + enc(r.date);
+    if (r.lead) {
+      el.dataset.source = 'days';
+      el.dataset.field = 'lead';
+      el.textContent = r.lead;
+      return;
+    }
+    // No checked lead that day: a plain summary, unmarked because it isn't one cell's text.
+    delete el.dataset.source;
+    delete el.dataset.field;
+    delete el.dataset.where;
+    const n = num(r.papers);
+    el.textContent = n
+      ? `${n} new paper${n === 1 ? '' : 's'}${r.step ? ' and a 30-minute step' : ''}.`
+      : r.step ? 'A 30-minute step on ' + r.pick + '.' : 'Deadlines coming up.';
+  });
+  dash.draw('td-from', (el) => {
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    el.replaceChildren();
+    if (!r || !r.lead) return;
+    const p = rows('days').find((x) => x.kind === 'paper' && x.id === r.lead_paper);
+    if (!p) return;
+    const a = document.createElement('a');
+    a.href = safe(p.url) || '#';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.dataset.source = 'days';
+    a.dataset.field = 'title';
+    a.dataset.where = 'id=' + enc(p.id);
+    a.textContent = p.title;
+    el.append('From ', a);
+  });
+
+  // A topic's papers per 4 weeks, about 3 years, from the weekly brief that last flagged it.
+  function spark(topic) {
+    const vals = rows('series').filter((x) => x.topic === topic).map((x) => num(x.papers) || 0);
+    if (vals.length < 2) return null;
+    const W = 96, H = 22, m = Math.max(1, ...vals);
+    const x = d3.scaleLinear().domain([0, vals.length - 1]).range([1, W - 1]);
+    const y = d3.scaleLinear().domain([0, m]).range([H - 2, 2]);
+    const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `${topic}: papers per 4 weeks over about 3 years, from ${vals[0]} to ${vals[vals.length - 1]}, highest ${m}`);
+    svg.append('path').attr('d', d3.area().x((_, i) => x(i)).y0(H - 2).y1(y)(vals))
+      .style('fill', 'var(--br-wash)');
+    svg.append('path').attr('d', d3.line().x((_, i) => x(i)).y(y)(vals))
+      .style('fill', 'none').style('stroke', 'var(--br-bar)').style('stroke-width', 1.5);
+    svg.append('circle').attr('cx', x(vals.length - 1)).attr('cy', y(vals[vals.length - 1])).attr('r', 2.5)
+      .style('fill', 'var(--br-bar)');
+    return svg.node();
+  }
+
+  function paper(p) {
+    const det = document.createElement('details');
+    det.className = 'br-paper';
+    det.id = 'paper-' + p.id;
+    const sum = document.createElement('summary');
+    const t = document.createElement('span');
+    t.className = 'br-paper-title';
+    t.dataset.source = 'days';
+    t.dataset.field = 'title';
+    t.dataset.where = 'id=' + enc(p.id);
+    t.textContent = p.title;
+    sum.appendChild(t);
+    if (p.line) {
+      const l = document.createElement('span');
+      l.className = 'br-paper-line';
+      l.dataset.source = 'days';
+      l.dataset.field = 'line';
+      l.dataset.where = 'id=' + enc(p.id);
+      l.textContent = p.line;
+      sum.appendChild(l);
+    }
+    const body = document.createElement('div');
+    body.className = 'br-paper-body';
+    if (p.abstract) {
+      const ab = document.createElement('p');
+      ab.className = 'br-abstract';
+      ab.dataset.source = 'days';
+      ab.dataset.field = 'abstract';
+      ab.dataset.where = 'id=' + enc(p.id);
+      ab.textContent = p.abstract;
+      body.appendChild(ab);
+    }
+    const meta = document.createElement('p');
+    meta.className = 'br-paper-meta';
+    const when = document.createElement('span');
+    when.textContent = 'Submitted ' + (p.submitted ? short(window.brFmt.parse(p.submitted)) : '—') + ' · arXiv ' + p.id;
+    meta.appendChild(when);
+    const url = safe(p.url);
+    if (url) {
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Abstract page';
+      const pdf = document.createElement('a');
+      pdf.href = url.replace('/abs/', '/pdf/'); pdf.target = '_blank'; pdf.rel = 'noopener'; pdf.textContent = 'PDF';
+      meta.append(a, pdf);
+    }
+    body.appendChild(meta);
+    det.append(sum, body);
+    return det;
+  }
+
+  dash.draw('td-topics', (el) => {
+    const d = dash.data('days');
+    el.replaceChildren();
+    if (d.status !== 'ok') return;
+    const r = dayRow();
+    if (!r) return;
+    const papers = rows('days').filter((x) => x.kind === 'paper' && x.date === r.date);
+    if (!papers.length) {
+      const p = document.createElement('p');
+      p.className = 'br-help';
+      p.textContent = 'No new papers that day: the email went out for the step or a deadline.';
+      el.appendChild(p);
+      return;
+    }
+    const known = new Set(rows('topics').map((t) => t.topic));
+    const order = [...new Set(papers.map((p) => p.topic))];
+    for (const topic of order) {
+      const ps = papers.filter((p) => p.topic === topic);
+      const box = document.createElement('div');
+      box.className = 'br-ttopic';
+      const head = document.createElement('div');
+      head.className = 'br-ttopic-head';
+      const h = document.createElement('h3');
+      h.className = 'br-ttopic-name';
+      const label = topic.charAt(0).toUpperCase() + topic.slice(1);
+      if (known.has(topic) && window.brChoose) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.title = 'See its history below';
+        b.addEventListener('click', () => window.brChoose(topic, true));
+        h.appendChild(b);
+      } else {
+        h.textContent = label;
+      }
+      head.appendChild(h);
+      if (ps[0].is_pick) {
+        const tag = document.createElement('span');
+        tag.className = 'br-tag';
+        tag.textContent = 'Your pick';
+        head.appendChild(tag);
+      }
+      const sp = document.createElement('span');
+      sp.className = 'br-spark';
+      const chart = spark(topic);
+      if (chart) sp.appendChild(chart);
+      sp.append(`${ps.length} new`);
+      head.appendChild(sp);
+      box.appendChild(head);
+      ps.slice(0, 3).forEach((p) => box.appendChild(paper(p)));
+      if (ps.length > 3) {
+        const more = document.createElement('details');
+        more.className = 'br-more';
+        const s = document.createElement('summary');
+        s.textContent = `Show ${ps.length - 3} more`;
+        more.appendChild(s);
+        ps.slice(3).forEach((p) => more.appendChild(paper(p)));
+        box.appendChild(more);
+      }
+      el.appendChild(box);
+    }
+  });
+
+  dash.draw('td-dl-list', (el) => {
+    el.replaceChildren();
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    if (!r) return;
+    for (const x of rows('days').filter((y) => y.kind === 'deadline' && y.date === r.date)) {
+      const li = document.createElement('li');
+      const url = safe(x.url);
+      const a = document.createElement(url ? 'a' : 'span');
+      if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+      a.textContent = x.name;
+      const n = num(x.days);
+      li.append(a, ` · closes ${short(window.brFmt.parse(x.deadline))}, ${n} day${n === 1 ? '' : 's'} after this email`);
+      el.appendChild(li);
     }
   });
 })();
