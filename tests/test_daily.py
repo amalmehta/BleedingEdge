@@ -10,8 +10,9 @@ TUE, SAT = date(2026, 11, 24), date(2026, 11, 29)  # SAT: a quiet Sunday, 2 days
 
 def feed(*papers):
     entries = "".join(
-        f"<entry><id>http://arxiv.org/abs/{pid}v1</id><title>{title}</title>"
-        f"<published>2026-11-22T10:00:00Z</published></entry>" for pid, title in papers)
+        f"<entry><id>http://arxiv.org/abs/{p[0]}v1</id><title>{p[1]}</title>"
+        f"<summary>{p[2] if len(p) > 2 else ''}</summary>"
+        f"<published>2026-11-22T10:00:00Z</published></entry>" for p in papers)
     return f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'
 
 
@@ -25,6 +26,7 @@ def paths(tmp_path, monkeypatch):
     monkeypatch.setattr(daily, "OPPORTUNITIES", tmp_path / "Opportunities.csv")
     monkeypatch.setattr(daily, "OUT", tmp_path / "email.json")
     monkeypatch.setattr(daily, "SEEN", tmp_path / "seen.json")
+    monkeypatch.setattr(daily, "THREAD", tmp_path / "thread.json")
     monkeypatch.setattr(daily, "STEPS", tmp_path / "steps")
     monkeypatch.setattr(daily, "FRAGMENTS", tmp_path / "Fragments.csv")
     monkeypatch.setattr(feedback, "FEEDBACK", tmp_path / "private" / "Feedback.csv")
@@ -129,3 +131,49 @@ def test_vote_links_under_each_topic_only_with_an_address(paths):
     assert "mailto:" not in e["text"] and "Reply in your own words" in e["text"]
     bare = daily.compose(TUE, "https://site", f)
     assert "mailto:" not in bare["html"] and "Reply in your own words" in bare["html"]
+
+
+# Hooks: the task's lines are kept only when their source backs them.
+ABS = "Across 124 sites, no policy completed a single humanoid task; success fell from 98.9% to 12%."
+HOOKED = {"flow policies": feed(("2611.00001", "A flow paper", ABS), ("2611.00002", "Another", "No numbers here."))}
+
+
+def test_checked_hooks_lead_the_subject_and_sit_under_papers(paths):
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pieces": {
+        str(TUE): "Read section 1 and note the 3 losses.", "2026-11-25": "Run the demo notebook."}}))
+    hooks = {"lead": {"paper": "2611.00001", "text": "No policy finished a humanoid task at any of 124 sites."},
+             "lines": {"2611.00001": "Success fell from 98.9% to 12% on humanoids.", "2611.00002": "A second take."},
+             "question": "Which 3 losses does the teacher use?", "next": "Does the demo run on your laptop?"}
+    e = daily.compose(TUE, "", fetch_map(HOOKED), hooks=hooks)
+    assert e["subject"] == "BleedingEdge: No policy finished a humanoid task at any of 124 sites."
+    assert e["dropped"] == [] and "Success fell from 98.9% to 12%" in e["text"]
+    assert "Which 3 losses" in e["html"] and "TOMORROW" in e["text"]
+    assert e["draft"]["next_step"] == "Run the demo notebook." and e["draft"]["papers"][0]["abstract"] == ABS
+
+
+def test_hooks_with_numbers_not_in_the_source_are_dropped(paths):
+    hooks = {"lead": {"paper": "2611.00001", "text": "No policy finished at any of 200 sites."},
+             "lines": {"2611.00002": "Doubles success to 90%.", "9999.99999": "Not in the email."},
+             "question": "What is the teacher?", "next": "What comes next?"}
+    e = daily.compose(TUE, "", fetch_map(HOOKED), hooks=hooks)
+    assert e["subject"] == "BleedingEdge: What is the teacher?"           # lead dropped, question kept
+    assert "200" not in e["text"] and "90%" not in e["text"]
+    assert any(d.startswith("lead: numbers not in its source: 200") for d in e["dropped"])
+    assert any("9999.99999" in d for d in e["dropped"]) and any(d.startswith("next: no step") for d in e["dropped"])
+
+
+def test_hype_long_and_non_questions_are_dropped(paths):
+    hooks = {"lines": {"2611.00001": "A groundbreaking result.", "2611.00002": " ".join(["word"] * 31)},
+             "question": "Read section 1."}
+    e = daily.compose(TUE, "", fetch_map(HOOKED), hooks=hooks)
+    assert e["hooks"] == {"lines": {}} and len(e["dropped"]) == 3
+    assert e["subject"].startswith("BleedingEdge, 24 Nov:")              # plain subject, as before
+
+
+def test_tomorrows_question_is_carried_to_the_next_day(paths):
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pieces": {
+        str(TUE): "Read section 1.", "2026-11-25": "Read section 2."}}))
+    daily.compose(TUE, "", fetch_map(HOOKED), hooks={"next": "What does section 2 add?"})
+    daily.mark_sent()
+    assert daily.compose(date(2026, 11, 25), "", lambda url: EMPTY)["draft"]["thread"] == "What does section 2 add?"
+    assert daily.thread(date(2026, 11, 27)) == ""                         # only the day after

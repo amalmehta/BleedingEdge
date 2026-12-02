@@ -102,3 +102,9 @@
    → GitHub still showed #4 and #6 open, so nothing changed; offered to merge them.
 4. "Merge them for me"
    → Merged #6, merged main into #4 (both logs kept, each side's system-design lines combined), then merged #4. Pulled main into the main checkout, updated the 7:30 task to read feedback first and compose with the vote links, and dry-ran the compose.
+
+## 2026-12-02: an email that pulls you in
+
+1. "BleedingEdge: update this existing project. It's already built, so change what's here rather than starting it again. What I want changed, in my words: it should be written such that it 'pulls me into it'" (with how to go about it: follow the spec, edit in place, keep docs in step)
+   → Asked which piece, what loses you, which hooks and who writes them. You chose the daily email; the subject doesn't get opened, titles don't say why to care, the step feels like homework; all four hooks (lead fact, step as a question, a line per paper, a running thread); the 7:30 task writes them. Built prompts/DailyHooks.md and `check_hooks` in bleedingedge/daily.py (numbers must be in the source, short, no hype words; dropped lines fall back to plain), with tests. Previewed on 2 Dec's real papers with a sample step: one made-up number was dropped. The 7:30 task's new step is in docs/INSTRUCTIONS.md, to apply after merge. Nothing sent.
+
