@@ -31,6 +31,10 @@ BleedingEdge/
 │       ├── hackernews.py    Hacker News stories via Algolia (comparison only)
 │       └── funding.py       Reads the hand-collected funding rounds
 │
+├── prompts/
+│   ├── WeeklyBrief.md       What the Monday task does
+│   └── DailyHooks.md        How the 7:30 task writes the email's lead, paper lines and questions
+│
 ├── web/radar.html           The BleedingEdge Radar page (stored in a private claude.ai dashboard)
 ├── site/                    Not in git: the page's data files, rebuilt each Monday
 │
