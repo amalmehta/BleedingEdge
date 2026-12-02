@@ -74,6 +74,44 @@
 .br-foot dl { display: grid; gap: var(--cds-gap-xs); }
 .br-foot dt { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
 .br-foot dd { margin: 0 0 var(--cds-gap-xs); }
+
+/* Phone and home-screen use */
+.br { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.br-changed { margin: 0; max-width: 65ch; font-size: var(--cds-font-size-caption); }
+.br-side { display: grid; gap: var(--cds-gap-sm); min-width: 0; }
+.br-filter { font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: 8px 10px; width: 100%; box-sizing: border-box; }
+.br-filter:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 1px; }
+.br-empty { font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px; margin: 0; }
+.br-detail { scroll-margin-top: 12px; }
+.br-back { display: none; justify-self: start; font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-clay); background: none; border: 0; padding: 0; cursor: pointer; }
+.br-hit { fill: transparent; cursor: default; }
+.br-cool { list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); max-width: 40rem; }
+.br-cool-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto 4rem; align-items: center; gap: var(--cds-gap-md); width: 100%; text-align: left; background: none; border: 0; border-radius: var(--cds-radius); padding: 6px 8px; font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.br-cool-btn:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: -2px; }
+.br-cool-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-cool-from { color: var(--br-soft); }
+.br-cool-chg { text-align: right; color: var(--br-clay); }
+@media (hover: hover) { .br-cool-btn:hover { background: var(--br-wash); } }
+@media (pointer: coarse) { .br-cool-btn { min-height: 44px; } }
+@media (max-width: 640px) { .br-back { display: inline-flex; align-items: center; min-height: 32px; } }
+@media (hover: none) { .br-item:hover { background: none; } .br-item[aria-pressed="true"]:hover { background: var(--br-wash); } }
+@media (pointer: coarse) {
+  .br-item { min-height: 44px; }
+  .br-more > summary { min-height: 44px; display: flex; align-items: center; }
+  .br-back { min-height: 44px; }
+  .br-filter, .br-table select { font-size: 16px; }
+  .br-table input[type="checkbox"] { width: 22px; height: 22px; vertical-align: middle; }
+  .br-links a, .br-sources a { display: inline-block; padding: 6px 0; }
+}
+@media (max-width: 560px) {
+  .br-tablewrap { overflow-x: visible; }
+  .br-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .br-table, .br-table tbody, .br-table tr, .br-table td { display: block; }
+  .br-table tr { background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: 6px 12px; margin-bottom: var(--cds-gap-sm); }
+  .br-table td { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-md); border-bottom: 0; padding: 6px 0; text-align: right; }
+  .br-table td::before { content: attr(data-label); color: var(--br-soft); text-align: left; }
+  .br-table td:nth-child(2) { font-weight: var(--cds-font-weight-medium); }
+}
 </style>
 
 <div class="br">
@@ -81,6 +119,7 @@
     <p class="br-kicker">This week in robotics research</p>
     <h1 class="br-title">BleedingEdge</h1>
     <p class="br-lede">Robotics topics heating up on arXiv and GitHub, rescored every Monday. In the brief of <span data-draw="week" data-source="this_week" data-field="week" data-row="0">—</span>, <b data-draw="n-early" data-source="this_week" data-field="early" data-row="0">—</b> topics were early and <b data-draw="n-consensus" data-source="this_week" data-field="consensus" data-row="0">—</b> had reached the crowd.</p>
+    <p class="br-changed" id="changed">Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list<span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span>, and <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off<span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span>.</p>
     <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year, about what picking at random finds. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
   </header>
 
@@ -97,8 +136,12 @@
     <h2 class="br-h2" id="history-h">Topic history</h2>
     <p class="br-help">Choose a topic to see about three years of its papers and new repos. The number beside each topic is this week's score; ★ marks a past pick.</p>
     <div class="br-explore">
-      <nav class="br-list" id="topic-list" data-draw="list" data-source="topics series" aria-label="Topics"></nav>
+      <div class="br-side">
+        <input type="search" class="br-filter" id="topic-filter" placeholder="Filter topics" aria-label="Filter topics" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+        <nav class="br-list" id="topic-list" data-draw="list" data-source="topics series" aria-label="Topics"></nav>
+      </div>
       <div class="br-detail" id="topic-detail">
+        <button type="button" class="br-back" id="back-to-topics">↑ All topics</button>
         <div class="br-detail-head">
           <h3 class="br-sel" data-draw="sel-topic" data-source="topics" data-field="topic">—</h3>
           <span class="br-tag" data-draw="sel-status" data-source="topics" data-field="status">—</span>
@@ -124,6 +167,13 @@
         <p class="br-links"><a data-draw="sel-papers-link">—</a><a data-draw="sel-repos-link">—</a></p>
       </div>
     </div>
+  </section>
+
+  <section class="br-section" id="cooling" aria-labelledby="cooling-h">
+    <h2 class="br-h2" id="cooling-h">Cooling down</h2>
+    <p class="br-help">Topics whose score fell on each of the last two Mondays, biggest drop first. Small drops are within week-to-week noise. Tap one to see its history.</p>
+    <p class="br-help" id="cooling-none" hidden>No topic's score fell on both of the last two Mondays.</p>
+    <ol class="br-cool" data-draw="cooling" data-source="cooling" aria-label="Cooling topics"></ol>
   </section>
 
   <section class="br-section" id="picks-section" aria-labelledby="picks-h">
@@ -164,15 +214,24 @@
   window.brFmt = { day, parse, rows, ok, num, enc };
 
   dash.calc('this_week', {
-    inputs: ['topics'],
+    inputs: ['topics', 'scores'],
     title: 'This week in numbers',
-    description: 'How many topics the latest brief flagged as early, and as consensus.',
-    fn: (topics) => {
+    description: 'How many topics the latest brief flagged as early and as consensus, and what joined or left the list since the brief before it.',
+    fn: (topics, scores) => {
       const week = topics.reduce((m, t) => (t.last_flagged > m ? t.last_flagged : m), '');
+      const briefDates = [...new Set([...scores.map((s) => s.date), ...topics.map((t) => t.last_flagged)])].filter((d) => d && d < week).sort();
+      const prev_week = briefDates.length ? briefDates[briefDates.length - 1] : '';
+      const added = topics.filter((t) => t.first_flagged === week).map((t) => t.topic);
+      const dropped = topics.filter((t) => t.status === 'Not flagged this week' && t.last_flagged === prev_week).map((t) => t.topic);
       return [{
         week,
         early: topics.filter((t) => t.status === 'Early').length,
         consensus: topics.filter((t) => t.status === 'Consensus').length,
+        prev_week,
+        new_count: added.length,
+        dropped_count: dropped.length,
+        new_topics: added.join(', '),
+        dropped_topics: dropped.join(', '),
       }];
     },
   });
@@ -198,6 +257,23 @@
   text('week', 'this_week', (r) => day(r[0].week));
   text('n-early', 'this_week', (r) => r[0].early);
   text('n-consensus', 'this_week', (r) => r[0].consensus);
+  text('chg-prev', 'this_week', (r) => day(r[0].prev_week));
+  text('chg-new-n', 'this_week', (r) => r[0].new_count);
+  text('chg-drop-n', 'this_week', (r) => r[0].dropped_count);
+  function names(name, field) {
+    dash.draw(name, (el) => {
+      const d = dash.data('this_week');
+      const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0][field] : '';
+      el.textContent = v ? ` (${v})` : '';
+    });
+  }
+  names('chg-new-names', 'new_topics');
+  names('chg-drop-names', 'dropped_topics');
+  dash.onData(() => {
+    const d = dash.data('this_week');
+    const show = d.status !== 'ok' || !!(d.data && d.data[0] && d.data[0].prev_week);
+    document.querySelectorAll('#changed').forEach((p) => { p.hidden = !show; });
+  });
   text('rec-hit', 'record', (r) => r[0].took_off);
   text('rec-flagged', 'record', (r) => r[0].flagged);
 
@@ -251,11 +327,39 @@
   const { day, rows, num, enc } = window.brFmt;
   const groups = [['Early', 'Early'], ['Consensus', 'Reached the crowd'], ['Heating', 'Heating, but not new'], ['Not flagged this week', 'Flagged in an earlier week']];
 
+  const narrow = () => window.matchMedia('(max-width: 640px)').matches;
+  const smooth = () => (window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto');
+  function choose(topic, always) {
+    dash.setParams({ topic });
+    if (!always && !narrow()) return;
+    requestAnimationFrame(() => {
+      document.querySelectorAll('#topic-detail').forEach((d) => d.scrollIntoView({ behavior: smooth(), block: 'start' }));
+    });
+  }
+  window.brChoose = choose;
+  document.querySelectorAll('#back-to-topics').forEach((b) => b.addEventListener('click', () => {
+    const target = document.getElementById('topic-filter') || document.getElementById('history-h');
+    if (target) target.scrollIntoView({ behavior: smooth(), block: 'center' });
+  }));
+  document.querySelectorAll('#topic-filter').forEach((f) => f.addEventListener('input', () => {
+    window.brFilter = f.value.trim().toLowerCase();
+    dash.draw('list');
+  }));
+
   dash.draw('list', (el) => {
-    const t = rows('topics');
+    const q = window.brFilter || '';
+    const all = rows('topics');
+    const t = q ? all.filter((r) => r.topic.toLowerCase().includes(q)) : all;
     const s = rows('series');
     el.replaceChildren();
-    if (!t.length) { el.textContent = '—'; return; }
+    if (!all.length) { el.textContent = '—'; return; }
+    if (!t.length) {
+      const p = document.createElement('p');
+      p.className = 'br-empty';
+      p.textContent = 'No topics match.';
+      el.appendChild(p);
+      return;
+    }
     const sel = window.brSelected();
     const byTopic = d3.group(s, (r) => r.topic);
     const extra = groups.slice(2).reduce((k, [st]) => k + t.filter((r) => r.status === st).length, 0);
@@ -268,7 +372,7 @@
         if (!more) {
           more = document.createElement('details');
           more.className = 'br-more';
-          more.open = !!(sel && !['Early', 'Consensus'].includes(sel.status));
+          more.open = !!q || !!(sel && !['Early', 'Consensus'].includes(sel.status));
           const sm = document.createElement('summary');
           sm.textContent = `Show ${extra} more`;
           more.appendChild(sm);
@@ -300,7 +404,7 @@
         sc.className = 'br-item-score';
         sc.textContent = r.score === null ? '—' : num(r.score).toFixed(1);
         b.append(name, svg.node(), sc);
-        b.addEventListener('click', () => dash.setParams({ topic: r.topic }));
+        b.addEventListener('click', () => choose(r.topic));
         parent.appendChild(b);
       }
     }
@@ -444,18 +548,29 @@
           lab.attr('x', fx + 4 + w > W - m.r ? fx - 4 : fx + 4).attr('text-anchor', fx + 4 + w > W - m.r ? 'end' : 'start');
         }
       }
+      bars.style('pointer-events', 'none');
       const tip = document.createElement('div');
       tip.className = 'br-tip';
       tip.hidden = true;
       el.appendChild(tip);
-      bars.on('pointerenter pointermove', (event, d) => {
+      // Full-height targets, so a short bar is as easy to tap as a tall one.
+      const step = x.step();
+      const hits = svg.append('g').selectAll('rect').data(data).join('rect')
+        .attr('class', 'br-hit')
+        .attr('x', (d) => x(d.window_end) - (step - x.bandwidth()) / 2).attr('width', step)
+        .attr('y', m.t).attr('height', H - m.b - m.t);
+      const show = (event, d) => {
         tip.hidden = false;
         tip.textContent = `${d[field]} ${field === 'papers' ? 'papers' : 'new repos'}, 4 weeks to ${day(d.window_end)}`;
         const box = el.getBoundingClientRect();
         const px = event.clientX - box.left;
         tip.style.left = Math.max(0, Math.min(px + 10, box.width - tip.offsetWidth)) + 'px';
         tip.style.top = Math.max(0, event.clientY - box.top - 34) + 'px';
-      }).on('pointerleave', () => { tip.hidden = true; });
+      };
+      // A finger has no hover: a tap shows the value and it stays until the next tap.
+      hits.on('pointerenter pointermove pointerdown', show)
+        .on('pointerleave', (event) => { if (event.pointerType !== 'touch') tip.hidden = true; });
+      el.onpointerdown = (event) => { if (!event.target.classList || !event.target.classList.contains('br-hit')) tip.hidden = true; };
     };
   }
   dash.draw('chart-papers', barChart('papers', 170, 'var(--br-bar)'));
@@ -466,6 +581,83 @@
 <script>
 (function () {
   const { day, rows, num, enc } = window.brFmt;
+
+  dash.calc('cooling', {
+    inputs: ['scores'],
+    title: 'Cooling down',
+    description: 'Topics whose score fell on each of the last two Mondays, with the score three briefs ago, the latest score and the change.',
+    fn: (scores) => {
+      const dates = [...new Set(scores.map((s) => s.date))].sort().slice(-3);
+      if (dates.length < 3) return [];
+      const byTopic = new Map();
+      for (const s of scores) {
+        if (!dates.includes(s.date) || s.score === null || s.score === undefined || s.score === '') continue;
+        if (!byTopic.has(s.topic)) byTopic.set(s.topic, {});
+        byTopic.get(s.topic)[s.date] = Number(s.score);
+      }
+      const out = [];
+      for (const [topic, v] of byTopic) {
+        const [a, b, c] = dates.map((d) => v[d]);
+        if ([a, b, c].some((x) => x === undefined || Number.isNaN(x))) continue;
+        if (a > b && b > c) {
+          out.push({ topic, from_date: dates[0], to_date: dates[2], score_then: a, score_now: c, change: Math.round((c - a) * 1000) / 1000 });
+        }
+      }
+      return out.sort((p, q) => p.change - q.change);
+    },
+  });
+
+  dash.onData(() => {
+    const d = dash.data('cooling');
+    const none = d.status === 'ok' && Array.isArray(d.data) && d.data.length === 0;
+    document.querySelectorAll('#cooling-none').forEach((p) => { p.hidden = !none; });
+    document.querySelectorAll('.br-cool').forEach((ol) => { ol.hidden = none; });
+  });
+
+  dash.draw('cooling', (el) => {
+    const d = dash.data('cooling');
+    el.replaceChildren();
+    if (d.status !== 'ok' || !Array.isArray(d.data)) {
+      const li = document.createElement('li');
+      li.className = 'br-empty';
+      li.textContent = d.status === 'error' ? 'Failed to load' : '—';
+      el.appendChild(li);
+      return;
+    }
+    if (!d.data.length) return;
+    const mark = (span, field, r) => {
+      span.dataset.source = 'cooling';
+      span.dataset.field = field;
+      span.dataset.where = 'topic=' + enc(r.topic);
+    };
+    for (const r of d.data) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'br-cool-btn';
+      b.setAttribute('aria-label', `${r.topic}: score ${num(r.score_then).toFixed(2)} on ${day(r.from_date)}, ${num(r.score_now).toFixed(2)} on ${day(r.to_date)}`);
+      const name = document.createElement('span');
+      name.className = 'br-cool-name';
+      name.textContent = r.topic;
+      const from = document.createElement('span');
+      from.className = 'br-cool-from';
+      const then = document.createElement('span');
+      mark(then, 'score_then', r);
+      then.textContent = num(r.score_then).toFixed(2);
+      const now = document.createElement('span');
+      mark(now, 'score_now', r);
+      now.textContent = num(r.score_now).toFixed(2);
+      from.append(then, ' → ', now);
+      const chg = document.createElement('span');
+      chg.className = 'br-cool-chg';
+      mark(chg, 'change', r);
+      chg.textContent = num(r.change).toFixed(2);
+      b.append(name, from, chg);
+      b.addEventListener('click', () => window.brChoose && window.brChoose(r.topic, true));
+      li.appendChild(b);
+      el.appendChild(li);
+    }
+  });
 
   async function saveMark(date, change) {
     let saved = true;
@@ -482,6 +674,7 @@
     const picks = rows('picks');
     const marks = rows('marks');
     el.replaceChildren();
+    const labels = [...(el.closest('table') || el).querySelectorAll('thead th')].map((th) => th.textContent.trim());
     for (const p of picks.slice().reverse()) {
       const m = marks.find((x) => x.date === p.date) || {};
       const tr = document.createElement('tr');
@@ -517,6 +710,7 @@
       lab.append(box, ' yes');
       actedTd.appendChild(lab);
       tr.append(tasteTd, actedTd);
+      [...tr.children].forEach((td, i) => { if (labels[i]) td.dataset.label = labels[i]; });
       el.appendChild(tr);
     }
   });
