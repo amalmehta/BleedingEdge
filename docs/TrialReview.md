@@ -16,6 +16,7 @@ So this is a test of the format, not the detector: does a small, firm weekly pic
 | [2026-11-02](../briefs/2026-11-02.md) | long-horizon embodied (first step: [arXiv 2610.30043](https://arxiv.org/abs/2610.30043)) |  | y |  |
 | [2026-11-09](../briefs/2026-11-09.md) | embodied manipulation (first step: [arXiv 2611.01112](https://arxiv.org/abs/2611.01112)) |  | y |  |
 | [2026-11-16](../briefs/2026-11-16.md) | physical intelligence (first step: [arXiv 2611.12286](https://arxiv.org/abs/2611.12286)) |  | y |  |
+| [2026-11-30](../briefs/2026-11-30.md) | trajectory evaluation (first step: [arXiv 2611.05072](https://arxiv.org/abs/2611.05072)) |  |  |  |
 
 **Format change (2026-11-01):** from week 2, briefs also list up to 3 opportunities to apply to. Week 1 didn't, so weeks 1 and 2–4 aren't the same format. Keep that in mind when judging the picks.
 

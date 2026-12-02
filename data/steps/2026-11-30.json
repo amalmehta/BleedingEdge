@@ -1,0 +1,10 @@
+{
+ "pick": "trajectory evaluation",
+ "first_step": "https://arxiv.org/abs/2611.05072",
+ "pieces": {
+  "2026-12-01": "Read the abstract and section 1 (Introduction) of arXiv 2611.05072. Write two lines on why rolling out each candidate trajectory's future is costly and compounds errors.",
+  "2026-12-02": "Read section 2.2 (Trajectory Evaluation) and section 3 (candidate-based planning, shared memory and spatio-temporal readout). Sketch the pipeline from candidate proposals to scores on one page.",
+  "2026-12-03": "Read section 4 (Method): shared memory construction, training-time temporal readout with semantic supervision, and inference-time sparse spatial readout. Write down what each part sees at training versus inference.",
+  "2026-12-04": "Read sections 5.3 and 5.4 (comparison and ablation). Explain in two lines what the ablation shows (88.9 with neither part, 90.5 PDMS with both) and why training memory stays at 8.7 GB at 1,024 candidates."
+ }
+}
