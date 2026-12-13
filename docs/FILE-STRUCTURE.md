@@ -40,7 +40,7 @@ BleedingEdge/
 ├── prompts/
 │   ├── WeeklyBrief.md       What the Monday task does
 │   ├── DeepDive.md          How the Monday task writes the weekly deep dive
-│   └── DailyHooks.md        How the 7:30 task writes the email's lead, paper lines and questions
+│   └── DailyHooks.md        How the 7:30 task writes the email's story, the step as a bet, and paper lines
 │
 ├── web/radar.html           The BleedingEdge Radar page (stored in a private claude.ai dashboard)
 ├── site/                    Not in git: the page's data files, rebuilt each Monday (days.json each morning)

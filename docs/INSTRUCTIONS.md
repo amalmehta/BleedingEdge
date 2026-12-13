@@ -124,15 +124,27 @@ added before "compose", and `--to <your address>` added to the compose command:
 
 ## How the email pulls you in
 
-On days with something new, the email opens with the single most surprising result in today's
-papers, with its number, and that line is also the subject. Each paper gets one line under its
-title on what it found and why it matters. Today's step starts as a question you can answer in
-30 minutes, and the email ends with the question tomorrow's step answers.
+Since 13 Dec 2026 the email tells one story well, instead of listing results. You said the old one
+read like a results table, led with papers you didn't care about, looked plain and made the step
+feel like homework. So:
 
-The 7:30 task writes these lines from each paper's abstract (`prompts/DailyHooks.md`), and the
-script keeps a line only if every number in it is in the abstract (or the step), it's short, and
-it has no hype words. Anything else is dropped and that part of the email stays plain. Think of
-an editor who can write any headline but has to show the line in the source for every figure.
+- **Tuesday to Friday ("the step is the story"):** the email opens on this week's pick's paper.
+  It has a plain headline (also the subject, with no numbers), one of the paper's own figures with
+  a plain caption, and two or three short paragraphs on the problem, the idea and why it matters.
+  Today's 30 minutes then comes as a bet: a question with choices (① ② ③), and where to check the
+  answer. It never gives the answer away.
+- **Saturday to Monday:** the same story shape, about the best new paper of the day, ending with
+  the catch.
+- **Every day:** each other new paper gets one plain line. Papers that only matched a topic's words
+  (a drone, a game) are left to today's page. The footer is one line.
+
+The 7:30 task writes the words from the abstracts, captions and step piece (`prompts/DailyHooks.md`).
+Figures come from the paper's own arXiv HTML page, and the task picks one by number, so the email
+can't show an image the paper doesn't have. The script keeps a part only if every number in it is
+in its source, it stays within its length and number budget (none in the headline and teaser, at
+most two in a paragraph, "Table 3" doesn't count), and it has no hype words. A story needs a headline
+and at least one passing paragraph, or the email falls back to its plain form. Think of an editor who
+can write any headline but has to show the line in the source for every figure.
 
 To see what would be kept, after a compose:
 
@@ -140,9 +152,12 @@ To see what would be kept, after a compose:
 uv run python -m bleedingedge.daily compose --hooks site/hooks.json
 ```
 
-**The 7:30 task's instructions** need one step added after "compose" and before sending:
+It prints what was kept (story, paragraphs, figure, paper lines, choices) and every dropped part with
+the reason.
 
-> Hooks. If compose printed `send: true`, follow `prompts/DailyHooks.md`: read `site/email.json`'s `draft`, write `site/hooks.json`, then run compose again with the same `--site` and `--to` plus `--hooks site/hooks.json`. Send the email that second compose wrote. Put any `dropped` lines in your report.
+**The 7:30 task's instructions** (step 2b) still say "if it drops the lead or the question". After
+this is merged, that should read "if it drops the story or the question". The step otherwise works
+unchanged.
 
 ## Read the day on one page
 
