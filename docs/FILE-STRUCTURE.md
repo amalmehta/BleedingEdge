@@ -18,6 +18,7 @@ BleedingEdge/
 │   ├── http.py              GET with a disk cache, per-host delays, retries; reads .env keys
 │   ├── report.py            Writes docs/BacktestResults.md and the charts
 │   ├── notify.py            The Monday desktop notification, missed-brief alert and review reminder
+│   ├── deepdive.py          Checks each weekly deep dive before the brief links it
 │   ├── ledger.py            Grades each study pick against the test its brief wrote down
 │   ├── site.py              Builds the website's data files (site/, not in git)
 │   ├── daily.py             Composes the daily email (sent by a scheduled task through Gmail)
@@ -31,8 +32,14 @@ BleedingEdge/
 │       ├── hackernews.py    Hacker News stories via Algolia (comparison only)
 │       └── funding.py       Reads the hand-collected funding rounds
 │
+├── briefs/                  The Monday briefs, YYYY-MM-DD.md
+│   ├── img/                 Each brief's chart of early topics
+│   ├── deepdives/           One deep dive a week on the newest flagged topic, YYYY-MM-DD-topic.md
+│   └── opportunities/       Opportunities-only weeks (used only if the brief is stopped)
+│
 ├── prompts/
 │   ├── WeeklyBrief.md       What the Monday task does
+│   ├── DeepDive.md          How the Monday task writes the weekly deep dive
 │   └── DailyHooks.md        How the 7:30 task writes the email's lead, paper lines and questions
 │
 ├── web/radar.html           The BleedingEdge Radar page (stored in a private claude.ai dashboard)
@@ -43,7 +50,7 @@ BleedingEdge/
 │   ├── CandidatesMined2023.csv  Precision-check topics mined from arXiv (backtest reads it)
 │   ├── Candidates2023.csv   Earlier precision-check topics, from 2023 workshops
 │   ├── Candidates2022-24.csv  The first candidate list, kept for comparison
-│   ├── Funding.csv          Announced funding rounds, each with a source URL
+│   ├── Funding.csv          Announced funding rounds, each with a source URL (backtest rounds, then the brief's weekly stories)
 │   ├── Opportunities.csv    Opportunities the brief listed
 │   ├── Fragments.csv        Mined phrases that aren't topics, skipped by the email, site and Monday shortlist
 │   ├── Explainers.json      Plain-language, cited explainers per topic (written by the improver)

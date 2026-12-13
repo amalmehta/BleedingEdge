@@ -170,6 +170,38 @@ last deploy, and the live page was changed outside it. So after merging, set
 `data/cache/improver/deployed.txt` in the project folder to the merge commit, or the improver will
 keep reporting a hand edit and skip page deploys.
 
+## Deep dives and company news
+
+Since 13 Dec 2026, each Monday brief has two more parts, both written by the weekly task:
+
+- **Deep dive.** One newly flagged topic each week, explained so you're up to speed in about 15
+  minutes: what it is, what changed to make it possible now, the ideas you need first, the key papers
+  in reading order, the open problems, who's working on it and a 2-hour reading path. It's a file in
+  [`briefs/deepdives/`](../briefs/deepdives/), linked under "Deep dive" near the top of the brief. The
+  topic is the newest flagged one (latest first heating-up flag) that has no deep dive yet and was
+  never a pick, since a pick's first step already covers it. `brief.py` lists up to 5 candidates in
+  the weekly JSON; the task follows [`prompts/DeepDive.md`](../prompts/DeepDive.md), then checks the
+  file:
+
+  ```bash
+  uv run python -m bleedingedge.deepdive briefs/deepdives/2026-12-07-construction-robots.md
+  ```
+
+  The check fails on a missing caveat line, missing or reordered sections, fewer than 1,500 or more
+  than 3,000 words, a section after the first with no source link, fewer than 3 arXiv papers, an
+  arXiv id that doesn't exist, or a hype word. It can't tell whether a number matches its source, so
+  the task rereads those itself.
+- **Companies and funding.** Up to 3 stories from the past week: companies founded or out of
+  stealth, disclosed rounds and acquisitions in RL, robotics and neurotech/BCI, such as The
+  Information's 9 Dec 2026 story on a star neurosurgeon's Andreessen Horowitz-backed rival to
+  Neuralink. Each must be confirmed by a free source. A paywalled scoop is linked as "first reported
+  by", with only the freely confirmed facts stated. Each is logged in `data/Funding.csv` with the
+  field (`robotics`, `rl`, `neurotech`) as its topic, so the backtest's funding signal never counts
+  it. This is news chosen by a rule, never a detector flag, and never advice to buy, sell or hold.
+
+The Monday notification names the week's deep dive. A brief whose stories section is still
+unwritten counts as unfinished, like an unwritten pick.
+
 ## When something goes wrong
 
 - **`gh auth token` fails** (`CalledProcessError`): run `gh auth login`, then try again.
