@@ -97,7 +97,7 @@ these steps only to re-mine.
 
 ## Give feedback from the daily email
 
-Under each topic in the email are two links, **More like this** and **Less like this**. Each opens
+Beside each topic in the email are two links, **More** and **Less**. Each opens
 an email to yourself with the subject already filled in; send it as it is. You can also reply to
 the email in your own words ("less sim-to-real, more humanoids"). The next morning's run records
 both before it composes the email.

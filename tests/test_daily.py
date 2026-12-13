@@ -127,7 +127,7 @@ def test_vote_links_under_each_topic_only_with_an_address(paths):
     f = fetch_map({"flow policies": feed(("2611.00001", "A"))})
     e = daily.compose(TUE, "https://site", f, to="me@example.com")
     assert "BleedingEdge%20feedback%3A%20less%20%C2%B7%20flow%20policies" in e["html"]
-    assert "mailto:me@example.com" in e["html"] and "Use the links under it" in e["html"]
+    assert "mailto:me@example.com" in e["html"] and "Tap More or Less beside a topic" in e["html"]
     assert "mailto:" not in e["text"] and "Reply in your own words" in e["text"]
     bare = daily.compose(TUE, "https://site", f)
     assert "mailto:" not in bare["html"] and "Reply in your own words" in bare["html"]
@@ -170,7 +170,7 @@ def test_on_a_step_day_the_story_must_be_the_picks_paper(paths):
     e = daily.compose(TUE, "", f, hooks=hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Why a robot hand has to imagine the object"
     assert "THIS WEEK'S PICK · FLOW POLICIES · PART 1 OF 1" in e["text"]
-    assert '<span style="display:inline-block;white-space:nowrap;margin:0 16px 4px 0">③ World model</span>' in e["html"]
+    assert f'<span style="{daily.CHOICE}">③ World model</span>' in e["html"]
     assert "① Geometry" in e["html"] and "Check Table 3" not in e["html"] and "check Table 3." in e["html"]
     assert e["draft"]["story_paper"]["title"] == "The pick paper"
 
@@ -229,7 +229,7 @@ def test_a_story_figure_is_one_the_paper_has(paths):
     f = lambda url: page if url.startswith("https://arxiv.org/html/2611.00001") else fetch_map(HOOKED)(url)
     good = STORY | {"figure": 0, "caption": "Each bar is one of 124 sites."}
     e = daily.compose(SAT, "", f, hooks={"story": good})
-    assert '<img src="https://arxiv.org/html/2611.00001v1/f.png"' in e["html"] and "Figure 3 of the paper" in e["html"]
+    assert '<img src="https://arxiv.org/html/2611.00001v1/f.png"' in e["html"] and "Figure 3 of the paper" in e["text"]
     e = daily.compose(SAT, "", f, hooks={"story": STORY | {"figure": 4, "caption": "x"}})
     assert "story figure: no figure 4 in the paper's list" in e["dropped"] and "<img" not in e["html"] and "story" in e["hooks"]
 
@@ -245,8 +245,8 @@ def test_tomorrows_question_is_carried_to_the_next_day(paths):
 
 def test_the_site_link_sits_at_the_top(paths):
     e = daily.compose(TUE, "https://site", lambda url: EMPTY)
-    assert e["text"].splitlines()[1] == "Open today's page: https://site"
-    assert e["html"].index("Open today's page") < e["html"].index("Today's step · about 30 minutes")
+    assert e["text"].splitlines()[1] == "Today's page: https://site"
+    assert e["html"].index("Today's page") < e["html"].index("Today's step · about 30 minutes")
 
 
 def test_sent_saves_the_day_for_the_website(paths, monkeypatch):

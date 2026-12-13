@@ -123,4 +123,10 @@
    → Read your 10 and 11 Dec emails (11 Dec unread) and named what I guessed was off: a numbers-heavy subject, an off-topic drone paper as the lead, a plain look, a footer longer than the news. You confirmed all four, wanted one paper told well, and asked for mockups first. Built three mockups of the 11 Dec email from its real papers and figures: A, the paper of the day; B, the step is the story; C, one picture.
 4. "B: step is the story"
    → Rebuilt the email: a story (headline with no numbers, the paper's own figure, short paragraphs) about the pick's paper on Tue–Fri and the best new paper otherwise; the step as a bet with choices; one plain line per other paper; off-topic papers left to today's page; a one-line footer. `check_hooks` gained a number budget and story checks; prompts/DailyHooks.md rewritten. Previewed on 11 Dec's live data: every part kept. The 7:30 task's step 2b wording still says "lead", left for you to approve.
+5. "show what a daily email looks like"
+   → Rendered the 11 Dec email with its figure embedded. Noted that the third choice broke mid-word on a narrow screen.
+6. "Yes, fix it"
+   → Each choice now wraps as a whole. Pushed to PR #9.
+7. "this is better. but clean it up even more" / "make it even nicer to look at"
+   → Trimmed and restyled: a masthead with the page link, the story in serif, the figure on a white card, choices as chips, no dates or ids under titles, shorter vote links and footer. Checked at desktop and phone width.
 
