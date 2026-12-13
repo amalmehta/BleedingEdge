@@ -151,3 +151,16 @@ def test_send_passes_text_as_an_argument(monkeypatch):
     notify.send('x" & do shell script "boom')
     assert calls[0][-1] == 'x" & do shell script "boom'
     assert all("boom" not in part for part in calls[0][:-1])
+
+
+def test_unwritten_stories_count_as_missing(paths):
+    (paths / "briefs" / f"{DAY}.md").write_text(f"{WRITTEN}{brief.STORIES_DRAFT}\n")
+    assert not notify.finished(paths / "briefs" / f"{DAY}.md")
+
+
+def test_the_deep_dive_is_named_by_its_title(paths):
+    (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN)
+    assert "Deep dive" not in notify.message(DAY)
+    (paths / "briefs" / "deepdives").mkdir()
+    (paths / "briefs" / "deepdives" / f"{DAY}-action-tokenization.md").write_text("# Action tokenization, explained\n")
+    assert notify.message(DAY).startswith("No pick this week. Deep dive: Action tokenization, explained. 0 new")

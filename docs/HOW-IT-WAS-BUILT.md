@@ -93,8 +93,9 @@ flowchart TD
 | Scoring | `bleedingedge/scoring.py` | Pure functions: growth ratios, score, heating-up, early, consensus and lead weights. |
 | Backtest | `bleedingedge/backtest.py` | Runs the method over 2021–26 history and measures lead time and precision on a dev half and a held-out half. |
 | Backtest report | `bleedingedge/report.py`, `bleedingedge/calibrate.py` | Charts and tables for the backtest; calibrates bulk counts against arXiv search counts. |
-| Weekly task instructions | `prompts/WeeklyBrief.md` | Step list the Monday scheduled task follows: run the brief, write the pick and opportunities, grade, update the site, notify. |
+| Weekly task instructions | `prompts/WeeklyBrief.md`, `prompts/DeepDive.md` | Step list the Monday scheduled task follows: run the brief, write the pick, opportunities and company stories, grade, write the deep dive, update the site, notify. |
 | Weekly brief | `bleedingedge/brief.py` | Scores this year's robotics candidates. Writes the brief draft, the chart, the weekly JSON and rows in `data/Trends.csv`. |
+| Deep-dive check | `bleedingedge/deepdive.py` | Checks each weekly deep dive's shape before the brief links it: caveat, sections, length, a source per section, real arXiv ids, no hype words. |
 | Pick ledger | `bleedingedge/ledger.py` | Sets each pick's bar and due date, then grades it "took off", "didn't take off" or "open" in `data/Picks.csv`. |
 | Site data builder | `bleedingedge/site.py` | Reshapes briefs, trends, picks and explainers into five JSON files for the page. |
 | Radar page | `web/radar.html` | The private claude.ai dashboard page. It draws only from the site's JSON files. |

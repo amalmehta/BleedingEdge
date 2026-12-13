@@ -97,7 +97,7 @@ these steps only to re-mine.
 
 ## Give feedback from the daily email
 
-Under each topic in the email are two links, **More like this** and **Less like this**. Each opens
+Beside each topic in the email are two links, **More** and **Less**. Each opens
 an email to yourself with the subject already filled in; send it as it is. You can also reply to
 the email in your own words ("less sim-to-real, more humanoids"). The next morning's run records
 both before it composes the email.
@@ -124,15 +124,27 @@ added before "compose", and `--to <your address>` added to the compose command:
 
 ## How the email pulls you in
 
-On days with something new, the email opens with the single most surprising result in today's
-papers, with its number, and that line is also the subject. Each paper gets one line under its
-title on what it found and why it matters. Today's step starts as a question you can answer in
-30 minutes, and the email ends with the question tomorrow's step answers.
+Since 13 Dec 2026 the email tells one story well, instead of listing results. You said the old one
+read like a results table, led with papers you didn't care about, looked plain and made the step
+feel like homework. So:
 
-The 7:30 task writes these lines from each paper's abstract (`prompts/DailyHooks.md`), and the
-script keeps a line only if every number in it is in the abstract (or the step), it's short, and
-it has no hype words. Anything else is dropped and that part of the email stays plain. Think of
-an editor who can write any headline but has to show the line in the source for every figure.
+- **Tuesday to Friday ("the step is the story"):** the email opens on this week's pick's paper.
+  It has a plain headline (also the subject, with no numbers), one of the paper's own figures with
+  a plain caption, and two or three short paragraphs on the problem, the idea and why it matters.
+  Today's 30 minutes then comes as a bet: a question with choices (① ② ③), and where to check the
+  answer. It never gives the answer away.
+- **Saturday to Monday:** the same story shape, about the best new paper of the day, ending with
+  the catch.
+- **Every day:** each other new paper gets one plain line. Papers that only matched a topic's words
+  (a drone, a game) are left to today's page. The footer is one line.
+
+The 7:30 task writes the words from the abstracts, captions and step piece (`prompts/DailyHooks.md`).
+Figures come from the paper's own arXiv HTML page, and the task picks one by number, so the email
+can't show an image the paper doesn't have. The script keeps a part only if every number in it is
+in its source, it stays within its length and number budget (none in the headline and teaser, at
+most two in a paragraph, "Table 3" doesn't count), and it has no hype words. A story needs a headline
+and at least one passing paragraph, or the email falls back to its plain form. Think of an editor who
+can write any headline but has to show the line in the source for every figure.
 
 To see what would be kept, after a compose:
 
@@ -140,9 +152,12 @@ To see what would be kept, after a compose:
 uv run python -m bleedingedge.daily compose --hooks site/hooks.json
 ```
 
-**The 7:30 task's instructions** need one step added after "compose" and before sending:
+It prints what was kept (story, paragraphs, figure, paper lines, choices) and every dropped part with
+the reason.
 
-> Hooks. If compose printed `send: true`, follow `prompts/DailyHooks.md`: read `site/email.json`'s `draft`, write `site/hooks.json`, then run compose again with the same `--site` and `--to` plus `--hooks site/hooks.json`. Send the email that second compose wrote. Put any `dropped` lines in your report.
+**The 7:30 task's instructions** (step 2b) still say "if it drops the lead or the question". After
+this is merged, that should read "if it drops the story or the question". The step otherwise works
+unchanged.
 
 ## Read the day on one page
 
@@ -169,6 +184,38 @@ code is on `main`, the command doesn't exist there and the task skips the step a
 last deploy, and the live page was changed outside it. So after merging, set
 `data/cache/improver/deployed.txt` in the project folder to the merge commit, or the improver will
 keep reporting a hand edit and skip page deploys.
+
+## Deep dives and company news
+
+Since 13 Dec 2026, each Monday brief has two more parts, both written by the weekly task:
+
+- **Deep dive.** One newly flagged topic each week, explained so you're up to speed in about 15
+  minutes: what it is, what changed to make it possible now, the ideas you need first, the key papers
+  in reading order, the open problems, who's working on it and a 2-hour reading path. It's a file in
+  [`briefs/deepdives/`](../briefs/deepdives/), linked under "Deep dive" near the top of the brief. The
+  topic is the newest flagged one (latest first heating-up flag) that has no deep dive yet and was
+  never a pick, since a pick's first step already covers it. `brief.py` lists up to 5 candidates in
+  the weekly JSON; the task follows [`prompts/DeepDive.md`](../prompts/DeepDive.md), then checks the
+  file:
+
+  ```bash
+  uv run python -m bleedingedge.deepdive briefs/deepdives/2026-12-07-construction-robots.md
+  ```
+
+  The check fails on a missing caveat line, missing or reordered sections, fewer than 1,500 or more
+  than 3,000 words, a section after the first with no source link, fewer than 3 arXiv papers, an
+  arXiv id that doesn't exist, or a hype word. It can't tell whether a number matches its source, so
+  the task rereads those itself.
+- **Companies and funding.** Up to 3 stories from the past week: companies founded or out of
+  stealth, disclosed rounds and acquisitions in RL, robotics and neurotech/BCI, such as The
+  Information's 9 Dec 2026 story on a star neurosurgeon's Andreessen Horowitz-backed rival to
+  Neuralink. Each must be confirmed by a free source. A paywalled scoop is linked as "first reported
+  by", with only the freely confirmed facts stated. Each is logged in `data/Funding.csv` with the
+  field (`robotics`, `rl`, `neurotech`) as its topic, so the backtest's funding signal never counts
+  it. This is news chosen by a rule, never a detector flag, and never advice to buy, sell or hold.
+
+The Monday notification names the week's deep dive. A brief whose stories section is still
+unwritten counts as unfinished, like an unwritten pick.
 
 ## When something goes wrong
 

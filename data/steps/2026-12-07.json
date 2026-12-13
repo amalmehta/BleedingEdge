@@ -1,0 +1,10 @@
+{
+ "pick": "bimanual dexterous",
+ "first_step": "https://arxiv.org/abs/2612.00916",
+ "pieces": {
+  "2026-12-08": "Read the abstract and section 1 (Introduction) of arXiv 2612.00916. Write two lines on why coarse latent world-model features struggle with dexterous hand-object interaction.",
+  "2026-12-09": "Read sections 3.1 and 3.2 (problem formulation; compact representation for hand-object awareness). Sketch on one page how predicted future visual features become compact tokens through learnable queries.",
+  "2026-12-10": "Read sections 3.3 and 3.4 (geometry supervision and action conditioning; training and inference). Write down which signals are used only at training time and what the action expert sees at inference.",
+  "2026-12-11": "Read sections 4.1 to 4.3 (setup, main results, ablations). Explain in two lines what Table 3 shows: task average 42.7% for the full method, 39.4% without geometry supervision, 36.1% without visual-token injection and 35.7% without world-model features."
+ }
+}
