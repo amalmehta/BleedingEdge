@@ -9,11 +9,13 @@ exactly as backtested (phrases new in 2024, flagged during 2025). Phrases that o
 this year wait until next year's list, as they did in the backtest.
 
 Windows are 4 weeks long and end on the run date, so each weekly brief sees a fresh last
-window. Writes briefs/YYYY-MM-DD.md (the study pick and opportunities are left for the weekly task to write),
+window. Writes briefs/YYYY-MM-DD.md (the study pick, deep dive, opportunities and company stories are left for
+the weekly task to write),
 briefs/img/YYYY-MM-DD.png, data/briefs/YYYY-MM-DD.json and rows in data/Trends.csv.
 """
 import csv
 import json
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -43,6 +45,12 @@ NO_REPEAT = 3       # a pick can't repeat any of the last 3
 PICK_START, PICK_END = "<!-- pick:start -->", "<!-- pick:end -->"  # the weekly task writes between these
 OPPS_START, OPPS_END = "<!-- opportunities:start -->", "<!-- opportunities:end -->"  # and between these
 OPPS_DRAFT = "_No opportunities written yet. The weekly task writes this section (prompts/WeeklyBrief.md)._"
+STORIES_START, STORIES_END = "<!-- stories:start -->", "<!-- stories:end -->"  # news, written by the weekly task
+STORIES_DRAFT = "_No stories written yet. The weekly task writes this section (prompts/WeeklyBrief.md, step 6b)._"
+DEEP_START, DEEP_END = "<!-- deepdive:start -->", "<!-- deepdive:end -->"  # a link to this week's deep dive
+DEEP_DRAFT = "_No deep dive written yet. The weekly task writes it from the topics below (prompts/DeepDive.md)._"
+DEEP_OFFER = 5      # deep-dive candidates offered, newest first (room to skip fragments and the pick)
+DEEP_PAPERS = 8     # recent papers listed per candidate, as a starting reading list
 
 def record() -> str:
     """The backtest record, read from the round-2 robotics results (both halves; the method was
@@ -87,12 +95,40 @@ def github_search_url(phrase: str, start: date, end: date) -> str:
     return "https://github.com/search?" + urlencode({"q": q, "type": "repositories"})
 
 
-def recent_picks(day: date) -> list[str]:
+def recent_picks(day: date, n: int | None = NO_REPEAT) -> list[str]:
+    """The picks before `day`: the last `n`, or all of them with n=None."""
     if not PICKS.exists():
         return []
     with PICKS.open(newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["date"] < day.isoformat()]
-    return [r["topic"] for r in rows[-NO_REPEAT:]]
+    return [r["topic"] for r in (rows if n is None else rows[-n:])]
+
+
+def deep_dir() -> Path:
+    return BRIEFS / "deepdives"
+
+
+def deep_slug(topic: str) -> str:
+    """The file-name form of a topic: briefs/deepdives/YYYY-MM-DD-<slug>.md."""
+    return re.sub(r"[^a-z0-9]+", "-", topic.lower()).strip("-")
+
+
+def deep_covered() -> set[str]:
+    """Slugs of topics that already have a deep dive."""
+    return {p.stem[11:] for p in deep_dir().glob("20??-??-??-*.md")} if deep_dir().exists() else set()
+
+
+def deepdive_offer(recs: list[dict], skip: set[str]) -> list[dict]:
+    """Candidates for this week's deep dive: flagged topics with no deep dive yet, newest first.
+    Newest = the most recent first heating-up flag; early topics before consensus ones, then by score.
+    `skip` holds past picks (their 2-hour first step covered them), fragments and muted topics.
+    This week's pick isn't known yet, so the weekly task skips it when choosing."""
+    done = deep_covered()
+    pool = [r for r in recs if r.get("heating") and r.get("first_flag")
+            and r["topic"] not in skip and deep_slug(r["topic"]) not in done]
+    pool.sort(key=lambda r: (not r.get("early"), -date.fromisoformat(r["first_flag"]).toordinal(),
+                             -(r.get("score") or 0)))
+    return pool[:DEEP_OFFER]
 
 
 def score_topics(papers: list[dict], day: date, log=print) -> tuple[list[dict], date, list]:
@@ -207,9 +243,24 @@ def _row(r: dict, start: date, day: date) -> str:
             f"| {r['first_flag']} |")
 
 
+def deep_facts(r: dict, day: date) -> dict:
+    """What a deep dive quotes about its topic, worked out here so the weekly task copies rather than computes:
+    the 12-week counts, the search links behind them, and the pick-style test for a dead end."""
+    papers = sum(r["arxiv"][-3:])
+    bar = max(20, 4 * papers)
+    return {"file": f"briefs/deepdives/{day}-{deep_slug(r['topic'])}.md",
+            "papers_12w": papers, "repos_12w": sum(r["github"][-3:]) if "github" in r else None,
+            "arxiv_search": arxiv_search_url(r["topic"]),
+            "github_search": github_search_url(r["topic"], day - timedelta(days=3 * WINDOW_DAYS), day),
+            "dead_end": f"Its 12-week paper count (bulk) never passes {bar} by "
+                        f"{day.replace(year=day.year + 1):%-d %b %Y}"
+                        + (" (the floor of 20 applies, since 4 × today's count is less)." if bar == 20 else
+                           f" (4 × today's {papers}).")}
+
+
 def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortlist: list[dict],
            skipped: list[str], img: str | None, n_muted: int = 0, n_boosted: int = 0,
-           fragments: list[str] = ()) -> str:
+           fragments: list[str] = (), deep: list[dict] = ()) -> str:
     early = [r for r in recs if r.get("early")][:SHOW]
     consensus = [r for r in recs if r.get("heating") and sum(r["arxiv"][-3:]) >= bt.LOCAL_SMALL_MAX][:SHOW]
     head = "| Topic | Score | Why flagged | Papers, 12 wk | New repos, 12 wk | First flagged (window ending) |\n|---|---|---|---|---|---|"
@@ -233,7 +284,19 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
                  f"{n_boosted} ranked up by your taste boost. Scores shown are the detector's, unchanged.")
     if not shortlist:
         L.append("- No early robotics topic this week. Say so; don't force a pick.")
-    L += [PICK_END, "", "## Opportunities to apply to", "", OPPS_START, OPPS_DRAFT, OPPS_END,
+    L += [PICK_END, "", "## Deep dive", "",
+          "One newly flagged topic each week, explained so you can get up to speed in about 15 minutes. "
+          "It says what the work is, not that it will take off.", "", DEEP_START, DEEP_DRAFT]
+    for r in deep:
+        L.append(f"- **{r['topic']}** (first flagged {r['first_flag']}, {sum(r['arxiv'][-3:])} papers in 12 weeks, "
+                 f"{'early' if r.get('early') else 'consensus is moving'})")
+    if not deep:
+        L.append("- No flagged topic without a deep dive this week. Say so; don't force one.")
+    L += [DEEP_END, "", "## Opportunities to apply to", "", OPPS_START, OPPS_DRAFT, OPPS_END,
+          "", "## Companies and funding", "",
+          "News, not a detector flag: new companies and disclosed rounds in RL, robotics and neurotech from the past week, "
+          "each cited. Funding shows where interest is going; it is never advice to buy, sell or hold.", "",
+          STORIES_START, STORIES_DRAFT, STORIES_END,
           "", "## Early / speculative", "",
           "Confidence for every row: **low** (see the track record above). "
           "Score = weighted log₂ growth of papers and new repos (1 = doubling). Paper ratios are relative to arXiv's own growth; repo ratios are raw GitHub counts.", ""]
@@ -244,9 +307,10 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
           f"Heating up with {bt.LOCAL_SMALL_MAX} or more papers in 12 weeks: no longer early.", ""]
     L += [head] + [_row(r, start, day) for r in consensus] if consensus else ["None this week."]
     L += ["", "## Not covered in this brief", "",
-          "Tools rising and fading, companies heating up, AI tooling and the wider field. "
+          "Tools rising and fading, scored flags for companies, AI tooling and the wider field. "
           + all_categories() +
-          "so the brief leaves them out rather than print flags known to be noise.", "",
+          "so the brief leaves them out rather than print flags known to be noise. "
+          "Companies and funding above is news, chosen by a rule, not scored.", "",
           "## How this was made", "",
           f"- Candidates: {len(recs)} two- and three-word phrases in cs.RO titles in {day.year - 1} that were rare in the two years before "
           "(`bleedingedge/mining.py`). Mined by rule, not picked.",
@@ -262,8 +326,9 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
 def keep_pick(old: str, new: str) -> str:
     """`new` with the written sections taken from `old`, so a re-run doesn't erase what the weekly
     task already wrote. Kept only once written: a draft still holding the placeholder is replaced."""
-    for start, end, draft in ((PICK_START, PICK_END, "_Not written yet."), (OPPS_START, OPPS_END, OPPS_DRAFT)):
-        if start not in old or end not in old:
+    for start, end, draft in ((PICK_START, PICK_END, "_Not written yet."), (OPPS_START, OPPS_END, OPPS_DRAFT),
+                              (STORIES_START, STORIES_END, STORIES_DRAFT), (DEEP_START, DEEP_END, DEEP_DRAFT)):
+        if start not in old or end not in old or start not in new:
             continue
         kept = old.split(start, 1)[1].split(end, 1)[0]
         if draft in kept:
@@ -299,8 +364,11 @@ def main(day: date, update: bool = True, log=print) -> Path:
     shortlist, n_muted, n_boosted = taste_order(
         [r for r in early if r["topic"] not in picks and r["topic"] not in frags], day)
     skipped = [r["topic"] for r in early[:SHORTLIST + len(picks)] if r["topic"] in picks]
+    from . import feedback as fb
+    deep = deepdive_offer(recs, set(recent_picks(day, None)) | frags | fb.muted(day))
     show = {r["topic"] for r in early[:SHOW]} | {r["topic"] for r in shortlist}
     ex = examples(papers, sorted(show), day)
+    deep_ex = examples(papers, [r["topic"] for r in deep], day, DEEP_PAPERS)
     BRIEFS.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
     img = None
@@ -310,7 +378,7 @@ def main(day: date, update: bool = True, log=print) -> Path:
         img = f"img/{day}.png"
     week = 1 + sum(1 for p in BRIEFS.glob("20*.md") if TRIAL_START.isoformat() <= p.stem < day.isoformat())
     out = BRIEFS / f"{day}.md"
-    text = render(day, week, recs, ex, start, shortlist, skipped, img, n_muted, n_boosted, dropped)
+    text = render(day, week, recs, ex, start, shortlist, skipped, img, n_muted, n_boosted, dropped, deep)
     out.write_text(keep_pick(out.read_text(), text) if out.exists() else text)
     append_trends(day, recs)
     (DATA / f"{day}.json").write_text(json.dumps({
@@ -318,9 +386,11 @@ def main(day: date, update: bool = True, log=print) -> Path:
         "screened": sum(1 for r in recs if "github" in r), "recent_picks": picks,
         "feedback": {"muted": n_muted, "boosted": n_boosted}, "fragments_dropped": dropped,
         "shortlist": [r | {"papers": ex[r["topic"]]} for r in shortlist],
+        "deepdive": [r | deep_facts(r, day) | {"papers": deep_ex[r["topic"]]} for r in deep],
         "early": [r | {"papers": ex.get(r["topic"], [])} for r in early],
         "heating": [r for r in recs if r.get("heating")]}, indent=1))
-    log(f"wrote {out.name}: {len(early)} early, shortlist {[r['topic'] for r in shortlist]}")
+    log(f"wrote {out.name}: {len(early)} early, shortlist {[r['topic'] for r in shortlist]}, "
+        f"deep dive offer {[r['topic'] for r in deep]}")
     return out
 
 

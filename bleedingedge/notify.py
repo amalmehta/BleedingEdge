@@ -1,4 +1,4 @@
-"""The Monday desktop notification: this week's pick and last week's question, or an alert that
+"""The Monday desktop notification: this week's pick, its deep dive and last week's question, or an alert that
 the weekly brief didn't finish. Once the trial's 4 briefs are out, it also says the trial review is
 due, every Monday until its result line is filled in. The review kept the brief (brief.KEPT), so a
 brief is expected every Monday; with KEPT off, only the opportunities file until 28 Dec.
@@ -38,7 +38,17 @@ def finished(path) -> bool:
     if not path.exists():
         return False
     text = path.read_text()
-    return "_Not written yet." not in text and br.OPPS_DRAFT not in text
+    return "_Not written yet." not in text and br.OPPS_DRAFT not in text and br.STORIES_DRAFT not in text
+
+
+def deep_dive(day: date) -> str:
+    """This week's deep dive, named by its title, or "" if none was written."""
+    files = sorted(br.deep_dir().glob(f"{day}-*.md")) if br.deep_dir().exists() else []
+    if not files:
+        return ""
+    first = files[0].read_text().partition("\n")[0]
+    title = first[2:].strip() if first.startswith("# ") else files[0].stem[11:].replace("-", " ")
+    return f"Deep dive: {title}."
 
 
 def _rows(path) -> list[dict]:
@@ -97,7 +107,7 @@ def message(day: date) -> str | None:
     if path.parent == OPPS_ONLY:
         return " ".join(p for p in (f"Weekly opportunities are ready: {listed}", review) if p)
     pick = next((r["topic"] for r in _rows(br.PICKS) if r["date"] == day.isoformat()), None)
-    parts = [f"Pick: {pick}." if pick else "No pick this week.", listed, last_pick_question(day)]
+    parts = [f"Pick: {pick}." if pick else "No pick this week.", deep_dive(day), listed, last_pick_question(day)]
     return " ".join(p for p in parts if p)
 
 

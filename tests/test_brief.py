@@ -129,3 +129,56 @@ def test_week_header_after_the_trial():
     assert "Week 4 of 4 of the trial." in brief.render(DAY, 4, [], {}, start, [], [], None)
     five = brief.render(DAY, 5, [], {}, start, [], [], None)
     assert "Week 5. The 4-week trial is over and you chose to keep the brief" in five and "of 4 of the trial" not in five
+
+
+def _rec(topic, first_flag, early=True, score=2.0, n=10):
+    return {"topic": topic, "first_flag": first_flag, "early": early, "heating": True, "score": score,
+            "arxiv": [0] * 37 + [n, 0, 0]}
+
+
+def test_deepdive_offer_is_newest_first_and_skips_covered_picked_and_unflagged(tmp_path, monkeypatch):
+    monkeypatch.setattr(brief, "BRIEFS", tmp_path)
+    recs = [_rec("old early", "2026-04-27"), _rec("new early", "2026-11-09"), _rec("mid early", "2026-10-12", score=3),
+            _rec("newer consensus", "2026-11-30", early=False), _rec("picked", "2026-11-30"),
+            {"topic": "not flagged", "arxiv": [0] * 40}]
+    offer = brief.deepdive_offer(recs, {"picked"})
+    # early first (newest flag first), then consensus; picked and unflagged topics never offered
+    assert [r["topic"] for r in offer] == ["new early", "mid early", "old early", "newer consensus"]
+    monkeypatch.setattr(brief, "DEEP_OFFER", 2)
+    assert [r["topic"] for r in brief.deepdive_offer(recs, {"picked"})] == ["new early", "mid early"]
+    monkeypatch.setattr(brief, "DEEP_OFFER", 5)
+    (tmp_path / "deepdives").mkdir()
+    (tmp_path / "deepdives" / "2026-11-30-new-early.md").write_text("# x\n")
+    assert [r["topic"] for r in brief.deepdive_offer(recs, {"picked"})] == ["mid early", "old early", "newer consensus"]
+    assert brief.deep_slug("Vision-language action (VLA)") == "vision-language-action-vla"
+
+
+def test_render_has_deepdive_and_stories_slots_that_survive_a_rerun():
+    deep = [_rec("action tokenization", "2026-10-12")]
+    draft = brief.render(DAY, 6, [], {}, DAY, [], [], None, deep=deep)
+    assert draft.index(brief.PICK_END) < draft.index(brief.DEEP_START) < draft.index(brief.OPPS_START) \
+        < draft.index(brief.STORIES_START) < draft.index("## Early / speculative")
+    assert "**action tokenization** (first flagged 2026-10-12, 10 papers in 12 weeks, early)" in draft
+    assert "Companies and funding above is news" in draft and "never advice to buy, sell or hold" in draft
+    assert brief.keep_pick(draft, draft) == draft
+
+    story = "- **Kaon** raised $50M led by Andreessen Horowitz ([source](https://example.org)), 9 Dec 2026."
+    link = "**[Action tokenization](deepdives/2026-12-07-action-tokenization.md)**, a 15-minute read."
+    written = draft.replace(brief.STORIES_DRAFT, story).split(brief.DEEP_START)
+    written = written[0] + brief.DEEP_START + "\n" + link + "\n" + brief.DEEP_END + written[1].split(brief.DEEP_END)[1]
+    kept = brief.keep_pick(written, brief.render(DAY, 6, [], {}, DAY, [], [], None))
+    assert story in kept and link in kept and brief.STORIES_DRAFT not in kept and brief.DEEP_DRAFT not in kept
+
+
+def test_render_without_candidates_says_so():
+    assert "No flagged topic without a deep dive this week" in brief.render(DAY, 6, [], {}, DAY, [], [], None)
+
+
+def test_deep_facts_give_counts_links_and_the_dead_end_test():
+    r = _rec("construction robots", "2026-12-07", n=5) | {"github": [0] * 37 + [22, 6, 4]}
+    f = brief.deep_facts(r, date(2026, 12, 7))
+    assert f["file"] == "briefs/deepdives/2026-12-07-construction-robots.md"
+    assert (f["papers_12w"], f["repos_12w"]) == (5, 32)
+    assert "created%3A2026-09-14..2026-12-06" in f["github_search"] and "construction+robots" in f["arxiv_search"]
+    assert f["dead_end"].startswith("Its 12-week paper count (bulk) never passes 20 by 7 Dec 2027 (the floor of 20")
+    assert "passes 108 by" in brief.deep_facts(_rec("x", "2026-12-07", n=27), date(2026, 12, 7))["dead_end"]
