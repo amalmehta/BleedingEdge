@@ -355,6 +355,8 @@ SERIF = "Georgia,'Newsreader',serif"
 BOX = f"max-width:600px;margin:0 auto;padding:28px 24px 24px;background:{PAGE};font-family:{SANS};font-size:16px;line-height:1.55;color:{INK}"
 H = f"font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{MUTED};margin:28px 0 8px"
 KICKER = f"margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{WARM}"
+# A choice wraps as a whole, never mid-word: "③ World-" on one line and "model features" on the next misreads.
+CHOICE = "display:inline-block;white-space:nowrap;margin:0 16px 4px 0"
 CARD = f"background:#fff;border-radius:8px;padding:16px 18px;border:1px solid {LINE};margin-top:6px"
 
 
@@ -426,7 +428,8 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None,
         Hh += [f'<p style="{H}">{e(head)}</p>', f'<div style="{CARD}">'] \
             + ([f'<p style="margin:0 0 4px;font-size:13px;color:{MUTED}">{e(pick["topic"].capitalize())}</p>'] if not story else []) \
             + ([f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:19px;line-height:1.35">{e(q)}</p>'] if q else []) \
-            + ([f'<p style="margin:0 0 6px">{"&nbsp;&nbsp;&nbsp;".join(f"{CIRCLED[i]} {e(c)}" for i, c in enumerate(choices))}</p>'] if choices else []) \
+            + ([f'<p style="margin:0 0 6px">' + "".join(f'<span style="{CHOICE}">{CIRCLED[i]} {e(c)}</span>' for i, c in enumerate(choices))
+                + "</p>"] if choices else []) \
             + [f'<p style="margin:0;{"color:" + MUTED if q else ""}">{e(how or step)}</p></div>']
     if due:
         T += ["DEADLINES"] + [f"{r['name']}: closes {_short(r['deadline'])}, in {r['days']} day{'s' if r['days'] != 1 else ''}\n  {r['url']}" for r in due] + [""]

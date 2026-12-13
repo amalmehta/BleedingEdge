@@ -170,6 +170,7 @@ def test_on_a_step_day_the_story_must_be_the_picks_paper(paths):
     e = daily.compose(TUE, "", f, hooks=hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Why a robot hand has to imagine the object"
     assert "THIS WEEK'S PICK · FLOW POLICIES · PART 1 OF 1" in e["text"]
+    assert '<span style="display:inline-block;white-space:nowrap;margin:0 16px 4px 0">③ World model</span>' in e["html"]
     assert "① Geometry" in e["html"] and "Check Table 3" not in e["html"] and "check Table 3." in e["html"]
     assert e["draft"]["story_paper"]["title"] == "The pick paper"
 
