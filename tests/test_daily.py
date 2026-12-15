@@ -102,9 +102,11 @@ def test_titles_are_escaped_in_html(paths):
     assert "<script>" not in daily.compose(SAT, "", f)["html"]
 
 
-def test_no_pick_still_watches_early_topics(paths):
+def test_no_pick_still_watches_early_topics_and_keeps_the_weeks_step(paths):
     (paths / "Picks.csv").write_text("date,topic,first_step\n")
-    assert daily.watched(TUE) == ["flow policies", "b", "c", "d"] and daily.todays_step(TUE) == ""
+    # Since 2026-12-15 the step can come from a move, so it doesn't need a robotics pick.
+    assert daily.watched(TUE) == ["flow policies", "b", "c", "d"] and daily.todays_step(TUE) == "Read section 1."
+    assert daily.todays_step(date(2026, 12, 1)) == ""             # last week's steps file has expired
 
 
 def test_fragments_are_never_watched(paths):
@@ -269,3 +271,40 @@ def test_a_quiet_compose_saves_no_day(paths, monkeypatch):
     monkeypatch.setattr(daily, "DAYS", paths / "days")
     daily.compose(TUE, "", lambda url: EMPTY)          # composed but never sent
     assert not (paths / "days").exists()
+
+
+HN_HITS = json.dumps({"hits": [
+    {"objectID": "7", "title": "DeepSeek-v4.1-Flash", "url": "https://ds.example/v41", "points": 2321, "created_at": "2026-11-28T03:00:00Z"},
+    {"objectID": "8", "title": "A bakery opens", "url": "https://bread.example", "points": 900, "created_at": "2026-11-28T03:00:00Z"}]})
+
+
+def with_hn(base):
+    return lambda url: HN_HITS if "hn.algolia" in url else base(url)
+
+
+def test_updates_from_labs_and_tools_make_an_email_and_are_marked_sent(paths):
+    e = daily.compose(SAT, "", with_hn(lambda url: EMPTY))
+    assert e["send"] is True and e["subject"] == "BleedingEdge, 29 Nov: 1 update"
+    assert "FROM LABS AND TOOLS" in e["text"] and "DeepSeek-v4.1-Flash (Hacker News · 2321 points)" in e["text"]
+    assert "bakery" not in e["text"]                                  # off-profile
+    assert e["day"]["releases"][0]["title"] == "DeepSeek-v4.1-Flash"
+    daily.mark_sent()
+    assert daily.compose(SAT, "", with_hn(lambda url: EMPTY))["send"] is False   # shown once
+
+
+def test_an_update_line_is_checked_against_its_own_title(paths):
+    rid = __import__("bleedingedge.latest", fromlist=["item_id"]).item_id("https://ds.example/v41")
+    ok = daily.compose(SAT, "", with_hn(lambda url: EMPTY), hooks={"lines": {rid: "A new open model from DeepSeek, version 4.1."}})
+    assert ok["hooks"]["lines"][rid] and "version 4.1." in ok["text"]
+    bad = daily.compose(SAT, "", with_hn(lambda url: EMPTY), hooks={"lines": {rid: "Beats GPT by 30 points."}})
+    assert rid not in bad["hooks"]["lines"] and any("numbers not in its source: 30" in d for d in bad["dropped"])
+
+
+def test_a_move_step_labels_the_card_and_lets_todays_paper_be_the_story(paths):
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps(
+        {"pick": "write evals for one agent", "kind": "move", "first_step": "https://inspect.example/quickstart",
+         "pieces": {str(TUE): "Install Inspect and run its first example."}}))
+    e = daily.compose(TUE, "", fetch_map(HOOKED), hooks={"story": STORY})
+    assert "story" in e["hooks"] and e["draft"]["story_paper"] is None    # the step isn't a paper
+    assert "Write evals for one agent" in e["text"] and "THIS WEEK'S MOVE" not in e["text"]
+    assert e["draft"]["step_kind"] == "move"

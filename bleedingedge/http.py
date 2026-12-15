@@ -63,10 +63,13 @@ def _incomplete(host: str, body: str) -> bool:
     return host == "api.github.com" and re.search(r'"incomplete_results"\s*:\s*true', body) is not None
 
 
-def get_text(url: str, retries: int = 6) -> str:
+def get_text(url: str, retries: int = 6, max_age: float | None = None) -> str:
+    """With max_age (seconds), a cached copy older than that is fetched again: feeds keep one URL
+    while their content changes (bleedingedge/latest.py). Without it the cache never expires."""
     path = _cache_path(url)
     host = urlparse(url).netloc
-    if path.exists():
+    stale = path.exists() and max_age is not None and time.time() - path.stat().st_mtime > max_age
+    if path.exists() and not stale:
         body = path.read_text()
         if not _incomplete(host, body):  # partial responses cached before this check are refetched
             return body

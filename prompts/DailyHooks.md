@@ -4,6 +4,8 @@ This file tells the daily task how to write the words that pull you into the ema
 
 **The aim (2026-12-13, "the step is the story"):** one paper told well, so you want to read it. You said the old email was a wall of numbers, led with papers you didn't care about, looked plain, and made the step feel like homework. So on Tuesday to Friday, the email tells the story of this week's pick's paper, and today's 30 minutes is the payoff: a bet you make, then check. On other days it tells the story of the best new paper. Every other paper gets one plain line.
 
+**Applied AI first (2026-12-15):** you work as an applied AI engineer now (`data/Profile.json`: agents and LLM apps, evals, post-training, serving). The email also lists what labs, tools and people published in the last two days ("From labs and tools"), and the Tuesday-to-Friday step comes from this week's first move when it has one. Write the lines for those updates for an applied AI engineer, not a robotics researcher.
+
 **The rule that wins every conflict:** pull comes from a clear idea and a real question, never from overselling. Write nothing the paper's abstract, its figure caption or the step piece doesn't say. The "flags are long shots" line at the bottom stays, untouched.
 
 ## When
@@ -13,8 +15,9 @@ After `daily compose` says `send: true`, and before sending. On a quiet day (`se
 ## What to read
 
 `site/email.json`, the `draft` part:
-- `pick`, `step`: this week's pick and today's 30-minute piece (empty on Saturday to Monday).
-- `story_paper`: on step days, the pick's paper (its id, title and abstract). Empty on other days.
+- `pick`, `step_kind`, `step`: the step's label, whether it comes from a move or the robotics pick, and today's 30-minute piece (empty on Saturday to Monday).
+- `story_paper`: on step days, the step's paper (its id, title and abstract) when the step is an arXiv paper. Empty on other days, and when a move's first step is a repo, a doc or a post.
+- `releases`: up to 5 updates from labs, tools, Hacker News and people (`bleedingedge/latest.py`), each with its id, kind, source, title, summary, link and focus areas.
 - `papers`: today's new papers, each with its id, topic, title and abstract (at most 3 per topic).
 - `figures`: for each paper the story could be about, its own figures, in order, each with an image URL and the paper's caption. Often empty: many papers have no HTML version.
 - `next_step`: tomorrow's piece (empty on Friday and on days with no step).
@@ -40,14 +43,14 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "choices": ["<short option>", "<short option>", "<short option>"],
   "how": "<how to check the bet in 30 minutes>",
   "next": "<the question tomorrow's step answers>",
-  "lines": {"<arXiv id>": "<one plain sentence>"},
+  "lines": {"<arXiv id or update id>": "<one plain sentence>"},
   "skip": ["<arXiv id of a paper that isn't about RL or robot learning>"]
 }
 ```
 
 ### The story
 
-- **Which paper.** On step days it must be `story_paper`, the pick's paper. On other days, pick the one paper in `papers` a research engineer in RL and robot learning would most want explained: a new idea over a new benchmark score, and robot learning over drones or general vision. If none is worth a story, leave `story` out.
+- **Which paper.** On step days with a `story_paper`, it must be that paper. On other days, and on step days without one, pick the one paper in `papers` a research engineer in RL and robot learning would most want explained: a new idea over a new benchmark score, and robot learning over drones or general vision. If none is worth a story, leave `story` out.
 - **headline**, at most 80 characters, with no numbers at all. It becomes the subject ("BleedingEdge: …") and the big line on top. Say the idea, or the puzzle the paper solves, in words anyone in the field would get. Good: "Why a robot hand has to imagine where the object will be". Bad: "DexLaWAM reaches 42.7% on DexJoCo".
 - **teaser**, at most 90 characters, no numbers. The grey preview line in the inbox, so it adds to the headline rather than repeating it. On step days, point at the bet: "today: guess which part DexLaWAM can't do without".
 - **figure**: the position (0 for the first) of one of the paper's figures in `figures`. Choose the one that shows the idea: an overview or teaser figure, not a results table. Leave it out if none helps or the list is empty.
@@ -65,6 +68,10 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
 - **how**, at most 30 words: what to read and where the answer is, from the step piece. Section and table numbers are fine. Results aren't: never put the answer's numbers here. Good: "Guess first. Then read sections 4.1–4.3 and check Table 3."
 - **next**, at most 25 words, ending in "?": the question tomorrow's piece answers. Only when `next_step` isn't empty.
 
+### The updates from labs and tools
+
+- **lines** for updates use the update's id (it starts with "r"), at most 25 words and at most one number. Say what changed and what an applied AI engineer could do with it this week, using only the update's title and summary. A Hacker News story has no summary: say only what its title says, and that people are reading it. A release with an empty summary gets no line rather than a guess.
+
 ### The other papers
 
 - **lines**, at most 25 words and at most one number each. One per other paper you can say something real about: what it does and why someone in RL or robotics would care, in plain words. Skip a paper rather than write a vague line.
@@ -79,10 +86,10 @@ uv run python -m bleedingedge.daily compose --site <link> --to <address> --hooks
 ```
 
 It keeps a part only if:
-- every number in it appears in its source (the paper's title and abstract, the chosen figure's caption, or the step piece);
+- every number in it appears in its source (the paper's title and abstract, an update's title and summary, the chosen figure's caption, or the step piece);
 - it's within its length limit and its number budget (headline and teaser: none; pointers such as "Table 3" don't count);
 - it has none of the harness's hype words (`HYPE` in `bleedingedge/harness.py`);
-- the story is about the right paper (the pick's paper on step days, one of today's papers otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
+- the story is about the right paper (the step's paper on step days that have one, one of today's papers otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
 - the question and "next" end in "?".
 
 It prints what it dropped and why. If the story or the question was dropped, fix it and rerun once. Otherwise send what's kept. Put the dropped parts in your report.

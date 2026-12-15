@@ -207,15 +207,60 @@ Since 13 Dec 2026, each Monday brief has two more parts, both written by the wee
   arXiv id that doesn't exist, or a hype word. It can't tell whether a number matches its source, so
   the task rereads those itself.
 - **Companies and funding.** Up to 3 stories from the past week: companies founded or out of
-  stealth, disclosed rounds and acquisitions in RL, robotics and neurotech/BCI, such as The
+  stealth, disclosed rounds and acquisitions in applied AI tooling (since 15 Dec 2026, ranked first), RL, robotics and neurotech/BCI, such as The
   Information's 9 Dec 2026 story on a star neurosurgeon's Andreessen Horowitz-backed rival to
   Neuralink. Each must be confirmed by a free source. A paywalled scoop is linked as "first reported
   by", with only the freely confirmed facts stated. Each is logged in `data/Funding.csv` with the
-  field (`robotics`, `rl`, `neurotech`) as its topic, so the backtest's funding signal never counts
+  field (`applied-ai`, `robotics`, `rl`, `neurotech`) as its topic, so the backtest's funding signal never counts
   it. This is news chosen by a rule, never a detector flag, and never advice to buy, sell or hold.
 
 The Monday notification names the week's deep dive. A brief whose stories section is still
 unwritten counts as unfinished, like an unwritten pick.
+
+## Applied AI first: the latest feed and "Start doing now"
+
+Since 15 Dec 2026 BleedingEdge is tailored first to you as an applied AI engineer, from
+[`data/Profile.json`](../data/Profile.json): your role, background and four focus areas in rank order
+(agents and LLM apps, evals, post-training, serving), each with the keywords that tag news to it.
+Robotics stays as a shorter second track.
+
+**The latest feed.** A fixed list of sources ([`data/Sources.csv`](../data/Sources.csv)): lab news
+(OpenAI, Anthropic, Google DeepMind, Google, Hugging Face), major releases of agent, eval,
+post-training and serving tools, the blogs of builders worth reading, and Hacker News stories with
+150+ points. See what it found:
+
+```bash
+uv run python -m bleedingedge.latest              # the last 2 days, printed
+uv run python -m bleedingedge.latest --days 7     # the last week
+```
+
+The daily email shows up to 5 of these under "From labs and tools", one of each kind in turn, each
+shown once. Feeds are fetched again after 6 hours; a source that fails is skipped and named.
+
+**Start doing now.** Each Monday the weekly task saves the week's pool (`--days 7 --save`), writes
+1 to 3 moves following [`prompts/Moves.md`](../prompts/Moves.md), and checks them:
+
+```bash
+uv run python -m bleedingedge.moves 2026-12-21 --check   # report only
+uv run python -m bleedingedge.moves 2026-12-21           # write the brief's sections and the ledger
+```
+
+A move is kept only with 2 dated sources from 2 sites (one from this week's feed), what it rests on,
+what would prove it wrong and a 2-hour first step. The first move's first step becomes the
+Tuesday-to-Friday step in the daily email.
+
+**Mark your moves.** [`data/Moves.csv`](../data/Moves.csv) gives each move a check date 90 days on.
+When it comes, the Monday notification says so: fill in `did_it` (y/n) and `verdict` (`held`,
+`wrong` or `unclear`). The model never grades a move. Re-running the check keeps your marks.
+
+**Retarget it.** Edit `Profile.json` (reorder the focus areas, change keywords) or add a row to
+`Sources.csv` (`kind`: lab, tool, person or forum; `format`: feed, sitemap or hn; a tool row names
+its focus area). Run `uv run python -m bleedingedge.latest` to see the effect before Monday.
+
+**The Monday task's instructions** (outside the repo, because they hold the dashboard link) list
+the prompt's steps in short. After merging, add one line to that list so the task doesn't skip
+the new step: "write the moves and the week's feed (step 2b, prompts/Moves.md)". The daily task
+needs no change: it follows `prompts/DailyHooks.md`.
 
 ## When something goes wrong
 

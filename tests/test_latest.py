@@ -1,0 +1,123 @@
+import json
+from datetime import date
+
+import pytest
+
+from bleedingedge import latest
+
+DAY = date(2026, 12, 15)
+PROF = latest.profile()
+
+RSS = """<?xml version="1.0"?><rss version="2.0"><channel><title>Lab</title>
+<item><title>Introducing GPT-6.3 Astra</title><link>https://lab.example/gpt</link>
+<pubDate>Mon, 14 Dec 2026 18:00:00 GMT</pubDate><description>&lt;p&gt;A new model.&lt;/p&gt;</description></item>
+<item><title>How Meesho lets AI clear low-risk pull requests</title><link>https://lab.example/meesho</link>
+<pubDate>Tue, 15 Dec 2026 09:00:00 GMT</pubDate><description>Agents and Codex everywhere.</description></item>
+<item><title>Introducing GPT-6.2</title><link>https://lab.example/old</link>
+<pubDate>Mon, 01 Dec 2026 18:00:00 GMT</pubDate><description></description></item>
+</channel></rss>"""
+
+ATOM = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+<entry><title>v1.0.0</title><link rel="alternate" href="https://github.com/o/r/releases/tag/v1.0.0"/><updated>2026-12-14T10:00:00Z</updated></entry>
+<entry><title>v1.0.1</title><link rel="alternate" href="https://github.com/o/r/releases/tag/v1.0.1"/><updated>2026-12-15T10:00:00Z</updated></entry>
+<entry><title>v1.1.0-rc1</title><link rel="alternate" href="https://github.com/o/r/releases/tag/v1.1.0-rc1"/><updated>2026-12-15T11:00:00Z</updated></entry>
+</feed>"""
+
+BLOG = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+<entry><title>Notes on knitting</title><link href="https://me.example/knit"/><published>2026-12-15T08:00:00+00:00</published>
+<summary>Nothing about models.</summary></entry></feed>"""
+
+HN = json.dumps({"hits": [
+    {"objectID": "1", "title": "DeepSeek-v4.1-Flash", "url": "https://ds.example/v41", "points": 2321, "created_at": "2026-12-14T03:00:00Z"},
+    {"objectID": "2", "title": "HashiCorp is still down", "url": "https://hc.example", "points": 714, "created_at": "2026-12-14T03:00:00Z"},
+    {"objectID": "3", "title": "Show HN: Grad - open-source post-training stack", "url": "", "points": 220, "created_at": "2026-12-14T05:00:00Z"}]})
+
+SOURCES = """name,kind,format,url,focus,note
+Lab,lab,feed,https://lab.example/rss,,
+Lab mirror,lab,feed,https://mirror.example/rss,,
+Tool,tool,feed,https://github.com/o/r/releases.atom,serving,
+Me,person,feed,https://me.example/feed,,
+Broken,lab,feed,https://broken.example/rss,,
+Hacker News,forum,hn,https://hn.algolia.com/api/v1/search_by_date,,
+"""
+
+
+@pytest.fixture
+def sources(tmp_path, monkeypatch):
+    path = tmp_path / "Sources.csv"
+    path.write_text(SOURCES)
+    monkeypatch.setattr(latest, "SOURCES", path)
+
+
+def get(url):
+    if "hn.algolia" in url:
+        return HN
+    if "broken" in url:
+        raise OSError("connection refused")
+    return {"https://lab.example/rss": RSS, "https://mirror.example/rss": RSS.replace("lab.example/gpt", "mirror.example/gpt"),
+            "https://github.com/o/r/releases.atom": ATOM, "https://me.example/feed": BLOG}[url]
+
+
+def test_parses_rss_and_atom_with_dates_and_plain_summaries():
+    rss = latest.parse_feed(RSS)
+    assert rss[0] == {"title": "Introducing GPT-6.3 Astra", "url": "https://lab.example/gpt",
+                      "published": date(2026, 12, 14), "summary": "A new model."}
+    atom = latest.parse_feed(ATOM)
+    assert [a["published"] for a in atom][:2] == [date(2026, 12, 14), date(2026, 12, 15)]
+    assert atom[0]["url"].endswith("/v1.0.0")
+
+
+@pytest.mark.parametrize("title,tag,ok", [
+    ("v1.0.0", "v1.0.0", True), ("v2.1.348", "v2.1.348", False), ("v0.35.0", "v0.35.0", True),
+    ("v0.36.0rc0", "v0.36.0rc0", False), ("OpenAI Agents SDK v1.0.0-alpha.7", "v1.0.0-alpha.7", False),
+    ("2026-07-28", "2026-07-28", True), ("2026-07-28 RC", "2026-07-28-RC", False),
+    ("langgraph==1.3.3", "1.3.3", False), ("langgraph==2.0.0", "2.0.0", True), ("v2.81.0 (2026-12-11)", "v2.81.0", False),
+    ("untagged-d0d6", "untagged-d0d6", False), ("CLAI2 bleeding", "clai2-bleeding", False)])
+def test_only_major_releases_count(title, tag, ok):
+    assert latest.notable(title, f"https://github.com/o/r/releases/tag/{tag}") is ok
+
+
+def test_tags_match_whole_words_and_prefixes_best_rank_first():
+    assert latest.tags("Introducing GPT-6.3 Astra", PROF) == ["models"]
+    assert latest.tags("ChatGPT for your team", PROF) == []                 # "GPT*" is a word start, not inside a word
+    assert latest.tags("Show HN: Grad - open-source post-training stack", PROF) == ["post-training"]
+    assert latest.tags("RL fine-tuning for agents", PROF) == ["agents", "post-training"]
+    assert latest.tags("A faster URL parser", PROF) == []                   # "RL" is a whole word only
+
+
+def test_items_filter_rank_and_report_failures(sources, tmp_path):
+    errors_seen = []
+    got, errors = latest.items(DAY, 2, get, log=errors_seen.append)
+    titles = [i["title"] for i in got]
+    assert "Introducing GPT-6.3 Astra" in titles
+    assert "How Meesho lets AI clear low-risk pull requests" not in titles          # labs must match in the title
+    assert "Introducing GPT-6.2" not in titles                    # too old
+    assert titles.count("Introducing GPT-6.3 Astra") == 1         # the mirror's copy is the same post
+    assert "Tool v1.0.0" in titles and not any("1.0.1" in t or "rc1" in t for t in titles)
+    assert "Notes on knitting" in titles                          # people's posts always count
+    assert "HashiCorp is still down" not in titles                # off-profile HN story
+    assert errors == ["Broken: OSError: connection refused"] and errors_seen
+    assert [i["kind"] for i in got][:4] == ["lab", "tool", "forum", "person"]   # one of each kind in turn
+    hn = [i for i in got if i["kind"] == "forum"]
+    assert [i["points"] for i in hn] == [2321, 220]
+    assert hn[1]["url"] == "https://news.ycombinator.com/item?id=3"          # a Show HN without a link
+    tool = next(i for i in got if i["kind"] == "tool")
+    assert tool["focus"] == ["serving"] and tool["id"].startswith("r")
+
+
+def test_sitemap_pages_count_from_the_day_they_first_appear(tmp_path):
+    src = {"name": "Anthropic", "url": "https://www.anthropic.com/sitemap.xml"}
+    old = "<loc>https://www.anthropic.com/news/old</loc><loc>https://www.anthropic.com/legal/x</loc>"
+    new = old + "<loc>https://www.anthropic.com/news/claude-agent-memory</loc>"
+    page = '<html><head><meta property="og:title" content="Claude gets agent memory"></head></html>'
+    fetch = lambda sitemap: lambda url: page if "/news/claude" in url else sitemap
+    assert latest.from_sitemap(src, date(2026, 12, 14), date(2026, 12, 13), fetch(old)) == []   # first read: history
+    got = latest.from_sitemap(src, DAY, date(2026, 12, 14), fetch(new))
+    assert [(g["title"], g["published"]) for g in got] == [("Claude gets agent memory", DAY)]
+    assert latest.from_sitemap(src, date(2026, 12, 20), date(2026, 12, 19), fetch(new)) == []    # no longer new
+
+
+def test_save_writes_the_monday_pool(sources):
+    path = latest.save(DAY, 7, get, log=lambda *_: None)
+    data = json.loads(path.read_text())
+    assert data["days"] == 7 and data["errors"] and "https://lab.example/gpt" in latest.pool(DAY)

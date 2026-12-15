@@ -1,4 +1,5 @@
-"""The Monday desktop notification: this week's pick, its deep dive and last week's question, or an alert that
+"""The Monday desktop notification: this week's first move, the robotics pick, its deep dive, last week's
+question and any move due for its 90-day check, or an alert that
 the weekly brief didn't finish. Once the trial's 4 briefs are out, it also says the trial review is
 due, every Monday until its result line is filled in. The review kept the brief (brief.KEPT), so a
 brief is expected every Monday; with KEPT off, only the opportunities file until 28 Dec.
@@ -38,7 +39,7 @@ def finished(path) -> bool:
     if not path.exists():
         return False
     text = path.read_text()
-    return "_Not written yet." not in text and br.OPPS_DRAFT not in text and br.STORIES_DRAFT not in text
+    return "_Not written yet." not in text and all(d not in text for d in (br.OPPS_DRAFT, br.STORIES_DRAFT, br.MOVES_DRAFT, br.LATEST_DRAFT))
 
 
 def deep_dive(day: date) -> str:
@@ -81,6 +82,23 @@ def last_pick_question(day: date) -> str:
     return ""
 
 
+def moves_line(day: date) -> str:
+    """This week's first move, and how many there are (data/Moves.csv, written by bleedingedge/moves.py)."""
+    from .moves import LEDGER
+    rows = [r for r in _rows(LEDGER) if r["date"] == day.isoformat()]
+    if not rows:
+        return "No move this week."
+    more = f" (+{len(rows) - 1} more)" if len(rows) > 1 else ""
+    return f"Start now: {rows[0]['move'].rstrip('.')}{more}."
+
+
+def moves_due(day: date) -> str:
+    """Moves whose 90-day check has come, until you give each a verdict in data/Moves.csv."""
+    from .moves import due
+    n = len(due(day))
+    return f"{n} move{'s are' if n != 1 else ' is'} due for its check: mark did_it and verdict in data/Moves.csv." if n else ""
+
+
 def review_reminder(day: date) -> str:
     """Once the trial's briefs are all out, a nudge until the review's result line is filled in."""
     done = sum(1 for p in br.BRIEFS.glob("20*.md") if br.TRIAL_START.isoformat() <= p.stem < day.isoformat())
@@ -107,7 +125,8 @@ def message(day: date) -> str | None:
     if path.parent == OPPS_ONLY:
         return " ".join(p for p in (f"Weekly opportunities are ready: {listed}", review) if p)
     pick = next((r["topic"] for r in _rows(br.PICKS) if r["date"] == day.isoformat()), None)
-    parts = [f"Pick: {pick}." if pick else "No pick this week.", deep_dive(day), listed, last_pick_question(day)]
+    parts = [moves_line(day), f"Robotics pick: {pick}." if pick else "No robotics pick this week.", deep_dive(day),
+             listed, last_pick_question(day), moves_due(day)]
     return " ".join(p for p in parts if p)
 
 

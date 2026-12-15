@@ -1,6 +1,6 @@
 import pytest
 
-from bleedingedge import daily, feedback, site
+from bleedingedge import daily, feedback, latest, moves, site
 
 
 @pytest.fixture(autouse=True)
@@ -10,3 +10,7 @@ def _no_real_private_files(tmp_path, monkeypatch):
     monkeypatch.setattr(daily, "FRAGMENTS", tmp_path / "Fragments.csv")
     monkeypatch.setattr(daily, "DAYS", tmp_path / "days")       # nor the saved days of real emails
     monkeypatch.setattr(site, "DAYS", tmp_path / "days")
+    monkeypatch.setattr(latest, "FIRST_SEEN", tmp_path / "first_seen.json")   # nor the real feed state
+    monkeypatch.setattr(latest, "POOL", tmp_path / "latest")
+    monkeypatch.setattr(moves, "LEDGER", tmp_path / "Moves.csv")
+    monkeypatch.setattr(moves, "MOVES", tmp_path / "moves")
