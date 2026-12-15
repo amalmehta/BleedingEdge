@@ -22,6 +22,8 @@ BleedingEdge/
 │   ├── ledger.py            Grades each study pick against the test its brief wrote down
 │   ├── site.py              Builds the website's data files (site/, not in git)
 │   ├── daily.py             Composes the daily email (sent by a scheduled task through Gmail)
+│   ├── latest.py            The latest feed: what labs, tools, people and Hacker News published, tailored to the profile
+│   ├── moves.py             Checks the Monday "Start doing now" moves and feed lines, writes them into the brief, keeps the moves ledger
 │   ├── feedback.py          Records your More/Less votes and replies from the email; mutes and ranks topics
 │   ├── harness.py           Hard checks every improver change must pass
 │   ├── mining.py            Mines 2023's new arXiv phrases into a candidate list
@@ -40,12 +42,18 @@ BleedingEdge/
 ├── prompts/
 │   ├── WeeklyBrief.md       What the Monday task does
 │   ├── DeepDive.md          How the Monday task writes the weekly deep dive
+│   ├── Moves.md             How the Monday task writes "Start doing now" and "Tools and labs this week"
 │   └── DailyHooks.md        How the 7:30 task writes the email's story, the step as a bet, and paper lines
 │
 ├── web/radar.html           The BleedingEdge Radar page (stored in a private claude.ai dashboard)
 ├── site/                    Not in git: the page's data files, rebuilt each Monday (days.json each morning)
 │
 ├── data/
+│   ├── Profile.json         Who it's tailored to: role, background, focus areas in rank order, their keywords
+│   ├── Sources.csv          The fixed feeds the latest feed reads (labs, tools, people, Hacker News)
+│   ├── latest/              Each Monday's 7-day feed pool, YYYY-MM-DD.json (public feeds only)
+│   ├── moves/               The Monday task's moves drafts, YYYY-MM-DD.json, before the check
+│   ├── Moves.csv            The moves ledger: each kept move, its check date, and your did_it and verdict
 │   ├── TestTopics.csv       The 3 test topics and their search phrases
 │   ├── CandidatesMined2023.csv  Precision-check topics mined from arXiv (backtest reads it)
 │   ├── Candidates2023.csv   Earlier precision-check topics, from 2023 workshops
@@ -54,10 +62,10 @@ BleedingEdge/
 │   ├── Opportunities.csv    Opportunities the brief listed
 │   ├── Fragments.csv        Mined phrases that aren't topics, skipped by the email, site and Monday shortlist
 │   ├── Explainers.json      Plain-language, cited explainers per topic (written by the improver)
-│   ├── steps/               Each pick's first step in four Tue–Fri pieces, for the daily email
+│   ├── steps/               Each week's first step in four Tue–Fri pieces, for the daily email (from the first move since 2026-12-15)
 │   ├── Picks.csv            The study picks, each with its bar, due date and grade (ledger.py fills these)
 │   ├── backtest/            Generated: Counts.csv, Summary.json, MinedArxivCounts.json, WithReadme/ comparison
-│   └── cache/               Not in git: raw API responses, about 1 GB; daily/days/ holds each sent email for the Today section
+│   └── cache/               Not in git: raw API responses, about 1 GB; daily/days/ holds each sent email for the Today section; latest/first_seen.json dates each Anthropic page
 │
 ├── docs/
 │   ├── INSTRUCTIONS.md      Setup, running and reading the results
@@ -70,7 +78,7 @@ BleedingEdge/
 │   └── img/                 Backtest charts, one per test topic (generated)
 │
 └── tests/                   pytest, offline
-    ├── test_*.py            Windows, scoring, sources and mining
+    ├── test_*.py            Windows, scoring, sources, mining, the feed, the moves, the email and the brief
     └── fixtures/            Saved API responses the tests read instead of the network
 ```
 
