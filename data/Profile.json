@@ -1,0 +1,29 @@
+{
+ "about": "Who BleedingEdge is tailored to. The latest feed (bleedingedge/latest.py) tags items with these focus areas, the Monday moves (prompts/Moves.md) aim at them, and opportunities and company stories rank by them. Edit this file to retarget it; a friend or student would get their own copy. Work only: no name or contact details, because the repo is public.",
+ "role": "Applied AI engineer",
+ "background": "Research engineering in reinforcement learning and robotics (sim-to-real, reward hacking in post-training, decoding movement from neural recordings). Robotics stays as a shorter second track in the brief.",
+ "decided": "2026-12-15. You named all four areas; the order below is my ranking, for you to change: agents and evals first because they are what an applied AI engineer ships and checks every week, post-training third because your RL background carries over, serving last.",
+ "focus": [
+  {"key": "agents", "label": "Agents and LLM apps", "rank": 1,
+   "keywords": ["agent*", "agentic", "MCP", "Model Context Protocol", "tool use", "tool calling", "function calling",
+                "computer use", "browser use", "RAG", "context engineering", "coding agent*", "Claude Code", "Codex",
+                "Agents SDK", "multi-agent", "prompt engineering", "structured output*"]},
+  {"key": "evals", "label": "Evals and reliability", "rank": 2,
+   "keywords": ["eval", "evals", "evaluation*", "benchmark*", "LLM-as-a-judge", "LLM judge*", "guardrail*",
+                "hallucinat*", "red team*", "red-team*", "LLM observability", "jailbreak*", "prompt injection",
+                "decision model*", "guard model*", "judge model*", "safety classifier*"]},
+  {"key": "post-training", "label": "Post-training and fine-tuning", "rank": 3,
+   "keywords": ["fine-tun*", "finetun*", "post-train*", "RL", "reinforcement learning", "RLHF", "RLVR", "GRPO",
+                "DPO", "reward model*", "reward hacking", "distill*", "LoRA", "QLoRA", "SFT", "open-weight*",
+                "open weight*", "synthetic data"]},
+  {"key": "serving", "label": "Serving and infrastructure", "rank": 4,
+   "keywords": ["inference", "quantiz*", "KV cache", "speculative decoding", "on-device", "vLLM", "SGLang",
+                "Ollama", "llama.cpp", "MLX", "GGUF", "prompt caching", "tokens per second", "LLM serving"]}
+ ],
+ "models": {"key": "models", "label": "Models and APIs", "rank": 0,
+   "about": "New models and model APIs matter to every focus area, so a match here always counts.",
+   "keywords": ["GPT*", "Claude", "Opus", "Sonnet", "Haiku", "Gemini", "Gemma", "Llama", "Qwen*", "DeepSeek*",
+                "Mistral", "Kimi", "Grok", "LLM", "LLMs", "language model*", "reasoning model*", "frontier model*",
+                "open model*"]},
+ "secondary": ["robotics", "neurotech"]
+}

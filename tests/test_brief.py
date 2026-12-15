@@ -85,7 +85,7 @@ def test_rerun_keeps_a_written_pick_and_refreshes_the_rest(tmp_path, monkeypatch
     draft = out.read_text()
     pick = "**Pick: magnetic skin gripper.** Written by the weekly task."
     written = draft.split(brief.PICK_START)[0] + brief.PICK_START + "\n" + pick + "\n" + brief.PICK_END \
-        + draft.split(brief.PICK_END)[1].replace("## Early / speculative", "## Early / speculative (stale)")
+        + draft.split(brief.PICK_END)[1].replace("### Early / speculative", "### Early / speculative (stale)")
     out.write_text(written)
 
     text = brief.main(DAY, update=False, log=lambda *_: None).read_text()
@@ -108,7 +108,9 @@ def test_render_labels_ratios_and_reads_the_all_categories_figure():
 
 def test_opportunities_slot_sits_below_the_pick_and_survives_a_rerun():
     draft = brief.render(DAY, 2, [], {}, DAY, [], [], None)
-    assert draft.index(brief.PICK_END) < draft.index(brief.OPPS_START) < draft.index("## Early / speculative")
+    # Applied AI leads (2026-12-15): moves and the feed, then opportunities, then the robotics radar.
+    assert draft.index(brief.MOVES_END) < draft.index(brief.LATEST_END) < draft.index(brief.OPPS_START) \
+        < draft.index("## Robotics radar") < draft.index(brief.PICK_START) < draft.index("### Early / speculative")
     assert brief.keep_pick(draft, draft) == draft  # unwritten drafts stay replaceable
 
     line = "- Fellowship: [Sample Residency](https://example.org), deadline 2026-12-01, checked 2026-11-02"
@@ -156,10 +158,10 @@ def test_deepdive_offer_is_newest_first_and_skips_covered_picked_and_unflagged(t
 def test_render_has_deepdive_and_stories_slots_that_survive_a_rerun():
     deep = [_rec("action tokenization", "2026-10-12")]
     draft = brief.render(DAY, 6, [], {}, DAY, [], [], None, deep=deep)
-    assert draft.index(brief.PICK_END) < draft.index(brief.DEEP_START) < draft.index(brief.OPPS_START) \
-        < draft.index(brief.STORIES_START) < draft.index("## Early / speculative")
+    assert draft.index(brief.OPPS_START) < draft.index(brief.STORIES_START) < draft.index(brief.PICK_END) \
+        < draft.index(brief.DEEP_START) < draft.index("### Early / speculative")
     assert "**action tokenization** (first flagged 2026-10-12, 10 papers in 12 weeks, early)" in draft
-    assert "Companies and funding above is news" in draft and "never advice to buy, sell or hold" in draft
+    assert "companies and funding above are news" in draft and "never advice to buy, sell or hold" in draft
     assert brief.keep_pick(draft, draft) == draft
 
     story = "- **Kaon** raised $50M led by Andreessen Horowitz ([source](https://example.org)), 9 Dec 2026."
@@ -182,3 +184,13 @@ def test_deep_facts_give_counts_links_and_the_dead_end_test():
     assert "created%3A2026-09-14..2026-12-06" in f["github_search"] and "construction+robots" in f["arxiv_search"]
     assert f["dead_end"].startswith("Its 12-week paper count (bulk) never passes 20 by 7 Dec 2027 (the floor of 20")
     assert "passes 108 by" in brief.deep_facts(_rec("x", "2026-12-07", n=27), date(2026, 12, 7))["dead_end"]
+
+
+def test_moves_and_feed_slots_lead_and_survive_a_rerun():
+    draft = brief.render(DAY, 6, [], {}, DAY, [], [], None)
+    assert draft.index(brief.MOVES_START) < draft.index(brief.PICK_START)
+    assert "Applied AI first" in draft and "## Robotics radar" in draft
+    written = draft.replace(brief.MOVES_DRAFT, "**1. Write evals.**").replace(brief.LATEST_DRAFT, "- [A](https://a)")
+    kept = brief.keep_pick(written, draft)
+    assert "**1. Write evals.**" in kept and "- [A](https://a)" in kept
+    assert "_Not written yet." in kept  # the unwritten robotics pick stays replaceable

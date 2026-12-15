@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from bleedingedge import brief, notify
+from bleedingedge import brief, moves, notify
 
 DAY = date(2026, 11, 2)
 WRITTEN = "# Brief\n<!-- pick:start -->\n**Pick.**\n<!-- pick:end -->\n"
@@ -16,6 +16,7 @@ def paths(tmp_path, monkeypatch):
     monkeypatch.setattr(notify, "OPPORTUNITIES", tmp_path / "Opportunities.csv")
     monkeypatch.setattr(notify, "REVIEW", tmp_path / "TrialReview.md")
     monkeypatch.setattr(notify, "OPPS_ONLY", tmp_path / "briefs" / "opportunities")
+    monkeypatch.setattr(moves, "LEDGER", tmp_path / "Moves.csv")
     (tmp_path / "briefs").mkdir()
     (tmp_path / "Picks.csv").write_text("date,topic,first_step\n2026-10-27,robot foundation,https://x\n")
     (tmp_path / "TrialReview.md").write_text(
@@ -53,7 +54,7 @@ def test_finished_brief_gives_the_pick_and_last_weeks_question(paths, monkeypatc
         csv.writer(f).writerow([DAY, "flow policies", "https://y"])
     (paths / "Opportunities.csv").write_text(f"date,type,name,deadline,url,checked_on\n{DAY},job,A,rolling,https://a,{DAY}\n")
     notify.main(DAY)
-    assert "Pick: flow policies." in sent[0] and "1 new opportunity." in sent[0]
+    assert "Robotics pick: flow policies." in sent[0] and "1 new opportunity." in sent[0]
     assert "2 hours on robot foundation" in sent[0] and "10 Nov" in sent[0]
 
 
@@ -72,7 +73,7 @@ def test_a_marked_pick_isnt_asked_about_again(paths):
 
 def test_no_pick_week_says_so(paths):
     (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN)
-    assert notify.message(DAY).startswith("No pick this week. 0 new opportunities.")
+    assert notify.message(DAY).startswith("No move this week. No robotics pick this week. 0 new opportunities.")
 
 
 def test_after_the_trial_a_kept_brief_is_expected_every_monday(paths):
@@ -163,4 +164,22 @@ def test_the_deep_dive_is_named_by_its_title(paths):
     assert "Deep dive" not in notify.message(DAY)
     (paths / "briefs" / "deepdives").mkdir()
     (paths / "briefs" / "deepdives" / f"{DAY}-action-tokenization.md").write_text("# Action tokenization, explained\n")
-    assert notify.message(DAY).startswith("No pick this week. Deep dive: Action tokenization, explained. 0 new")
+    assert notify.message(DAY).startswith("No move this week. No robotics pick this week. Deep dive: Action tokenization, explained. 0 new")
+
+
+def test_moves_lead_the_message_and_a_due_check_is_named(paths):
+    (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN)
+    (paths / "Moves.csv").write_text(
+        "date,move,focus,first_step,wrong_if,check_on,did_it,verdict\n"
+        f"{DAY},Write evals for one agent,evals,https://a,x,2027-01-31,,\n"
+        f"{DAY},Try one RL fine-tune,post-training,https://b,x,2027-01-31,,\n"
+        "2026-07-01,Old move,agents,https://c,x,2026-09-29,y,\n"
+        "2026-07-01,Graded move,agents,https://d,x,2026-09-29,y,held\n")
+    m = notify.message(DAY)
+    assert m.startswith("Start now: Write evals for one agent (+1 more).")
+    assert m.endswith("1 move is due for its check: mark did_it and verdict in data/Moves.csv.")
+
+
+def test_unwritten_moves_count_as_an_unfinished_brief(paths):
+    (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN + brief.MOVES_DRAFT)
+    assert "No finished brief" in notify.message(DAY)

@@ -1,4 +1,5 @@
-"""The weekly robotics brief: the round-2 backtest method, applied to this week's data.
+"""The weekly brief: applied AI first (moves and the latest feed, written by the weekly task), then the
+robotics radar, which is the round-2 backtest method applied to this week's data.
 
     uv run python -m bleedingedge.brief                 # brief for today; tops up arXiv first
     uv run python -m bleedingedge.brief 2026-10-27 --no-update
@@ -49,6 +50,16 @@ STORIES_START, STORIES_END = "<!-- stories:start -->", "<!-- stories:end -->"  #
 STORIES_DRAFT = "_No stories written yet. The weekly task writes this section (prompts/WeeklyBrief.md, step 6b)._"
 DEEP_START, DEEP_END = "<!-- deepdive:start -->", "<!-- deepdive:end -->"  # a link to this week's deep dive
 DEEP_DRAFT = "_No deep dive written yet. The weekly task writes it from the topics below (prompts/DeepDive.md)._"
+MOVES_START, MOVES_END = "<!-- moves:start -->", "<!-- moves:end -->"      # bleedingedge/moves.py writes these two
+MOVES_DRAFT = "_No moves written yet. The weekly task writes them (prompts/Moves.md)._"
+LATEST_START, LATEST_END = "<!-- latest:start -->", "<!-- latest:end -->"
+LATEST_DRAFT = "_No feed items picked yet. The weekly task picks these from the week's feed (prompts/Moves.md)._"
+OPPS_AND_STORIES = [
+    "## Opportunities to apply to", "", OPPS_START, OPPS_DRAFT, OPPS_END, "",
+    "## Companies and funding", "",
+    "News, not a detector flag: new companies and disclosed rounds in applied AI tooling, RL, robotics and neurotech "
+    "from the past week, each cited. Funding shows where interest is going; it is never advice to buy, sell or hold.", "",
+    STORIES_START, STORIES_DRAFT, STORIES_END, ""]
 DEEP_OFFER = 5      # deep-dive candidates offered, newest first (room to skip fragments and the pick)
 DEEP_PAPERS = 8     # recent papers listed per candidate, as a starting reading list
 
@@ -264,12 +275,19 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
     early = [r for r in recs if r.get("early")][:SHOW]
     consensus = [r for r in recs if r.get("heating") and sum(r["arxiv"][-3:]) >= bt.LOCAL_SMALL_MAX][:SHOW]
     head = "| Topic | Score | Why flagged | Papers, 12 wk | New repos, 12 wk | First flagged (window ending) |\n|---|---|---|---|---|---|"
-    L = [f"# Robotics brief, {day:%-d %b %Y}", "",
+    L = [f"# BleedingEdge brief, {day:%-d %b %Y}", "",
          (f"Week {week} of {TRIAL_WEEKS} of the trial." if week <= TRIAL_WEEKS else
           f"Week {week}. The {TRIAL_WEEKS}-week trial is over and you chose to keep the brief (docs/TrialReview.md).")
-         + " Robotics only (phrases from cs.RO titles).", "",
-         f"> **Track record, read first.** {record()}", "",
-         "## Study this next", "", PICK_START,
+         + " Applied AI first, tailored to data/Profile.json; robotics second, as a shorter track.", "",
+         "## Start doing now", "", MOVES_START, MOVES_DRAFT, MOVES_END, "",
+         "## Tools and labs this week", "",
+         "From a fixed list of lab, tool and people feeds plus Hacker News (data/Sources.csv). A feed, not a forecast.", "",
+         LATEST_START, LATEST_DRAFT, LATEST_END, ""]
+    L += OPPS_AND_STORIES
+    L += ["## Robotics radar", "",
+          "The second track: the topic detector on cs.RO phrases, as backtested.", "",
+          f"> **Track record, read before the flags below.** {record()}", "",
+          "### Study this next", "", PICK_START,
          "_Not written yet. The weekly task writes this section from the shortlist below "
          "(prompts/WeeklyBrief.md)._", ""]
     for r in shortlist:
@@ -284,7 +302,7 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
                  f"{n_boosted} ranked up by your taste boost. Scores shown are the detector's, unchanged.")
     if not shortlist:
         L.append("- No early robotics topic this week. Say so; don't force a pick.")
-    L += [PICK_END, "", "## Deep dive", "",
+    L += [PICK_END, "", "### Deep dive", "",
           "One newly flagged topic each week, explained so you can get up to speed in about 15 minutes. "
           "It says what the work is, not that it will take off.", "", DEEP_START, DEEP_DRAFT]
     for r in deep:
@@ -292,25 +310,20 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
                  f"{'early' if r.get('early') else 'consensus is moving'})")
     if not deep:
         L.append("- No flagged topic without a deep dive this week. Say so; don't force one.")
-    L += [DEEP_END, "", "## Opportunities to apply to", "", OPPS_START, OPPS_DRAFT, OPPS_END,
-          "", "## Companies and funding", "",
-          "News, not a detector flag: new companies and disclosed rounds in RL, robotics and neurotech from the past week, "
-          "each cited. Funding shows where interest is going; it is never advice to buy, sell or hold.", "",
-          STORIES_START, STORIES_DRAFT, STORIES_END,
-          "", "## Early / speculative", "",
+    L += [DEEP_END, "", "### Early / speculative", "",
           "Confidence for every row: **low** (see the track record above). "
           "Score = weighted log₂ growth of papers and new repos (1 = doubling). Paper ratios are relative to arXiv's own growth; repo ratios are raw GitHub counts.", ""]
     L += [head] + [_row(r, start, day) for r in early] if early else ["None this week."]
     if img and early:
         L += ["", f"![4-week paper counts for this week's early topics]({img})"]
-    L += ["", "## Consensus is moving", "",
+    L += ["", "### Consensus is moving", "",
           f"Heating up with {bt.LOCAL_SMALL_MAX} or more papers in 12 weeks: no longer early.", ""]
     L += [head] + [_row(r, start, day) for r in consensus] if consensus else ["None this week."]
     L += ["", "## Not covered in this brief", "",
-          "Tools rising and fading, scored flags for companies, AI tooling and the wider field. "
+          "Scored flags for tools, companies, AI tooling and the wider field. "
           + all_categories() +
           "so the brief leaves them out rather than print flags known to be noise. "
-          "Companies and funding above is news, chosen by a rule, not scored.", "",
+          "Tools and labs, the moves, and companies and funding above are news and judgement chosen by rules, not scored.", "",
           "## How this was made", "",
           f"- Candidates: {len(recs)} two- and three-word phrases in cs.RO titles in {day.year - 1} that were rare in the two years before "
           "(`bleedingedge/mining.py`). Mined by rule, not picked.",
@@ -319,6 +332,8 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
           "The newest days are thin because arXiv announces papers a day or two late.",
           "- New repos: GitHub repository search on name and description, linked per row.",
           "- Thresholds are invented starting points, unchanged from the backtest. Every row is in `data/Trends.csv`.",
+          "- Tools and labs: `bleedingedge/latest.py` reads the feeds in data/Sources.csv; the week's items are in data/latest/. "
+          "Moves are written by the weekly task (prompts/Moves.md) and kept only if `bleedingedge/moves.py` passes them.",
           "- No buy, sell or hold advice, ever."]
     return "\n".join(L) + "\n"
 
@@ -327,7 +342,8 @@ def keep_pick(old: str, new: str) -> str:
     """`new` with the written sections taken from `old`, so a re-run doesn't erase what the weekly
     task already wrote. Kept only once written: a draft still holding the placeholder is replaced."""
     for start, end, draft in ((PICK_START, PICK_END, "_Not written yet."), (OPPS_START, OPPS_END, OPPS_DRAFT),
-                              (STORIES_START, STORIES_END, STORIES_DRAFT), (DEEP_START, DEEP_END, DEEP_DRAFT)):
+                              (STORIES_START, STORIES_END, STORIES_DRAFT), (DEEP_START, DEEP_END, DEEP_DRAFT),
+                              (MOVES_START, MOVES_END, MOVES_DRAFT), (LATEST_START, LATEST_END, LATEST_DRAFT)):
         if start not in old or end not in old or start not in new:
             continue
         kept = old.split(start, 1)[1].split(end, 1)[0]
