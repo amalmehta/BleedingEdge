@@ -1,0 +1,10 @@
+{
+ "pick": "humanoid manipulation",
+ "first_step": "https://arxiv.org/abs/2612.05026",
+ "pieces": {
+  "2026-12-15": "Read the abstract, section I (Introduction) and sections II-A and II-B (dataset design; goal- and execution-level instructions) of arXiv 2612.05026. Write two lines defining each instruction level, with one example of your own.",
+  "2026-12-16": "Read sections II-C and II-D (dataset collection; dataset statistics). Note how the 33,365 demonstrations were collected and what the four task families are.",
+  "2026-12-17": "Read section III (cross-granularity transfer test, execution-level controllability test, evaluation metrics). Sketch on one page what each test trains on, what it evaluates on, and what it measures.",
+  "2026-12-18": "Read section IV (results, including dataset bias and instruction following) and section V (limitations), then skim the protocol/ folder of github.com/scholarchoi-yjchoi/HuGEM. Explain in two lines why policies trained on both instruction levels still miss execution details such as hand choice."
+ }
+}

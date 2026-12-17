@@ -5,7 +5,7 @@
 flowchart LR
   subgraph g0["How to work · kept current by ProjectForge"]
     direction TB
-    s0["META-INSTRUCTIONS<br/>68 instructions"]
+    s0["META-INSTRUCTIONS<br/>69 instructions"]
   end
   subgraph g1["The project · in your words"]
     direction TB
@@ -16,13 +16,13 @@ flowchart LR
     direction TB
     s3["DEFINITIONS AND DEFERRED"]
     s4["OPEN QUESTIONS / ASSUMPTIONS"]
-    s5["CHANGELOG<br/>78 entries"]
+    s5["CHANGELOG<br/>84 entries"]
   end
   s0 --> t0["Asking & thinking · 7"]
   s0 --> t1["Creativity · 2"]
   s0 --> t2["Engineering & rigour · 14"]
   s0 --> t3["Privacy & security · 6"]
-  s0 --> t4["Look & feel · 15"]
+  s0 --> t4["Look & feel · 16"]
   s0 --> t5["Building & shipping · 14"]
   s0 --> t6["About you · 10"]
   g0 --> g1 --> g2
@@ -78,7 +78,7 @@ flowchart LR
 
 <Go broad and deep first, then broad again (briefly), then prioritize depth, in research, design and debugging alike. Start wide: map the options, prior work and ways it could be done, and dig deep into the most promising few until you know how each really works and where it breaks. Then widen once more, briefly, for what that pass missed: an approach nobody named, a cheaper path, a reason to change course. From then on, go deep: commit to the best path and take it all the way down rather than spreading thin.>
 
-<Use sub-agents when they help. Hand them independent pieces that can run in parallel (separate projects, files or research questions), wide searches or heavy reading that would crowd the main conversation, and second opinions (review, verification) that shouldn't be anchored on your own view. Brief each fully: the goal, the files, the constraints, what done looks like and what to report. Keep small or tightly linked steps yourself, and check what they return before building on it.>
+<Use sub-agents when they help, and pick the agent set by the shape of the work. The default: one builder that runs the code (build, tests, the app itself) in a loop until it works, then one fresh reviewer sub-agent that didn't write it checks the diff against the spec and runs it, and the builder fixes what it finds. A new app, or anything past a few hours: plan first, writing a feature list with every item marked failing and a progress file, then build one feature at a time, checking each by running it and committing it before the next. Parts that don't share files (a suite's repos, separate features): one session per part, each in its own worktree, sharing the spec and tests, merged through git. A hard bug or algorithm a test can settle: a few attempts in separate worktrees, and the tests pick. Reading, searching and research: read-only sub-agents (Explore, or a cheaper model) that return summaries; fan out wide here. Don't have sub-agents write code side by side in one session (their implicit decisions clash), and don't count self-review that runs nothing as a check. Brief each fully: the goal, the files, the constraints, what done looks like and what to report. Keep small or tightly linked steps yourself, and check what they return before building on it.>
 
 <Batch similar work so it's done at the same time, not one item after another. Before starting, sort the work into groups that share a shape (the same change across several projects or files, a set of lookups or reads, several checks, builds or tests) and do each group in one pass: independent reads, searches and commands sent together in one message, one script or edit applied across every file it fits, sub-agents for independent pieces launched together, and related questions asked in one batch. Keep steps apart only when one needs another's result or they touch the same files. When a run of one-at-a-time steps turns out to be repetitive, stop and batch the rest; when I give several tasks at once, say in one line how you grouped them.>
 
@@ -142,6 +142,8 @@ flowchart LR
  Always in scope when there are such graphics: a viz log, docs/VIZ-LOG.md, kept current. One entry per graphic: what it shows, why it needs that fidelity, the library and why, the data behind it, how it was checked (screenshot, frame rate, against the source), and what changed, dated. Link it from the README.>
 
 <Calm over stimulation, in every app: design for a settled nervous system, not for hooks. People should leave calmer and clearer than they came, having gone deeper into one thing rather than skimming many. So no streaks, points, scores to beat, "best day" records, confetti, nagging badges or red counts, infinite feeds, autoplay, countdowns, urgency or guilt in the words, or rewards timed to pull people back. Notify only when someone truly has to act, quietly and grouped, never to bring them back. Motion is slow and soft (gentle eases, no bounce, flashing or shaking), sound is off unless asked for, colour is muted, and screens have room to breathe. Favour depth: one thing at a time, finishing over starting, reflection over reaction, and natural stopping points that say when enough is done. Responsive is calm, so taps still answer at once, but the app never hurries the person. Judge it by how well it served them (did they get done what they came for, and leave settled), never by time spent, taps or how often they come back.>
+
+<Variety toward depth, in every app where people act on a list, a queue or a feed of tasks: don't let the day become one action on repeat (approve, approve, approve), which turns judgement into reflex. Rapid iteration toward a long-horizon goal is the point: many quick rounds on one thing are depth, not spam, so only the same action skimmed across many things counts against it. Read what someone has done lately as a recency-weighted mix (recent actions count most and fade over a few hours; several things done with one click count once) and, when one kind dominates, lean away from it gradually rather than with a hard rule: its items sink a little, items that build understanding or take one thing further rise, most where the person already is, and the repeated items offer a slower way in (walk me through it, explain before saving, understand it first) so the habit becomes deeper rather than hidden. Never sink what truly needs the person (someone waiting on them, a real deadline), ease off as soon as they vary what they do, say what was noticed in one quiet line without guilt or scores, and keep the logic local, pure and tested.>
 
 ### Building & shipping
 
@@ -436,4 +438,5 @@ Most likely way this fails: the brief gets read for two weeks and then skipped, 
 - 2026-12-13 — committed the 7 Dec brief run and the ProjectForge sync (Shortcuts.md, Guides.md)
 - 2026-12-13 — your call: each Monday brief adds a deep dive on the newest flagged topic (prompts/DeepDive.md, checked by bleedingedge/deepdive.py) and up to 3 company and funding stories in RL, robotics and neurotech from free sources, like The Information's 9 Dec neurosurgeon/a16z story; news only, never scored
 - 2026-12-13 — your call: the daily email is redesigned as "the step is the story" (mockup B): Tue–Fri it tells the pick's paper's story with its own figure and turns the step into a bet; other days tell the best new paper's story; no numbers in the subject, other papers one plain line each
+- 2026-12-15 — updated the meta-instructions to the current meta doc
 - 2026-12-15 — your call: applied AI first, tailored to a profile (data/Profile.json). A latest feed of labs, major tool releases, builders' blogs and Hacker News in the daily email and the Monday brief; 1 to 3 cited "Start doing now" moves a week, checked by script and by you after 90 days (data/Moves.csv); the first move is the Tue–Fri step; opportunities and stories widened to applied AI; robotics kept as a shorter second track
