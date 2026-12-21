@@ -308,3 +308,51 @@ def test_a_move_step_labels_the_card_and_lets_todays_paper_be_the_story(paths):
     assert "story" in e["hooks"] and e["draft"]["story_paper"] is None    # the step isn't a paper
     assert "Write evals for one agent" in e["text"] and "THIS WEEK'S MOVE" not in e["text"]
     assert e["draft"]["step_kind"] == "move"
+
+
+# Clean sections (2026-12-21): a fixed order, a contents line, plain words, and yesterday's bet answered.
+def test_sections_keep_their_order_and_tomorrow_sits_with_the_step(paths):
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pieces": {
+        str(TUE): "Read section 1.", "2026-11-25": "Read section 2."}}))
+    (paths / "Opportunities.csv").write_text("date,type,name,deadline,url,checked_on\n"
+                                             "2026-11-23,fellowship,Soon,2026-12-01,https://a,2026-11-23\n")
+    e = daily.compose(TUE, "", fetch_map(HOOKED), hooks={"next": "What does section 2 add?"})
+    t = e["text"]
+    order = [t.index(x) for x in ("TODAY'S STEP", "Tomorrow: What does section 2 add?", "DEADLINES",
+                                  "NEW PAPERS")]
+    assert order == sorted(order)
+
+
+def test_a_story_day_lists_whats_in_the_email(paths):
+    e = daily.compose(SAT, "", with_hn(fetch_map(HOOKED)), hooks={"story": STORY})
+    assert "In this email: The story · 1 update from labs and tools · 1 new paper" in e["text"]
+    assert e["text"].index("FROM LABS AND TOOLS") < e["text"].index("ALSO NEW")
+    assert "In this email" not in daily.compose(SAT, "", fetch_map(HOOKED))["text"]   # no story: the headline is the list
+
+
+def test_hard_reading_is_dropped(paths):
+    dense = ("Heterogeneous multimodal representations necessitate sophisticated architectural considerations "
+             "regarding computational optimization methodologies.")
+    s = STORY | {"paragraphs": [{"text": dense}, {"text": "Success fell from 98.9% to 12% on humanoids."}]}
+    e = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": s})
+    assert any(d.startswith("story paragraph 1: reads at grade") for d in e["dropped"])
+    assert e["hooks"]["story"]["paragraphs"] == [{"label": "", "text": "Success fell from 98.9% to 12% on humanoids."}]
+
+
+def test_yesterdays_bet_is_answered_from_its_paper(paths):
+    (paths / "Picks.csv").write_text("date,topic,first_step\n2026-11-23,flow policies,https://arxiv.org/abs/2611.00001\n")
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pieces": {
+        str(TUE): "Read section 1.", "2026-11-25": "Read section 2."}}))
+    f = fetch_map(HOOKED | {"id_list=2611.00001": feed(("2611.00001", "A flow paper", ABS))})
+    daily.compose(TUE, "", f, hooks={"question": "Which sites did the policy finish?", "choices": ["All", "Some", "None"]})
+    daily.mark_sent()
+    wed = date(2026, 11, 25)
+    good = daily.compose(wed, "", f, hooks={"answer": {"choice": 3, "why": "None: across 124 sites, no policy finished a humanoid task."}})
+    assert good["hooks"]["answer"]["label"] == "None"
+    assert "YESTERDAY'S BET" in good["text"] and "Answer: ③ None" in good["text"]
+    assert good["text"].index("YESTERDAY'S BET") < good["text"].index("TODAY'S STEP")
+    bad = daily.compose(wed, "", f, hooks={"answer": {"choice": 3, "why": "It finished at 40 sites."}})
+    assert "answer" not in bad["hooks"] and any("numbers not in its source: 40" in d for d in bad["dropped"])
+    assert "answer" not in daily.compose(wed, "", f, hooks={"answer": {"choice": 5, "why": "x"}})["hooks"]
+    assert any(d == "answer: no bet yesterday" for d in
+               daily.compose(date(2026, 11, 27), "", f, hooks={"answer": {"choice": 1, "why": "x"}})["dropped"])
