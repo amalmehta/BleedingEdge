@@ -4,7 +4,6 @@ What's where. For how the pieces fit together, see [SYSTEM-DESIGN.md](SYSTEM-DES
 
 ```
 BleedingEdge/
-├── BleedingEdge.md          The spec: goals, definitions, decisions and their history
 ├── README.md                What it is, one chart, links
 ├── pyproject.toml           Package name, Python version, dependencies
 ├── uv.lock                  Exact dependency versions (uv sync reads it)
@@ -74,7 +73,6 @@ BleedingEdge/
 │   ├── BACKTEST.md          The backtest's verdict, misses and proposed fixes (by hand)
 │   ├── BacktestResults.md   Every count, query and chart (generated)
 │   ├── IMPROVE.md           The daily improver's rules, backlog and log
-│   ├── PROMPTS.md           Log of the requests that shaped the project
 │   └── img/                 Backtest charts, one per test topic (generated)
 │
 └── tests/                   pytest, offline
