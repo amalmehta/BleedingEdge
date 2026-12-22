@@ -71,9 +71,21 @@ A scheduled task, **BleedingEdge improver**, runs every morning. It makes one im
 
 Add ideas here; the improver takes the top one when no explainer is due.
 
-- A one-line "why this week" on the pick card, in plain words, from the pick's explainer.
-- In the email, the pick's plain-language "why it might matter" under its papers.
+- The pick's plain explainer on the pick card (or at least a one-line "why this week" from it). Today the card shows the brief's technical "what it is", and the explainer only appears under Topic history.
+- A plain display name per topic, shown beside the real one (for example "Robots with two skilled hands" for "bimanual dexterous"). Reviewers flagged topic titles on both explainer PRs, and some are cut-off phrases ("navigation among", "policies learn"). Keep the real topic as the key.
+- "What would prove it wrong" in plain words, for example "We'll call this a miss if research on it hasn't grown about four times by <due date>." Same test, same numbers from the data.
+- Rename "Study this next" to something a visitor reads as news, not homework, such as "This week's pick".
+- Explain jargon where it appears (arXiv, GitHub, repos, bulk count, log₂, consensus): a short inline note or a plainer word, not only the glossary at the bottom.
+- The track-record line, clearer and never softer: "about what picking at random finds" could read "about as often as picking topics out of a hat".
+- Replace the internal wording in the empty email state ("the 7:30 task fills this in") with words a visitor understands.
 - A short "how to read this page" for first-time visitors, folded by default.
+- In the email, the pick's plain-language "why it might matter" under its papers.
+
+### For the owner (the improver can't do these; listed so they aren't lost)
+
+- Share the page. It is owner-only, so friends and family see a sign-in screen and none of the above reaches them.
+- A weekly email for friends: the pick, its plain explainer and one chart. It needs a new scheduled task.
+- A small companion page with its own shared store, to count visits (see Signals).
 
 ## Log
 
