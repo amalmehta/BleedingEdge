@@ -55,5 +55,43 @@
       }
     ],
     "written": "2026-11-19"
+  },
+  "demonstration generation": {
+    "what": "Robots often learn a task by copying examples, called demonstrations, in which a person guides the robot through the job. Recording many of these by hand is slow and costly. Demonstration generation means making new examples automatically. Some researchers adjust one recorded example so it still works when objects sit somewhere else. Others use AI models that write code to plan each task, then run the plans in a computer copy of the world. Others turn videos of people's hands doing a job into motions for a robot hand.",
+    "why": "Robots that can do many jobs may need far more examples than people can record by hand. If computers can make good examples cheaply, robots might learn new chores faster. Only some of these methods have been tried on real robots so far, and how often the robot succeeded differed a lot between them.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2610.18188",
+        "title": "OneDemo: Unified Policy Learning and Data Generation from a Single Demonstration"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.00846",
+        "title": "ORCAs: Orchestrated Coding Agents for Scalable Demonstration Generation via Planning Program Synthesis"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.22349",
+        "title": "SuperDexGen: Generating Dexterous Manipulation Demonstrations from Egocentric Human Videos"
+      }
+    ],
+    "written": "2026-12-22"
+  },
+  "bimanual dexterous": {
+    "what": "This is work on robots with two skilled hands, each with several fingers. Such a robot has many arm and hand joints to move at once, and only a few examples to learn from. Some researchers build shared toolsets that connect touch sensors, training methods and real robots. Others design robot programs that let both hands share learned finger moves, or that make each movement flow smoothly from the last one.",
+    "why": "Many jobs need two hands and careful fingers, such as using a tool. Researchers are trying to make these hands easier to teach. One team found that simple readings of how hard the fingers press could help robots do better. Hand skills learned in simulation also helped a single person record many examples on a real robot. All three teams tested their ideas on real robots, not just in simulation.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.25982",
+        "title": "DextraVerse: A Unified Platform for Tactile-Rich Bimanual Dexterous Manipulation"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.12561",
+        "title": "HanToken: Compact Visuomotor Policies for Bimanual Dexterous Imitation"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.01729",
+        "title": "ODE Policy: Robot Learning via Action Dynamics, Not Actions"
+      }
+    ],
+    "written": "2026-12-22"
   }
 }
