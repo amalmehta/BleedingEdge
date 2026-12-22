@@ -24,3 +24,10 @@ data/cache/
 
 # The website's data files, rebuilt by `python -m bleedingedge.site`
 site/
+
+# Build notes, kept local
+/BleedingEdge.md
+/CLAUDE.md
+/Guides.md
+/Shortcuts.md
+/docs/PROMPTS.md
