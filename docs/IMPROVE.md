@@ -79,3 +79,4 @@ Add ideas here; the improver takes the top one when no explainer is due.
 
 - 2026-11-19: improver set up (harness, explainers, this file). No runs yet.
 - 2026-11-19: improve/2026-11-19. Explainers for this week's pick (physical intelligence) and the two top early topics (embodied manipulation, long-horizon embodied). Reviewers: titles like "embodied" and "long-horizon" still lose non-technical readers, so a plainer display name per topic is worth trying.
+- 2026-12-22: improve/2026-12-22. Explainers for this week's pick (demonstration generation) and the top early topic without one (bimanual dexterous). #3 was closed unmerged with no comments. Reviewers: the researcher caught two "why" lines that said more than the abstracts (testing mostly in simulation; results varying by task); topic titles like "bimanual dexterous" still lose non-technical readers.
