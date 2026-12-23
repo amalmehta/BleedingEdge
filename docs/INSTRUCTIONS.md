@@ -262,7 +262,29 @@ the prompt's steps in short. After merging, add one line to that list so the tas
 the new step: "write the moves and the week's feed (step 2b, prompts/Moves.md)". The daily task
 needs no change: it follows `prompts/DailyHooks.md`.
 
+## How the daily email keeps arriving
+
+On 23 Dec 2026 every program except Apple's own hung at launch on this Mac, so no email came and
+nothing said so. Three things now guard against that:
+
+- **A time limit and retries** ([`scripts/morning.py`](../scripts/morning.py)). The 7:30 task runs its
+  commands through it. A try is stopped after 3 minutes, with up to 3 tries 5 minutes apart, and the
+  report names the cause: the Mac is stuck (restart it), or the command is slow. A command that fails
+  with an error isn't retried.
+- **Its own checkout**, the folder `BleedingEdge-daily` beside this one. Each morning it moves to
+  GitHub's `main`, so the branch open in this folder doesn't matter. Don't edit files there: they're
+  overwritten. The Monday files that aren't merged yet (steps, brief data, picks, opportunities) are
+  kept in `data/cache/daily/weekly/` and laid over it, so the step still shows up. If the folder is
+  deleted, run `/usr/bin/python3 scripts/morning.py sync` from here to make it again.
+- **A missed-email alert.** A cloud task, "BleedingEdge missed-email alert", looks in Gmail at 8:15.
+  If today's email isn't there, it emails you "Missed: today's BleedingEdge email". It works when the
+  Mac is off. It can't tell a failed morning from one with nothing to send, and the alert says so.
+  Pause it at [claude.ai/code/routines](https://claude.ai/code/routines).
+
 ## When something goes wrong
+
+- **You got a "Missed:" email**: open the latest run of "BleedingEdge daily email" under Scheduled in
+  the Claude app. If programs hang when they start, restart the Mac, then choose Run now.
 
 - **`gh auth token` fails** (`CalledProcessError`): run `gh auth login`, then try again.
 - **It seems stuck**: it's probably waiting between calls, or backing off after a 429 or 5xx

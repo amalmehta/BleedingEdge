@@ -1,0 +1,99 @@
+"""The daily email's runner: time limit, retries, its own checkout, and the weekly files main lacks."""
+import importlib.util
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+SRC = Path(__file__).resolve().parent.parent / "scripts" / "morning.py"
+
+
+def load(path=SRC):
+    spec = importlib.util.spec_from_file_location("morning", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+m = load()
+
+
+def test_a_hung_command_is_stopped_at_the_limit_even_if_it_ignores_a_polite_stop(tmp_path):
+    t = time.monotonic()
+    code, out = m.bounded([sys.executable, "-c", "import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);"
+                           "print('started',flush=True);time.sleep(60)"], tmp_path, 2)
+    assert code is None and "started" in out and time.monotonic() - t < 10
+
+
+def test_only_a_timeout_is_retried_and_the_cause_is_named(tmp_path, monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(m, "cause", lambda out, cwd: "CAUSE")
+    answers = [(None, ""), (0, "send: true\n")]
+    monkeypatch.setattr(m, "bounded", lambda *a: calls.append(a) or answers[len(calls) - 1])
+    assert m.run(["daily", "compose"], tmp_path, gap=0) == 0 and len(calls) == 2
+    assert "try 1 of 3 stopped" in (o := capsys.readouterr().out) and "CAUSE" in o and "send: true" in o
+    calls.clear(); answers[:] = [(1, "boom\n")]
+    assert m.run(["daily", "compose"], tmp_path, gap=0) == 1 and len(calls) == 1      # a real error isn't retried
+    calls.clear(); answers[:] = [(None, "")] * 3
+    assert m.run(["daily", "compose"], tmp_path, gap=0) == 124 and "GAVE UP" in capsys.readouterr().out
+
+
+def test_the_cause_tells_a_stuck_mac_from_a_slow_command(tmp_path, monkeypatch):
+    monkeypatch.setattr(m, "bounded", lambda *a: (None, ""))
+    assert "Restarting the Mac" in m.cause("", tmp_path)
+    monkeypatch.setattr(m, "bounded", lambda *a: (0, "uv 1"))
+    assert "waiting on arXiv" in m.cause("x\nwaiting on arXiv\n", tmp_path)
+
+
+def sh(cwd, *a):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=cwd, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A project cloned from an origin whose main has steps for the 14th, but not the runner."""
+    origin, root = tmp_path / "origin.git", tmp_path / "Proj"
+    sh(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    sh(tmp_path, "clone", "-q", str(origin), str(root))
+    sh(root, "checkout", "-q", "-B", "main")
+    (root / "data" / "steps").mkdir(parents=True)
+    (root / "data" / "steps" / "2026-12-14.json").write_text("{}")
+    (root / "data" / "Picks.csv").write_text("date,topic\n2026-12-14,a\n")
+    (root / ".gitignore").write_text("data/cache/\ndata/private/\nsite/\n")
+    sh(root, "add", "-A"); sh(root, "commit", "-qm", "one"); sh(root, "push", "-q", "origin", "main")
+    (root / "scripts").mkdir()
+    (root / "scripts" / "morning.py").write_text(SRC.read_text())
+    return root
+
+
+def test_the_checkout_follows_main_but_keeps_unmerged_weekly_files(repo, capsys):
+    monday = repo / "data" / "steps" / "2026-12-21.json"
+    monday.write_text(json.dumps({"pick": "p"}))
+    (repo / "data" / "Picks.csv").write_text("date,topic\n2026-12-14,a\n2026-12-21,b\n")
+    work = repo.parent / "Proj-daily"
+    assert load(repo / "scripts" / "morning.py").sync() == 0
+    assert "main doesn't have the runner yet" in capsys.readouterr().out and (work / "scripts" / "morning.py").exists()
+    assert (work / "data" / "steps" / monday.name).exists() and "2026-12-21,b" in (work / "data" / "Picks.csv").read_text()
+    assert (work / "site").resolve() == (repo / "site").resolve()
+
+    # The runner merges; the project then switches to a branch without Monday's files. The step survives.
+    sh(repo, "add", "scripts"); sh(repo, "commit", "-qm", "runner"); sh(repo, "push", "-q", "origin", "main")
+    monday.unlink(); sh(repo, "checkout", "-q", "--", "data/Picks.csv"); sh(repo, "switch", "-qc", "other")
+    (work / "data" / "steps" / "2026-12-14.json").write_text("stray edit")
+    assert load(work / "scripts" / "morning.py").sync() == 0
+    assert sh(work, "rev-parse", "HEAD") == sh(repo, "rev-parse", "origin/main")
+    assert json.loads((work / "data" / "steps" / monday.name).read_text()) == {"pick": "p"}
+    assert "2026-12-21,b" in (work / "data" / "Picks.csv").read_text()
+    assert (work / "data" / "steps" / "2026-12-14.json").read_text() == "{}"
+    assert sh(repo, "branch", "--show-current") == "other"                    # the project itself isn't touched
+
+
+def test_a_checkout_someone_put_on_a_branch_is_left_alone(repo, capsys):
+    run = load(repo / "scripts" / "morning.py")
+    assert run.main(["sync"]) == 0
+    sh(repo.parent / "Proj-daily", "switch", "-qc", "mine")
+    assert run.main(["sync"]) == 1 and "is on a branch" in capsys.readouterr().out
