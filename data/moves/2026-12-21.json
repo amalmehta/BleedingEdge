@@ -1,0 +1,36 @@
+{
+  "moves": [
+    {
+      "move": "Try to cheat your own agent eval's verifiers before trusting its scores, starting with one task in Harbor format",
+      "focus": "evals",
+      "why": "This week Hamel Husain's audit showed grader and answer-key defects swinging public agent benchmark scores by tens of points, and Harbor, the Terminal-Bench team's harness, opened Harbor Hub and shipped v0.30. If public graders leak, your private ones likely do too, and agent-written cheats are now a cheap test.",
+      "evidence": [
+        {"url": "https://hamel.dev/blog/posts/benchmarks/", "date": "2026-12-17", "what": "Audit of public benchmarks: grader, environment and answer-key defects; advises reading traces and building task-specific product evals."},
+        {"url": "https://latent.space/p/harbor/", "date": "2026-12-15", "what": "Harbor's cofounder on testing graders by asking agents to cheat; host is an angel investor in its company, so not independent."},
+        {"url": "https://github.com/harbor-framework/harbor/releases", "date": "2026-12-18", "what": "Harbor v0.30.0 released 18 Dec, after v0.29.0 on 17 Dec added Harbor Hub collection commands."}
+      ],
+      "rests_on": "Verifier bugs, not model gaps, explain a real share of score changes in small private agent evals, as they do in the public ones audited.",
+      "wrong_if": "By 21 Mar 2027 your cheat attempts pass none of your verifiers and reading traces finds no grader bug, so the audit wasn't worth repeating.",
+      "first_step": {"text": "Scaffold one real task from your agent with harbor task init, check it with the oracle agent, then write a deliberately wrong solve.sh and see if tests/test.sh still passes it. End with a pass/fail note.", "url": "https://docs.harborframework.com/tutorials/create-a-task.md"}
+    },
+    {
+      "move": "Measure an RL-trained harness adapter against its base model on your own coding-agent tasks",
+      "focus": "post-training",
+      "why": "Hugging Face released one LoRA for Qwen4-35B-A3B trained with GRPO inside the Pi coding agent that keeps accuracy while cutting output tokens. Training a small adapter for the exact harness you ship, rather than the model in general, is new, and your RL background fits the recipe.",
+      "evidence": [
+        {"url": "https://huggingface.co/blog/qwen4-harness-adapters", "date": "2026-12-18", "what": "One LoRA across three reasoning levels in Pi; same SWE-bench Pro Hard solve rate, fewer output tokens; Hugging Face's own numbers."},
+        {"url": "https://infoq.com/news/2026/12/huggingface-harness-adapters", "date": "2026-12-01", "what": "Covers the earlier Qwen3.8 harness adapters, with Pi's creator disputing one explanation and a note that adapters couple to a harness version."}
+      ],
+      "rests_on": "A small LoRA trained in your harness transfers to your own tasks, not just the benchmarks it was tuned and reported on.",
+      "wrong_if": "By 21 Mar 2027 no harness adapter for a harness beyond Pi, OpenCode or Hermes Agent appears on the Hub, or on your tasks it saves under 10% of tokens.",
+      "first_step": {"text": "Run the merged GGUF in llama.cpp behind Pi on 5 of your own coding tasks, then the base Qwen4-35B-A3B on the same 5. End with a table of solved tasks and output tokens per solve.", "url": "https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted-GGUF"}
+    }
+  ],
+  "latest": [
+    {"url": "https://github.com/openai/openai-agents-python/releases/tag/v0.28.0", "line": "OpenAI Agents SDK 0.28.0 adds an optional typed A2A client for Python agents and flags model and guardrail failures in streamed runs."},
+    {"url": "https://openai.com/index/introducing-gpt-live-1-2", "line": "OpenAI's GPT-Live-1.2 brings full-duplex video to ChatGPT and the API: it sees what you share while listening and responding."},
+    {"url": "https://mistral.ai/news/mistral-5/", "line": "Mistral released Mistral 5 Nano and Flash, discussed on Hacker News."},
+    {"url": "https://openai.com/index/faster-inference-with-etched", "line": "OpenAI models built and optimized a Kimi-K3 kernel for Etched chips in 28 hours, reaching 97% of its estimated performance ceiling."},
+    {"url": "https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html", "line": "CNBC reports Anthropic will block Claude from being used to pretrain new AI models; widely discussed on Hacker News."}
+  ]
+}

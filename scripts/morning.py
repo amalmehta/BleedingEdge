@@ -1,0 +1,197 @@
+"""Runs the daily email's commands from their own checkout, with a time limit and retries.
+
+    /usr/bin/python3 scripts/morning.py sync                       # update the checkout, then its data
+    /usr/bin/python3 scripts/morning.py run daily compose --to ... # python -m bleedingedge.daily compose ...
+
+Why (2026-12-23): `uv` hung at launch for hours, so the email never came and nothing said why; and the
+task ran from the project folder, so whatever branch was open there decided what it sent.
+
+The checkout is a git worktree beside the project, "<project>-daily", on origin/main. Two things in it
+aren't main's:
+  - data/cache, data/private and site are links to the project's, so there is one memory of what was sent.
+  - The Monday task's files reach main only when its pull request merges. Each sync saves the newest ones
+    it can see (KEPT below) and lays them over the checkout, so an unmerged brief or a branch switch in
+    the project never costs a step.
+
+Standard library only, and it must run on Apple's /usr/bin/python3 (3.9): on 2026-12-23 that still
+started when every other program hung. A program hung that way ignores even a forced kill, so nothing
+here ever waits for one to exit.
+"""
+import csv
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+RUNNER = "scripts/morning.py"
+GIT = "/usr/bin/git"
+MAIN = "origin/main"
+LIMIT = 180          # seconds per try
+TRIES = 3
+GAP = 300            # seconds between tries
+PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
+LINKS = ("data/cache", "data/private", "site")
+KEPT_DIRS = ("data/steps", "data/briefs")              # one new file per Monday
+KEPT_TABLES = ("data/Picks.csv", "data/Opportunities.csv")   # rows added each Monday, dated in "date"
+
+
+def bounded(cmd, cwd, limit):
+    """(exit code, output). The code is None if it ran past the limit: it's killed, but not waited for."""
+    with tempfile.TemporaryFile() as out:
+        p = subprocess.Popen(cmd, cwd=str(cwd), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                             start_new_session=True)
+        end = time.monotonic() + limit
+        while p.poll() is None and time.monotonic() < end:
+            time.sleep(0.1)
+        code = p.poll()
+        if code is None:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass
+        out.seek(0)
+        return code, out.read().decode("utf-8", "replace")
+
+
+def git(cwd, *args):
+    code, out = bounded([GIT, *args], cwd, 60)
+    if code != 0:
+        raise RuntimeError("git %s: %s" % (args[0], "timed out" if code is None else out.strip()))
+    return out.strip()
+
+
+def project():
+    """The main project folder, whether this file runs from it or from a worktree."""
+    common = Path(git(HERE, "rev-parse", "--git-common-dir"))
+    return (common if common.is_absolute() else HERE / common).resolve().parent
+
+
+def checkout(root):
+    return root.parent / (root.name + "-daily")
+
+
+def newest(path):
+    """A table's latest "date", then its row count, so the copy with the newest Monday wins."""
+    if not path.exists():
+        return ("", 0)
+    with path.open(newline="", encoding="utf-8") as f:
+        dates = [r.get("date") or "" for r in csv.DictReader(f)]
+    return (max(dates, default=""), len(dates))
+
+
+def carry(src, dst):
+    """Copy weekly files that dst lacks, and tables that are newer in src. Never deletes."""
+    done = []
+    for d in KEPT_DIRS:
+        for f in sorted((src / d).glob("20*.json")):
+            to = dst / d / f.name
+            if not to.exists():
+                to.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(str(f), str(to))
+                done.append("%s/%s" % (d, f.name))
+    for t in KEPT_TABLES:
+        if newest(src / t) > newest(dst / t):
+            (dst / t).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(str(src / t), str(dst / t))
+            done.append(t)
+    return done
+
+
+def link(root, work):
+    exclude = root / ".git" / "info" / "exclude"        # .gitignore's "site/" matches folders, not links
+    have = exclude.read_text() if exclude.exists() else ""
+    new = [x for x in ("/" + p for p in LINKS) if x not in have.splitlines()]
+    if new:
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        exclude.write_text(have.rstrip("\n") + "\n" * bool(have) + "\n".join(new) + "\n")
+    for p in LINKS:
+        to = work / p
+        if to.is_symlink():
+            continue
+        if to.exists():
+            raise RuntimeError("%s is a real folder; expected a link to the project's" % to)
+        (root / p).mkdir(parents=True, exist_ok=True)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.symlink_to(root / p)
+
+
+def sync():
+    root = project()
+    work = checkout(root)
+    notes = []
+    try:
+        git(root, "fetch", "origin", "main")
+    except RuntimeError as e:
+        notes.append("couldn't fetch, so using the last copy of main (%s)" % e)
+    if not work.exists():
+        git(root, "worktree", "prune")
+        git(root, "worktree", "add", "--detach", str(work), "HEAD")
+    if Path(git(work, "rev-parse", "--show-toplevel")).resolve() != work.resolve() or work.resolve() == root:
+        raise RuntimeError("%s isn't the daily checkout" % work)
+    if git(work, "rev-parse", "--abbrev-ref", "HEAD") != "HEAD":
+        raise RuntimeError("%s is on a branch; it should only ever follow main" % work)
+    # Until main has this runner, following main would delete it. So stay put until the merge.
+    if bounded([GIT, "cat-file", "-e", MAIN + ":" + RUNNER], root, 60)[0] == 0:
+        git(work, "reset", "--hard", MAIN)
+    else:
+        notes.append("main doesn't have the runner yet, so the code stays where it was set up")
+        if not (work / RUNNER).exists():
+            (work / RUNNER).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(str(HERE / RUNNER), str(work / RUNNER))
+    link(root, work)
+    store = root / "data" / "cache" / "daily" / "weekly"
+    carry(root, store)
+    laid = carry(store, work)
+    print("checkout: %s at %s" % (work, git(work, "log", "-1", "--format=%h %s")))
+    print("weekly files main lacks: %s" % (", ".join(laid) or "none"))
+    steps = sorted(p.stem for p in (work / "data/steps").glob("20*.json"))
+    print("newest steps: %s" % (steps[-1] if steps else "none"))
+    for n in notes:
+        print("note: " + n)
+    return 0
+
+
+def cause(output, cwd):
+    """Why a try ran out of time, in words the owner can act on."""
+    code, _ = bounded(["uv", "--version"], cwd, PROBE)
+    if code is None:
+        return "programs hang when they start on this Mac (uv didn't answer in %ds). Restarting the Mac is the likely fix" % PROBE
+    last = output.strip().splitlines()[-1:] or ["nothing"]
+    return "uv starts, so the command itself is slow or waiting on a site. Its last output: " + last[0][:200]
+
+
+def run(args, cwd, limit=LIMIT, tries=TRIES, gap=GAP, prefix=("uv", "run", "python", "-m")):
+    """Retries only a try that ran out of time. A command that fails says why itself, and would fail again."""
+    cmd = [*prefix, "bleedingedge." + args[0], *args[1:]]
+    for k in range(1, tries + 1):
+        code, out = bounded(cmd, cwd, limit)
+        if code is not None:
+            print(out, end="", flush=True)
+            return code
+        print("try %d of %d stopped after %ds: %s" % (k, tries, limit, cause(out, cwd)), flush=True)
+        if k < tries:
+            time.sleep(gap)
+    print("GAVE UP: %s didn't finish in %d tries." % (" ".join(args[:2]), tries), flush=True)
+    return 124
+
+
+def main(argv):
+    if argv[:1] == ["sync"]:
+        try:
+            return sync()
+        except (RuntimeError, OSError) as e:
+            print("SYNC FAILED: %s" % e)
+            return 1
+    if argv[:1] == ["run"] and len(argv) > 1:
+        return run(argv[1:], HERE)
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

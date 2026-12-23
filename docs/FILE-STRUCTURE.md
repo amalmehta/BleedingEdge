@@ -33,6 +33,8 @@ BleedingEdge/
 │       ├── hackernews.py    Hacker News stories via Algolia (comparison only)
 │       └── funding.py       Reads the hand-collected funding rounds
 │
+├── scripts/morning.py       Runs the daily email's commands from their own checkout, with a time limit and retries
+│
 ├── briefs/                  The Monday briefs, YYYY-MM-DD.md
 │   ├── img/                 Each brief's chart of early topics
 │   ├── deepdives/           One deep dive a week on the newest flagged topic, YYYY-MM-DD-topic.md

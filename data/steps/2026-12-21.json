@@ -1,0 +1,11 @@
+{
+ "pick": "Try to cheat your agent eval's verifiers",
+ "kind": "move",
+ "first_step": "https://docs.harborframework.com/tutorials/create-a-task.md",
+ "pieces": {
+  "2026-12-22": "Read Harbor's create-a-task tutorial and task overview, pick one real task your agent does, and scaffold it with harbor task init. Have a task directory with instruction.md written.",
+  "2026-12-23": "Write environment/Dockerfile and tests/test.sh so the verifier writes a reward to /logs/verifier/reward.txt, and try it with harbor task start-env. Have a verifier that runs.",
+  "2026-12-24": "Write solution/solve.sh and check it passes with harbor run -a oracle. Then write a deliberately wrong solve.sh (hard-code the output, skip the work) and see whether tests/test.sh still passes it.",
+  "2026-12-25": "Run a real agent on the task with harbor run, read its trace with harbor view ./jobs, and write a short pass/fail note on whether your verifier could be cheated and how you'd fix it."
+ }
+}

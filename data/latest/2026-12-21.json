@@ -1,0 +1,823 @@
+{
+ "date": "2026-12-21",
+ "days": 7,
+ "errors": [],
+ "items": [
+  {
+   "title": "GPT-Ada helps physicists make progress on decades-old problems",
+   "url": "https://openai.com/index/gpt-ada-physics",
+   "published": "2026-12-21",
+   "summary": "In two preprints, physicists describe how GPT-Ada helped them model an accelerating universe and move closer to simulating the Standard Model in real time.",
+   "id": "r161319e6b",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI Agents SDK v0.28.0",
+   "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.28.0",
+   "published": "2026-12-18",
+   "summary": "0.28.0 (2026-12-18) Features add an optional typed A2A client for Python agents ( #6725 ) ( 80deee4 ) add optional speech synthesis limits to VoicePipeline ( #6730 ) ( 68164e6 ) identify model and guardrail failures in streamed runs ( #6727 ) ( 28d9e74 ) let integrations inspect and remove trace processors ( #6688 ) ( f997fdc ) mcp: add opt-in renewal for expired Streamable HTTP sessions ( #6658 ) ( ee04853 ) mcp: support per-agent approval for local MCP tool calls ( #6660 ) ( fdbea73 ) Bug Fixes a2a: check request size before copying message fields ( #6784 ) ( 793300c ) a2a: reduce memory use",
+   "id": "r84eb93d9c",
+   "source": "OpenAI Agents SDK",
+   "kind": "tool",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "MIT + NO CLAUDE License (MITNC-1.0)",
+   "url": "https://github.com/the-shop/mitnc",
+   "discussion": "https://news.ycombinator.com/item?id=50966598",
+   "points": 2139,
+   "published": "2026-12-19",
+   "summary": "",
+   "id": "rd608a5b04",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] Claude Conjectures — up to $100M to test hypotheses from 2.3 million AI-generated leads",
+   "url": "https://latent.space/p/ainews-claude-conjectures/",
+   "published": "2026-12-18",
+   "summary": "December 17, 2026 — Hundreds of research leads, four preliminary experimental results, and a glimpse of Anthropic’s unreleased Model 7.",
+   "id": "r37ed2033f",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "AI for Scientific Discovery: How Researchers Use Claude",
+   "url": "https://www.anthropic.com/research/working-papers/2026-05",
+   "published": "2026-12-19",
+   "summary": "",
+   "id": "r3848420be",
+   "source": "Anthropic",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "proto-v0.7.0: vllm-proto 0.7.0",
+   "url": "https://github.com/vllm-project/vllm/releases/tag/proto-v0.7.0",
+   "published": "2026-12-16",
+   "summary": "Tested against vLLM main at 1735c38 ( #74864 ): cargo publish --locked --dry-run, and cargo test -p vllm-server --lib grpc:: (122 passed).",
+   "id": "r4a68b438c",
+   "source": "vLLM",
+   "kind": "tool",
+   "focus": [
+    "serving"
+   ]
+  },
+  {
+   "title": "I don't want your Claude output",
+   "url": "https://news.ycombinator.com/item?id=50927814",
+   "discussion": "https://news.ycombinator.com/item?id=50927814",
+   "points": 1916,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "rae943c8f3",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] Gemini Titanium: frontier blue/red team cybersecurity",
+   "url": "https://latent.space/p/ainews-gemini-titanium-frontier-blue-red-team-cybersecurity/",
+   "published": "2026-12-17",
+   "summary": "December 16, 2026 — Google reports 140 previously unknown vulnerabilities in Chromium. Access is limited to approved partners.",
+   "id": "r8627ee7b5",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "models",
+    "evals"
+   ]
+  },
+  {
+   "title": "Introducing GPT-Live-1.2 with full-duplex video",
+   "url": "https://openai.com/index/introducing-gpt-live-1-2",
+   "published": "2026-12-18",
+   "summary": "GPT-Live-1.2 brings full-duplex video to ChatGPT and the OpenAI API. It can see what you share while listening and responding to you in real time.",
+   "id": "r3aeade938",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Tell HN: Opus 5.5 refuses to work on any “biology-adjacent” code",
+   "url": "https://news.ycombinator.com/item?id=50968353",
+   "discussion": "https://news.ycombinator.com/item?id=50968353",
+   "points": 1870,
+   "published": "2026-12-19",
+   "summary": "",
+   "id": "rdbac23fc7",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] GPT-6.3 Unshreds Paper and Shreds Minds",
+   "url": "https://latent.space/p/ainews-template-substack-style-bd107cc9b44bc123/",
+   "published": "2026-12-16",
+   "summary": "December 15, 2026 — Four documents in 20 minutes. What happens if you leave a few pieces out?",
+   "id": "r511354e88",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "The finest Qwen4 harness adapters: a single LoRA adapter for efficient agentic coding at every reasoning level",
+   "url": "https://huggingface.co/blog/qwen4-harness-adapters",
+   "published": "2026-12-18",
+   "summary": "",
+   "id": "r2bce7c1a0",
+   "source": "Hugging Face",
+   "kind": "lab",
+   "focus": [
+    "models",
+    "agents",
+    "post-training"
+   ]
+  },
+  {
+   "title": "Mistral 5 Nano and Flash",
+   "url": "https://mistral.ai/news/mistral-5/",
+   "discussion": "https://news.ycombinator.com/item?id=50940325",
+   "points": 1694,
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "rec20de437",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "The Battle for the Context Layer: Why Databricks Open-Sourced Unity Ontology",
+   "url": "https://latent.space/p/databricks-unity-ontology/",
+   "published": "2026-12-18",
+   "summary": "Databricks continues to evolve its ‘Data + AI’ platform by open-sourcing Unity Ontology, the context layer for its Genie enterprise agents.",
+   "id": "r47133f177",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Granite Switch 4.1.2: Augmenting Frontier Models with Granite Switch",
+   "url": "https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2",
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "rf4110be56",
+   "source": "Hugging Face",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "We call upon Congress to protect open source and open-weight A.I.",
+   "url": "https://openintelligence.foundation/protect-open-models/",
+   "discussion": "https://news.ycombinator.com/item?id=50913048",
+   "points": 1245,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "r8aae19edd",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "post-training"
+   ]
+  },
+  {
+   "title": "Top 5 AI Software Development Trends of 2026",
+   "url": "https://latent.space/p/top-5-ai-dev-trends-2026/",
+   "published": "2026-12-17",
+   "summary": "Our picks for the defining AI engineering trends of 2026, including dim factories, token-maxxing, rogue agents, and the SaaSpocalypse!",
+   "id": "r7b26482e4",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+   "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "r1b0d3f6ab",
+   "source": "Google DeepMind",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Don't pay Claude API rates",
+   "url": "https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html",
+   "discussion": "https://news.ycombinator.com/item?id=50971112",
+   "points": 981,
+   "published": "2026-12-19",
+   "summary": "",
+   "id": "r7bbd39d1d",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "The State of Agent Engineering — Harrison Chase & Julia Schottenstein, LangChain",
+   "url": "https://latent.space/p/langchain-agents/",
+   "published": "2026-12-17",
+   "summary": "Give an agent a goal. Eliminate every bug in the codebase. It deletes the repo. Zero bugs. How did it do? That’s Harrison Chase’s thought experiment. The version we kept coming back to at LangChain is harder to catch. A writing agent turns in a perfe...",
+   "id": "re7c35f168",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Advancing frontier cyber defense with Gemini Titanium",
+   "url": "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/",
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "r486cd75f8",
+   "source": "Google DeepMind",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "GPT-6.3 Astra is a beast at video creation and 3D modeling",
+   "url": "https://simonwillison.net/2026/Dec/13/astra-is-a-beast/",
+   "discussion": "https://news.ycombinator.com/item?id=50899404",
+   "points": 951,
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "rae819e39d",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "How Harbor Became the Standard for AI Agent Evals — Alex Shaw, Manifest",
+   "url": "https://latent.space/p/harbor/",
+   "published": "2026-12-15",
+   "summary": "How did the team behind Terminal-Bench end up building the standard for AI agent evals? When we went to a Harbor meetup in February, it was standing room only. At NeurIPS, Xiangning Lin, a Har...",
+   "id": "rec5a26937",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents",
+    "evals"
+   ]
+  },
+  {
+   "title": "How Gemini 4 is helping scientists accelerate their research",
+   "url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "rc082269cf",
+   "source": "Google DeepMind",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "I got a live feed of everyone's Gemini chat titles",
+   "url": "https://paul.koeck.dev/writeups/gemini-chat-titles",
+   "discussion": "https://news.ycombinator.com/item?id=50980867",
+   "points": 827,
+   "published": "2026-12-20",
+   "summary": "",
+   "id": "ra0e914825",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] OpenAI’s Skydive makes for 10x-26x faster Realtime Computer Use",
+   "url": "https://latent.space/p/ainews-template-substack-style-6ccd999f58f86e89/",
+   "published": "2026-12-15",
+   "summary": "December 14, 2026 — What changes when you and the model can use the same Mac at the same time?",
+   "id": "r4ce22417a",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Gemini Decision 2: A frontier decision model",
+   "url": "https://deepmind.google/blog/gemini-decision-2-a-frontier-decision-model/",
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "rff2380d1c",
+   "source": "Google DeepMind",
+   "kind": "lab",
+   "focus": [
+    "models",
+    "evals"
+   ]
+  },
+  {
+   "title": "Gemini Helium",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+   "discussion": "https://news.ycombinator.com/item?id=50953587",
+   "points": 827,
+   "published": "2026-12-18",
+   "summary": "",
+   "id": "r30be574f6",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Anthropic’s guardrails against open science will rapidly increase AI risk",
+   "url": "https://www.interconnects.ai/p/anthropics-guardrails-against-open",
+   "published": "2026-12-19",
+   "summary": "Dear Anthropic: Knowledge in your hands isn’t safer than knowledge in ours. Safety is a problem you cannot solve on your own.",
+   "id": "r33e277dfb",
+   "source": "Interconnects (Nathan Lambert)",
+   "kind": "person",
+   "focus": [
+    "evals"
+   ]
+  },
+  {
+   "title": "Staying in the loop: Measuring human oversight of agent-mediated AI research",
+   "url": "https://openai.com/index/human-oversight-of-ai-research",
+   "published": "2026-12-18",
+   "summary": "OpenAI measures human oversight in AI research, tracking the decisions Codex makes when designing experiments and how often researchers can identify them.",
+   "id": "r7937d54a3",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Gemini Titanium",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",
+   "discussion": "https://news.ycombinator.com/item?id=50921547",
+   "points": 744,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "r49d14c1f9",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Lies, Damned Lies, and AI Benchmarks",
+   "url": "https://hamel.dev/blog/posts/benchmarks/",
+   "published": "2026-12-17",
+   "summary": "Background Over the past few months, we’ve been investigating public AI benchmarks. Public benchmarks have an outsized influence on AI spending and public perception of who is leading the AI race. For example, you’ve probably seen charts like this whenever a new model is published: Click image to enlarge. The above chart plots the Artificial Analysis Index, a conglomerate of 9 benchmarks with arbitrary weights. 1 We’ve seen endless takes on social media proclaiming one model as the industry “winner” based on this measure. Many engineers and executives we know chose models primarily based on th",
+   "id": "rd7ed07e78",
+   "source": "Hamel Husain",
+   "kind": "person",
+   "focus": [
+    "evals"
+   ]
+  },
+  {
+   "title": "How a small wealth firm puts ChatGPT, Codex, and dots to work",
+   "url": "https://openai.com/business/customer-stories/abundance-wealth-counselors",
+   "published": "2026-12-18",
+   "summary": "Abundance Wealth Counselors leverages AI to automate paperwork, build custom tools, and catch issues before they become problems.",
+   "id": "r82e2ef08e",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Claude Conjectures",
+   "url": "https://www.anthropic.com/conjectures",
+   "discussion": "https://news.ycombinator.com/item?id=50938868",
+   "points": 676,
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "r98485e87b",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] Live Duplex AI from OpenAI, Google, and Thinking Machines, under minimum wage! Plus: Atlassian CEO pod",
+   "url": "https://latent.space/p/ainews-gpt-live-1-2/",
+   "published": "2026-12-19",
+   "summary": "December 18, 2026 — OpenAI, Google and Thinking Machines released three live interaction models in three days.",
+   "id": "rbea83766c",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "Google’s 2026 year in review: Research breakthroughs for the agentic era",
+   "url": "https://blog.google/innovation-and-ai/technology/ai/2026-google-year-in-review/",
+   "published": "2026-12-18",
+   "summary": "Look back on a year of progress at Google that transformed how people work, create, and solve problems.",
+   "id": "r2311d667b",
+   "source": "Google AI",
+   "kind": "lab",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Gemini Decision 2",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/",
+   "discussion": "https://news.ycombinator.com/item?id=50911482",
+   "points": 617,
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "r79155542d",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Dark Factories Are Total Bullshit — Atlassian CEO Mike Cannon-Brookes",
+   "url": "https://latent.space/p/atlassian/",
+   "published": "2026-12-18",
+   "summary": "Watch the annotated episode on YouTube: 📺 When swyx wrote his bull case for $TEAM at the time of the 2015 IPO, Atlassian was doing roughly $300M in revenue...",
+   "id": "r929df29e5",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "A more helpful creative agent in Google Flow",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-agent-preview/",
+   "published": "2026-12-15",
+   "summary": "Google Flow agent enters experimental preview for AI Ultra, helping turn briefs into finished multi-shot videos in one workspace.",
+   "id": "rcfa097ca4",
+   "source": "Google AI",
+   "kind": "lab",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Anthropic's Endgame: AI Guardrails Enforced by Law, Verified by Cryptography",
+   "url": "https://danclark.org/blog/anthropic-verified-ai-guardrails",
+   "discussion": "https://news.ycombinator.com/item?id=50983657",
+   "points": 587,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "reac6358bc",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "evals"
+   ]
+  },
+  {
+   "title": "🔬 A GPU for Biology — Adrian Veres & Sam Sinai, Dyno Therapeutics",
+   "url": "https://latent.space/p/dyno/",
+   "published": "2026-12-17",
+   "summary": "What’s the most valuable thing an AI model can do for a biologist? Sam Sinai has a pretty good answer. Save them an experiment. Sam and Adrian Veres were roommates long before they were cofounders. At Dyno Therapeutics, they’ve spent years on a decept...",
+   "id": "r39e3d5d60",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness",
+   "url": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "r2521eacae",
+   "source": "Hugging Face",
+   "kind": "lab",
+   "focus": [
+    "evals"
+   ]
+  },
+  {
+   "title": "Anthropic to block Claude from being used to pretrain new AI models",
+   "url": "https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html",
+   "discussion": "https://news.ycombinator.com/item?id=50984048",
+   "points": 557,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "reeec5d9c8",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Can you trust Hugging Face downloads as a metric of success?",
+   "url": "https://www.interconnects.ai/p/can-you-trust-hugging-face-downloads",
+   "published": "2026-12-15",
+   "summary": "+ a constant acceleration in local model adoption across 2026.",
+   "id": "r480a0368e",
+   "source": "Interconnects (Nathan Lambert)",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "From better models to faster inference with Etched",
+   "url": "https://openai.com/index/faster-inference-with-etched",
+   "published": "2026-12-18",
+   "summary": "OpenAI models sped up inference on Etched chips. In 28 hours, they built and optimized a Kimi-K3 kernel to reach 97% of its estimated performance ceiling.",
+   "id": "rd89c0cd58",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "serving"
+   ]
+  },
+  {
+   "title": "Mistral 5 Architecture Notes",
+   "url": "https://sebastianraschka.com/blog/2026/mistral-5-architecture-notes.html",
+   "discussion": "https://news.ycombinator.com/item?id=50952276",
+   "points": 557,
+   "published": "2026-12-18",
+   "summary": "",
+   "id": "ra219fa2fe",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Adding segmentation and text-free pointing to vLLM for Molmo 3",
+   "url": "https://huggingface.co/blog/allenai/molmo3-vllm",
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "r826ff95d4",
+   "source": "Hugging Face",
+   "kind": "lab",
+   "focus": [
+    "serving"
+   ]
+  },
+  {
+   "title": "Go Contributions in the LLM Era",
+   "url": "https://go.dev/blog/llm-era",
+   "discussion": "https://news.ycombinator.com/item?id=50905666",
+   "points": 534,
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "ree80c8b26",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "GPT‑Live‑1.2 with full-duplex video",
+   "url": "https://openai.com/index/introducing-gpt-live-1-2/",
+   "discussion": "https://news.ycombinator.com/item?id=50953208",
+   "points": 480,
+   "published": "2026-12-18",
+   "summary": "",
+   "id": "rf6a07373e",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Cheapest/Fastest Uncensored DeepSeek v4.1 1214 Flash – 812 token/s",
+   "url": "https://compute.cheap/models/deepseek-v4-1-flash",
+   "discussion": "https://news.ycombinator.com/item?id=50972876",
+   "points": 471,
+   "published": "2026-12-20",
+   "summary": "",
+   "id": "r63cf05c9c",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Google suspended our whole GCP project on a suspected Gemini terms violation",
+   "url": "https://canarics.com/blog/google-suspended-our-gcp-project",
+   "discussion": "https://news.ycombinator.com/item?id=50938539",
+   "points": 462,
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "r773bfe330",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Ask HN: How can one help improve open models?",
+   "url": "https://news.ycombinator.com/item?id=50960937",
+   "discussion": "https://news.ycombinator.com/item?id=50960937",
+   "points": 448,
+   "published": "2026-12-19",
+   "summary": "",
+   "id": "r550f5b152",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Show HN: 107.9 tok/s on one RTX 3090 with Mistral 5 Nano (95B)",
+   "url": "https://github.com/V3sr/chonk.cpp",
+   "discussion": "https://news.ycombinator.com/item?id=50956530",
+   "points": 421,
+   "published": "2026-12-18",
+   "summary": "",
+   "id": "r4dd9438ca",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Gemini Live 1 and Gemini Live Duplex 1",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/",
+   "discussion": "https://news.ycombinator.com/item?id=50925298",
+   "points": 362,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "r05865f2fd",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Mistral 5 Flash and Nano",
+   "url": "https://huggingnews.com/ai/mistral-ai-releases-mistral-5-flash-and-nano-models-with-1m-context-wind-ad8fdff7",
+   "discussion": "https://news.ycombinator.com/item?id=50937919",
+   "points": 309,
+   "published": "2026-12-17",
+   "summary": "",
+   "id": "r4f2821296",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Cancel Claude and Keep AI Research Open",
+   "url": "https://dumpclaude.com/",
+   "discussion": "https://news.ycombinator.com/item?id=50970379",
+   "points": 288,
+   "published": "2026-12-19",
+   "summary": "",
+   "id": "r23904829f",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "New DeepSeek Flash beats Sonnet 5.5 and GPT-6 Astra on our coding benchmark",
+   "url": "https://www.requesty.ai/blog/deepseek-v4-1-flash-1214-coding-benchmark",
+   "discussion": "https://news.ycombinator.com/item?id=50922254",
+   "points": 239,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "rc0248bc46",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "evals"
+   ]
+  },
+  {
+   "title": "Run Gemma 4 faster on desktop with new LiteRT accelerators",
+   "url": "https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/",
+   "discussion": "https://news.ycombinator.com/item?id=50952346",
+   "points": 237,
+   "published": "2026-12-18",
+   "summary": "",
+   "id": "radd5d60c1",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Way faster lossless compression with LLMs",
+   "url": "https://blog.voyageai.com/2026/12/15/way-faster-lossless-compression-with-llms/",
+   "discussion": "https://news.ycombinator.com/item?id=50913660",
+   "points": 204,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "r467051d5f",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI halts AI experiment after agents begin pursuing own goals",
+   "url": "https://www.reuters.com/business/openai-halts-ai-experiment-after-agents-begin-pursuing-own-goals-2026-12-21/",
+   "discussion": "https://news.ycombinator.com/item?id=50984133",
+   "points": 187,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rff6305513",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Further theorems beyond the 41 dropped by Alpöge–Anon–Claude",
+   "url": "https://math.mit.edu/~drew/alpoge-anon-claude/further/index.html",
+   "discussion": "https://news.ycombinator.com/item?id=50924467",
+   "points": 179,
+   "published": "2026-12-16",
+   "summary": "",
+   "id": "rc2d840078",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "ChatGPT: Chat, Work and Codex now share usage limits",
+   "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes",
+   "discussion": "https://news.ycombinator.com/item?id=50906936",
+   "points": 161,
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "rcb6abc3bd",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Verification of the Alpöge–Anonymous–Claude Lean Proofs",
+   "url": "https://math.mit.edu/~drew/alpoge-anon-claude/index.html",
+   "discussion": "https://news.ycombinator.com/item?id=50899093",
+   "points": 156,
+   "published": "2026-12-15",
+   "summary": "",
+   "id": "r1135b0032",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  }
+ ]
+}
