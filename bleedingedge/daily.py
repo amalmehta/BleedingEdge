@@ -647,18 +647,20 @@ def compose(day: date, site: str = "", fetch=get_text, to: str = "", hooks: dict
                        # Yesterday's bet, for the answer: its question, choices, step piece and the paper's text.
                        "yesterday": y or None},
              "hooks": kept, "dropped": dropped,
-             "day": snapshot(day, pick, papers, step, due, kept, shown)}
+             "day": snapshot(day, pick, papers, step, due, kept, shown, steps.get("pick", ""))}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
     return email
 
 
-def snapshot(day, pick, papers, step, due, hooks, releases=()) -> dict:
+def snapshot(day, pick, papers, step, due, hooks, releases=(), label="") -> dict:
     """What the website's Today section shows for this email: the same papers, step, deadlines and
     checked hook lines, plus every paper's abstract (the email only has room for titles). The
-    story's headline is the day's lead, so the page's headline matches the email's."""
+    story's headline is the day's lead, so the page's headline matches the email's. On step days "pick"
+    is the step's label, which is a move's name when the step comes from one; the page shows it beside
+    the step. Each topic's "is_pick" still marks the robotics pick."""
     story = hooks.get("story") or {}
-    return {"date": day.isoformat(), "pick": pick["topic"] if pick else "",
+    return {"date": day.isoformat(), "pick": (step and label) or (pick["topic"] if pick else ""),
             "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
             "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
             "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),

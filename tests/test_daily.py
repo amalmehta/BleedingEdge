@@ -308,6 +308,9 @@ def test_a_move_step_labels_the_card_and_lets_todays_paper_be_the_story(paths):
     assert "story" in e["hooks"] and e["draft"]["story_paper"] is None    # the step isn't a paper
     assert "Write evals for one agent" in e["text"] and "THIS WEEK'S MOVE" not in e["text"]
     assert e["draft"]["step_kind"] == "move"
+    assert e["day"]["pick"] == "write evals for one agent"    # the page names the move, not the robotics pick
+    assert [t["is_pick"] for t in e["day"]["topics"]] == [t["topic"] == "flow policies" for t in e["day"]["topics"]]
+    assert daily.compose(SAT, "", fetch_map(HOOKED))["day"]["pick"] == "flow policies"    # no step: still the pick
 
 
 # Clean sections (2026-12-21): a fixed order, a contents line, plain words, and yesterday's bet answered.
