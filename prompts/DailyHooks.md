@@ -16,8 +16,8 @@ After `daily compose` says `send: true`, and before sending. On a quiet day (`se
 
 `site/email.json`, the `draft` part:
 - `pick`, `step_kind`, `step`: the step's label, whether it comes from a move or the robotics pick, and today's 30-minute piece (empty on Saturday to Monday).
-- `story_paper`: on step days, the step's paper (its id, title and abstract) when the step is an arXiv paper. Empty on other days, and when a move's first step is a repo, a doc or a post.
-- `releases`: up to 5 updates from labs, tools, Hacker News and people (`bleedingedge/latest.py`), each with its id, kind, source, title, summary, link and focus areas.
+- `story_paper`: on step days, what the story must be about. When the step is an arXiv paper, it's that paper. When the step comes from a move, its id is `move`: the title is the move, the abstract is why it's worth doing and what would prove it wrong, `source` is the text of one of its sources (a web page, so expect menus and other clutter), and `angle` is today's angle on it. Empty on other days.
+- `releases`: up to 10 updates to choose 3 from from labs, tools, Hacker News and people (`bleedingedge/latest.py`), each with its id, kind, source, title, summary, link and focus areas.
 - `papers`: today's new papers, each with its id, topic, title and abstract (at most 3 per topic).
 - `figures`: for each paper the story could be about, its own figures, in order, each with an image URL and the paper's caption. Often empty: many papers have no HTML version.
 - `next_step`: tomorrow's piece (empty on Friday and on days with no step).
@@ -36,6 +36,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
     "paper": "<arXiv id>",
     "headline": "<the idea, in plain words, no numbers>",
     "teaser": "<the inbox preview line, no numbers>",
+    "sketch": ["<step>", "<step>", "<step>"],
     "figure": 0,
     "caption": "<what the figure shows, in plain words>",
     "paragraphs": [{"label": "<optional, a few words>", "text": "<a short paragraph>"}, {"text": "..."}]
@@ -45,6 +46,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "how": "<how to check the bet in 30 minutes>",
   "next": "<the question tomorrow's step answers>",
   "answer": {"choice": 2, "why": "<yesterday's answer, in one or two plain sentences>"},
+  "updates": [{"id": "<update id>", "tag": "Try", "also": ["<id of another post on the same news>"]}],
   "lines": {"<arXiv id or update id>": "<one plain sentence>"},
   "skip": ["<arXiv id of a paper that isn't about RL or robot learning>"]
 }
@@ -52,9 +54,11 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
 
 ### The story
 
+- **One subject per email.** When `story_paper` is a move, write `"paper": "move"` and tell the story of the move from today's `angle`, so the story sets up the step below it. The four days share one move, so don't retell yesterday's story: Tuesday is why to start now, Wednesday and Thursday are what another source adds, Friday is what would prove it wrong. Say who claims what ("Hamel Husain's audit found…").
 - **Which paper.** On step days with a `story_paper`, it must be that paper. On other days, and on step days without one, pick the one paper in `papers` a research engineer in RL and robot learning would most want explained: a new idea over a new benchmark score, and robot learning over drones or general vision. If none is worth a story, leave `story` out.
 - **headline**, at most 80 characters, with no numbers at all. It becomes the subject ("BleedingEdge: …") and the big line on top. Say the idea, or the puzzle the paper solves, in words anyone in the field would get. Good: "Why a robot hand has to imagine where the object will be". Bad: "DexLaWAM reaches 42.7% on DexJoCo".
 - **teaser**, at most 90 characters, no numbers. The grey preview line in the inbox, so it adds to the headline rather than repeating it. On step days, point at the bet: "today: guess which part DexLaWAM can't do without".
+- **sketch** (new 2026-12-26): the idea as 2 to 4 short steps, at most 5 words each and no numbers, drawn as boxes joined by arrows. Good: "Gather experience" → "Write rules" → "Turn rules into habits". Use it when the idea is a sequence or a cause and effect; leave it out when it isn't. It matters most when there's no figure.
 - **figure**: the position (0 for the first) of one of the paper's figures in `figures`. Choose the one that shows the idea: an overview or teaser figure, not a results table. Leave it out if none helps or the list is empty.
 - **caption**, at most 35 words and at most one number, required with a figure. Say what the figure shows in plain words, using the paper's caption as the source. Don't copy its jargon.
 - **paragraphs**: 2 or 3, each at most 70 words with at most 2 numbers. An optional `label` of up to 4 words, such as "The idea", "Why you'd care", "The catch".
@@ -84,7 +88,10 @@ You said the email should be easy to read. The headline, every story paragraph, 
 
 ### The updates from labs and tools
 
-- **lines** for updates use the update's id (it starts with "r"), at most 25 words and at most one number. Say what changed and what an applied AI engineer could do with it this week, using only the update's title and summary. A Hacker News story has no summary: say only what its title says, and that people are reading it. A release with an empty summary gets no line rather than a guess.
+- **updates**: choose at most 3, the most useful to an applied AI engineer first. The first one is the subject line on days with no story, step or deadline, so make it the day's real news, not a year-in-review post or a complaint thread. The rest go to today's page.
+  - **tag**: `Try` (something to run or upgrade), `Read` (worth the time to read), `Know` (news to be aware of).
+  - **also**: ids of other posts about the same news, so one launch never takes two places.
+- **lines** for updates use the update's id (it starts with "r"), at most 25 words and at most one number. Say what changed and what an applied AI engineer could do with it this week, using only the update's title and summary. A Hacker News story has no summary, so it usually gets no line: its title and points already say it. Never write that people are reading it, or that the title doesn't say more; the script drops those lines. A release with an empty summary gets no line rather than a guess.
 
 ### The other papers
 
@@ -105,6 +112,7 @@ It keeps a part only if:
 - it has none of the harness's hype words (`HYPE` in `bleedingedge/harness.py`);
 - the story is about the right paper (the step's paper on step days that have one, one of today's papers otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
 - the question and "next" end in "?";
+- a sketch has 2 to 4 steps, an update is one of today's and listed once, and its line says more than that the post exists;
 - the headline, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
