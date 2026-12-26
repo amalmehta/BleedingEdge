@@ -18,6 +18,8 @@ Sources are fixed in data/Sources.csv (every URL checked to return items on 2026
   - person: the blogs of builders and researchers worth reading (Simon Willison, Latent Space, ...).
   - forum: Hacker News stories with MIN_POINTS or more: what builders are reading this week. HN was
     too sparse to mark robotics trends (BACKTEST.md), but applied AI is its daily subject.
+  - news: free technology news feeds (added 2026-12-26), for the email's "In the news" only: never in
+    the Monday pool, so a move can't rest on a headline. See `news`.
 Lab posts and HN stories count only if they match the profile's keywords (data/Profile.json); tool
 releases are tagged with their source's focus; people's posts always count, because the person was
 chosen for it. A source that fails is reported and skipped, never fatal.
@@ -43,12 +45,16 @@ FIRST_SEEN = CACHE / "latest" / "first_seen.json"     # sitemap URL -> the day i
 FRESH = 6 * 3600                                      # feeds are fetched again after 6 hours (seconds)
 MIN_POINTS = 150                                      # Hacker News points to count (invented)
 DAYS = 2                                              # the daily email looks this far back
-KIND_ORDER = {"lab": 0, "tool": 1, "forum": 2, "person": 3}
-KIND_LABEL = {"lab": "lab", "tool": "release", "forum": "Hacker News", "person": "worth reading"}
+KIND_ORDER = {"lab": 0, "tool": 1, "forum": 2, "person": 3}      # what `items` reads; "news" has its own section
+KIND_LABEL = {"lab": "lab", "tool": "release", "forum": "Hacker News", "person": "worth reading", "news": "news"}
 SUMMARY = 600                                         # characters of summary kept per item
 ATOM = "{http://www.w3.org/2005/Atom}"
 PRE = re.compile(r"(rc|alpha|beta|dev|pre|preview|nightly|canary|untagged|bleeding)", re.I)
 VERSION = re.compile(r"(?<![\d.])v?(\d+)\.(\d+)(?:\.(\d+))?(?![\d.])")
+# A headline that reports something that happened: money and deals first, then launches. An opinion or a
+# trend piece has neither. Invented lists, checked against the five feeds of 26 Dec 2026.
+DEAL = re.compile(r"\b(raises?|raised|bags|lands|secures|nabs|funding|acquir\w+|acquisition|buys|bought|merg\w+|valuation|valued|IPO|goes public)\b", re.I)
+LAUNCH = re.compile(r"\b(launch\w*|releas\w+|unveil\w*|debut\w*|introduc\w+|announc\w+|open[- ]sourc\w+|brings|ships|rolls out|starts|now works with|is available)\b", re.I)
 DATED = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -196,7 +202,7 @@ def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict]
     plus one line per source that failed."""
     prof, since = profile(), day - timedelta(days=days - 1)
     out, errors, urls, titles = [], [], set(), set()
-    for src in sources():
+    for src in (s for s in sources() if s["kind"] in KIND_ORDER):
         try:
             if src["format"] == "sitemap":
                 got = from_sitemap(src, day, since, get)
@@ -233,6 +239,34 @@ def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict]
     for e in errors:
         log(f"source failed: {e}")
     return ranked(out, prof), errors
+
+
+def news(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict], list[str]]:
+    """Headlines about your fields that report an event, deals before launches, then best focus rank, then
+    newest. Judged on the title alone, like lab posts. A source that fails is reported and skipped."""
+    prof, since = profile(), day - timedelta(days=days - 1)
+    extra, rank = _pattern(prof["news"]["keywords"]), {k: r for k, r, _ in matchers(prof)}
+    out, errors, seen = [], [], set()
+    for src in (s for s in sources() if s["kind"] == "news"):
+        try:
+            got = parse_feed(get(src["url"]))
+        except Exception as e:
+            errors.append(f"{src['name']}: {type(e).__name__}: {str(e)[:120]}")
+            continue
+        for it in got:
+            t = tags(it["title"], prof)
+            deal, launch = bool(DEAL.search(it["title"])), bool(LAUNCH.search(it["title"]))
+            if (not it["published"] or not since <= it["published"] <= day or it["url"] in seen
+                    or not (deal or launch) or not (t or extra.search(it["title"]))):
+                continue
+            seen.add(it["url"])
+            out.append(it | {"id": item_id(it["url"]), "source": src["name"], "kind": "news", "focus": t, "deal": deal,
+                             "published": it["published"].isoformat()})
+    for e in errors:
+        log(f"source failed: {e}")
+    out.sort(key=lambda i: (not i["deal"], min((rank[k] for k in i["focus"]), default=9),
+                            -date.fromisoformat(i["published"]).toordinal()))
+    return out, errors
 
 
 def ranked(got: list[dict], prof: dict) -> list[dict]:

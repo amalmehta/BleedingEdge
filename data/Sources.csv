@@ -32,3 +32,8 @@ Chip Huyen,person,feed,https://huyenchip.com/feed.xml,,
 Lilian Weng,person,feed,https://lilianweng.github.io/index.xml,,
 Andrej Karpathy,person,feed,https://karpathy.bearblog.dev/feed/,,
 Hacker News,forum,hn,https://hn.algolia.com/api/v1/search_by_date,,Stories with 150+ points that match the profile: what builders are reading
+TechCrunch AI,news,feed,https://techcrunch.com/category/artificial-intelligence/feed/,,"News: kept only when the headline matches the profile and reports an event (a launch, funding, a deal)"
+TechCrunch Robotics,news,feed,https://techcrunch.com/category/robotics/feed/,,
+SiliconANGLE AI,news,feed,https://siliconangle.com/category/ai/feed/,,
+Ars Technica AI,news,feed,https://arstechnica.com/ai/feed/,,
+MedTech Dive,news,feed,https://www.medtechdive.com/feeds/news/,,Neurotech: most of its stories don't match

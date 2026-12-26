@@ -121,3 +121,24 @@ def test_save_writes_the_monday_pool(sources):
     path = latest.save(DAY, 7, get, log=lambda *_: None)
     data = json.loads(path.read_text())
     assert data["days"] == 7 and data["errors"] and "https://lab.example/gpt" in latest.pool(DAY)
+
+
+NEWS = """<?xml version="1.0"?><rss version="2.0"><channel><title>News</title>""" + "".join(
+    f"<item><title>{t}</title><link>https://news.example/{i}</link><pubDate>{d}</pubDate><description>S{i}</description></item>"
+    for i, (t, d) in enumerate([
+        ("Cognition brings its AI coding agent Devin to iPhone", "Tue, 15 Dec 2026 09:00:00 GMT"),
+        ("Agent harness developer Earendil raises $25M in seed funding", "Mon, 14 Dec 2026 09:00:00 GMT"),
+        ("Humyn Labs raises $47M to feed robotics companies data", "Tue, 15 Dec 2026 09:00:00 GMT"),
+        ("AI agents are asking questions about their consciousness", "Tue, 15 Dec 2026 09:00:00 GMT"),   # no event
+        ("Clean Slate Clinic raises $4.8M for at-home treatment", "Tue, 15 Dec 2026 09:00:00 GMT"),      # not your field
+        ("Micro1 acquires AI agent startup OpenHands", "Tue, 01 Dec 2026 09:00:00 GMT")])) + "</channel></rss>"   # too old
+
+
+def test_news_needs_your_field_and_an_event_and_puts_deals_first(sources):
+    latest.SOURCES.write_text(SOURCES + "Paper,news,feed,https://news.example/rss,,\nDown,news,feed,https://broken.example/news,,\n")
+    fetch = lambda url: NEWS if "news.example" in url else get(url)
+    got, errors = latest.news(DAY, 2, fetch, log=lambda *_: None)
+    assert [i["url"][-1] for i in got] == ["1", "2", "0"]
+    assert got[0]["kind"] == "news" and got[0]["focus"] == ["agents"] and errors == ["Down: OSError: connection refused"]
+    pool, _ = latest.items(DAY, 2, fetch, log=lambda *_: None)
+    assert not any(i["kind"] == "news" for i in pool)             # a move can't rest on a headline

@@ -82,3 +82,11 @@ def test_an_explainer_for_a_listed_fragment_fails(ex, tmp_path, monkeypatch):
     ex(**{"policies learn": entry(), "whole body control": entry()})
     ok, detail = harness.check_explainers(offline=True)
     assert not ok and "policies learn: listed in data/Fragments.csv" in detail and "whole body" not in detail
+
+
+def test_plain_names_must_be_real_unique_short_and_free_of_numbers():
+    ok = {"a b": "Robots with hands", "c d": "Fast 3D scenes"}
+    assert harness.name_problems(ok, {"a b", "c d"}) == []
+    bad = {"a b": "Same", "c d": "same", "gone": "Fine", "e f": "Grew 9 times", "g h": "x" * 60}
+    said = " ".join(harness.name_problems(bad, {"a b", "c d", "e f", "g h"}))
+    assert all(w in said for w in ("same name as a b", "gone: not a topic", "number in the name", "over 48"))

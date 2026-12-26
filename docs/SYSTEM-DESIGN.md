@@ -28,8 +28,8 @@ Since 2026-12-15 the brief and the daily email lead with an applied AI layer tha
 ```mermaid
 flowchart LR
   P[data/Profile.json] --> LT
-  S[data/Sources.csv: lab, tool, person feeds + Hacker News] --> LT[latest.py: fetch, filter, tag, rank]
-  LT --> E[Daily email: From labs and tools]
+  S[data/Sources.csv: lab, tool, person, news feeds + Hacker News] --> LT[latest.py: fetch, filter, tag, rank]
+  LT --> E[Daily email: From labs and tools, In the news]
   LT --> POOL[data/latest/DATE.json, the week's pool]
   POOL --> M[Monday task writes moves, prompts/Moves.md]
   M --> CK[moves.py: check, write brief sections]
@@ -58,7 +58,7 @@ package rather than a single throwaway script.
 | `bleedingedge/sources/*.py` | One module per source. Each returns the dates of matching items | `dates(phrases, start, end) -> list[date]` |
 | `bleedingedge/scoring.py` | Growth ratio, score, heating-up and consensus flags, lead weights | pure functions, no I/O |
 | `bleedingedge/backtest.py` | Loads topics, fetches, scores, measures leads and precision | `python -m bleedingedge.backtest` |
-| `bleedingedge/latest.py` | The latest feed: reads `data/Sources.csv`, keeps items in the window that match `data/Profile.json`, ranks one kind at a time | `items(day, days, fetch)`, `save(day)`, `pool(day)` |
+| `bleedingedge/latest.py` | The latest feed: reads `data/Sources.csv`, keeps items in the window that match `data/Profile.json`, ranks one kind at a time | `items(day, days, fetch)`, `news(day, days, fetch)`, `save(day)`, `pool(day)` |
 | `bleedingedge/moves.py` | Checks the Monday task's moves and feed lines, writes them into the brief, keeps `data/Moves.csv` | `python -m bleedingedge.moves DATE [--check]`, `due(day)` |
 | `bleedingedge/report.py` | Writes `docs/BacktestResults.md` and the charts (`docs/BACKTEST.md` is written by hand from them) | `write_report(results)` |
 

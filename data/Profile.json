@@ -25,5 +25,9 @@
    "keywords": ["GPT*", "Claude", "Opus", "Sonnet", "Haiku", "Gemini", "Gemma", "Llama", "Qwen*", "DeepSeek*",
                 "Mistral", "Kimi", "Grok", "LLM", "LLMs", "language model*", "reasoning model*", "frontier model*",
                 "open model*"]},
- "secondary": ["robotics", "neurotech"]
+ "secondary": ["robotics", "neurotech"],
+ "news": {"key": "news", "label": "In the news",
+   "about": "Extra headline words for the email's news section, beyond the focus areas and models above: your second track, and AI deals.",
+   "keywords": ["robot*", "humanoid*", "embodied", "physical AI", "brain-computer", "brain implant*", "neurotech*", "Neuralink",
+                "AI coding", "AI model*", "AI startup*", "AI lab*", "AI infrastructure"]}
 }

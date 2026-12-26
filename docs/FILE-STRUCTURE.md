@@ -62,6 +62,7 @@ BleedingEdge/
 │   ├── Funding.csv          Announced funding rounds, each with a source URL (backtest rounds, then the brief's weekly stories)
 │   ├── Opportunities.csv    Opportunities the brief listed
 │   ├── Fragments.csv        Mined phrases that aren't topics, skipped by the email, site and Monday shortlist
+│   ├── PlainNames.json      A plain name per topic, shown above the real phrase on the page and in the email
 │   ├── Explainers.json      Plain-language, cited explainers per topic (written by the improver)
 │   ├── steps/               Each week's first step in four Tue–Fri pieces, for the daily email (from the first move since 2026-12-15)
 │   ├── Picks.csv            The study picks, each with its bar, due date and grade (ledger.py fills these)
