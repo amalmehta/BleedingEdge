@@ -15,8 +15,8 @@ can be traced back here and from here to the repo's data:
   picks.json    every study pick with its ledger grade (data/Picks.csv) and the brief's own words
   record.json   the backtest's track record the brief leads with, read from the round-2 result files
   days.json     the last 14 days of daily emails, for the Today section: one row per day (lead fact,
-                step, its question), per paper (topic, title, the checked line, abstract) and per
-                deadline. Read from data/cache/daily/days/, which `daily sent` writes; kept off GitHub
+                step, its question), per paper (topic, title, the checked line, abstract), per
+                deadline and per update. Read from data/cache/daily/days/, which `daily sent` writes; kept off GitHub
 
 Each file is {"rows": [...], "meta": [...]}; meta carries this script's text and its inputs, so a
 reader can check how a number was made. Nothing here changes a number: it only reshapes.
@@ -80,7 +80,8 @@ def record() -> list[dict]:
 
 def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
     """The daily emails of the last `keep` days, flattened to rows the page can draw and mark:
-    kind "day" (one per email), "paper" (in the email's order, pick first) and "deadline"."""
+    kind "day" (one per email), "paper" (in the email's order, pick first), "deadline" and "update"
+    (everything labs, tools and people published, not only the few the email showed)."""
     today = today or date.today()
     first = (today - timedelta(days=keep - 1)).isoformat()
     rows = []
@@ -91,13 +92,19 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
         n = sum(len(t["papers"]) for t in d["topics"])
         rows.append({"kind": "day", "date": d["date"], "pick": d["pick"], "lead": d["lead"],
                      "lead_paper": d["lead_paper"], "step": d["step"], "question": d["question"],
-                     "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"])})
+                     "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"]),
+                     "updates": len(d.get("releases", [])),
+                     # A story about a move links its source here: it has no paper row to link from.
+                     "lead_title": d.get("story", {}).get("title", ""), "lead_url": d.get("story", {}).get("url", "")})
         for k, t in enumerate(d["topics"]):
             for p in t["papers"]:
                 rows.append({"kind": "paper", "date": d["date"], "topic": t["topic"], "is_pick": t["is_pick"],
                              "order": k, "search": t["search"], **p})
         for r in d["deadlines"]:
             rows.append({"kind": "deadline", "date": d["date"], **r})
+        for r in d.get("releases", []):                  # "from" is lab, tool, person or forum; "kind" is the row's
+            rows.append({"kind": "update", "date": d["date"], "from": r["kind"],
+                         **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line")}})
     return rows
 
 

@@ -123,3 +123,17 @@ def test_days_keep_the_last_14_and_flatten_to_rows(tmp_path, monkeypatch):
 def test_no_days_yet_is_an_empty_list(tmp_path, monkeypatch):
     monkeypatch.setattr(site, "DAYS", tmp_path / "missing")
     assert site.days() == []
+
+
+def test_updates_become_rows_and_old_days_without_them_still_load(tmp_path, monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(site, "DAYS", tmp_path)
+    new = _day("2026-12-02") | {"story": {"title": "A move", "url": "https://s"},
+                                "releases": [{"kind": "tool", "source": "vLLM", "title": "v1", "url": "https://v", "points": "", "line": "L"}]}
+    (tmp_path / "2026-12-02.json").write_text(json.dumps(new))
+    (tmp_path / "2026-12-01.json").write_text(json.dumps(_day("2026-12-01")))
+    rows = site.days(date(2026, 12, 2))
+    assert [r["updates"] for r in rows if r["kind"] == "day"] == [0, 1]
+    up = next(r for r in rows if r["kind"] == "update")
+    assert (up["from"], up["title"], up["line"]) == ("tool", "v1", "L")
+    assert next(r for r in rows if r["kind"] == "day" and r["date"] == "2026-12-02")["lead_url"] == "https://s"

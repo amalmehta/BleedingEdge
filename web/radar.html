@@ -3,10 +3,10 @@
 .br {
   --br-tint: #E8A15A; --br-clay-raw: #C4622D; --br-sage-raw: #6F8F62;
   --br-paper: color-mix(in oklab, var(--color-bg, Canvas) 91%, var(--br-tint));
-  --br-sheet: color-mix(in oklab, var(--br-sheet) 95%, var(--br-tint));
+  --br-sheet: color-mix(in oklab, var(--color-panel, Canvas) 95%, var(--br-tint));
   --br-ink: color-mix(in oklab, var(--color-fg) 88%, #6B3412);
-  --br-soft: color-mix(in oklab, var(--br-soft) 82%, #8A4A1F);
-  --br-line: color-mix(in oklab, var(--br-line) 75%, var(--br-clay-raw));
+  --br-soft: color-mix(in oklab, var(--color-fg-muted, GrayText) 82%, #8A4A1F);
+  --br-line: color-mix(in oklab, var(--color-border-line, GrayText) 75%, var(--br-clay-raw));
   --br-clay: color-mix(in oklab, var(--color-fg) 35%, var(--br-clay-raw));
   --br-bar: var(--br-clay-raw); --br-bar2: var(--br-sage-raw);
   --br-wash: color-mix(in oklab, var(--br-clay-raw) 14%, transparent);
@@ -29,15 +29,19 @@
 .br-meter { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; max-width: 360px; }
 .br-meter > div { height: 100%; }
 .br-section { display: grid; gap: var(--cds-gap-md); }
-.br-explore { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; }
-@media (max-width: 640px) { .br-explore { grid-template-columns: minmax(0, 1fr); } }
+.br-explore { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 760px) { .br-explore { grid-template-columns: minmax(0, 1fr); } }
 .br-list { display: grid; gap: 2px; background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: 4px; }
-.br-item { display: grid; grid-template-columns: minmax(0, 1fr) 44px 2.6rem; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: var(--cds-radius); padding: 6px 8px; font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); cursor: pointer; }
+.br-item { display: grid; grid-template-columns: minmax(0, 1fr) 56px 2.8rem; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: var(--cds-radius); padding: 6px 8px; font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); cursor: pointer; }
 .br-item:hover { background: var(--br-wash); }
 .br-item:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: -2px; }
 .br-item[aria-pressed="true"] { background: var(--br-wash); box-shadow: inset 3px 0 0 var(--br-bar); }
 .br-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .br-item-score { text-align: right; font-variant-numeric: tabular-nums; color: var(--br-soft); }
+.br-grow { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; }
+.br-grow > span { display: block; height: 100%; background: var(--br-bar); }
+.br-update { display: grid; gap: 2px; }
+.br-update-meta { font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-group { font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px 8px 2px; }
 .br-more > summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px; list-style-position: inside; }
 .br-more[open] > summary { padding-bottom: 2px; }
@@ -54,7 +58,7 @@
 .br-fig-title { font-size: var(--cds-font-size-caption); color: var(--br-soft); margin: 0; }
 .br-chart { position: relative; min-height: 170px; }
 .br-chart-sm { position: relative; min-height: 110px; }
-.br-chart svg text { fill: var(--cds-text-secondary); font-size: 11px; font-family: var(--font-anthropic-sans); }
+.br-chart svg text, .br-chart-sm svg text { fill: var(--cds-text-secondary); font-size: 11px; font-family: var(--font-anthropic-sans); }
 .br-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
 .br-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin: 0; }
 .br-plain { display: grid; gap: var(--cds-gap-xs); max-width: 65ch; }
@@ -93,7 +97,7 @@
 .br-cool-chg { text-align: right; color: var(--br-clay); }
 @media (hover: hover) { .br-cool-btn:hover { background: var(--br-wash); } }
 @media (pointer: coarse) { .br-cool-btn { min-height: 44px; } }
-@media (max-width: 640px) { .br-back { display: inline-flex; align-items: center; min-height: 32px; } }
+@media (max-width: 760px) { .br-back { display: inline-flex; align-items: center; min-height: 32px; } }
 @media (hover: none) { .br-item:hover { background: none; } .br-item[aria-pressed="true"]:hover { background: var(--br-wash); } }
 @media (pointer: coarse) {
   .br-item { min-height: 44px; }
@@ -177,11 +181,15 @@
     <p class="br-help br-bad" id="td-failed" hidden>The day's papers didn't load. Reload the page to try again.</p>
     <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
     <p class="br-today-from" id="td-from" data-draw="td-from"></p>
-    <p class="br-today-counts" id="td-counts"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new papers · <b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topics · <b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadlines</p>
+    <p class="br-today-counts" id="td-counts"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new papers · <b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topics · <b data-draw="td-updates-n" data-source="days" data-field="updates">—</b> updates · <b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadlines</p>
     <div class="br-today-step" id="td-step">
       <p class="br-eyebrow">Today's step · about 30 minutes · <span data-draw="td-step-topic" data-source="days" data-field="pick">—</span></p>
       <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
       <p data-draw="td-step" data-source="days" data-field="step">—</p>
+    </div>
+    <div id="td-updates">
+      <p class="br-eyebrow">From labs and tools</p>
+      <div class="br-today-topics" data-draw="td-updates" data-source="days"></div>
     </div>
     <div class="br-today-topics" id="td-papers" data-draw="td-topics" data-source="days series"></div>
     <div id="td-dl">
@@ -203,11 +211,11 @@
 
   <section class="br-section" id="history" aria-labelledby="history-h">
     <h2 class="br-h2" id="history-h">Topic history</h2>
-    <p class="br-help">Choose a topic to see about three years of its papers and new repos. The number beside each topic is this week's score; ★ marks a past pick.</p>
+    <p class="br-help">Choose a topic to see about three years of its papers and new repos. The bar and number show growth: 7× means about seven times as many papers as a year ago, after allowing for arXiv's own growth. ★ marks a past pick.</p>
     <div class="br-explore">
       <div class="br-side">
         <input type="search" class="br-filter" id="topic-filter" placeholder="Filter topics" aria-label="Filter topics" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
-        <nav class="br-list" id="topic-list" data-draw="list" data-source="topics series" aria-label="Topics"></nav>
+        <nav class="br-list" id="topic-list" data-draw="list" data-source="topics" aria-label="Topics"></nav>
       </div>
       <div class="br-detail" id="topic-detail">
         <button type="button" class="br-back" id="back-to-topics">↑ All topics</button>
@@ -396,7 +404,7 @@
   const { day, rows, num, enc } = window.brFmt;
   const groups = [['Early', 'Early'], ['Consensus', 'Reached the crowd'], ['Heating', 'Heating, but not new'], ['Not flagged this week', 'Flagged in an earlier week']];
 
-  const narrow = () => window.matchMedia('(max-width: 640px)').matches;
+  const narrow = () => window.matchMedia('(max-width: 760px)').matches;
   const smooth = () => (window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto');
   function choose(topic, always) {
     dash.setParams({ topic });
@@ -419,7 +427,8 @@
     const q = window.brFilter || '';
     const all = rows('topics');
     const t = q ? all.filter((r) => r.topic.toLowerCase().includes(q)) : all;
-    const s = rows('series');
+    // One scale for every topic, so the bars compare across groups and don't move when you filter.
+    const most = Math.max(1, ...all.map((r) => num(r.papers_vs_year_ago) || 0));
     el.replaceChildren();
     if (!all.length) { el.textContent = '—'; return; }
     if (!t.length) {
@@ -430,11 +439,11 @@
       return;
     }
     const sel = window.brSelected();
-    const byTopic = d3.group(s, (r) => r.topic);
     const extra = groups.slice(2).reduce((k, [st]) => k + t.filter((r) => r.status === st).length, 0);
     let more = null;
     for (const [status, label] of groups) {
-      const members = t.filter((r) => r.status === status);
+      const members = t.filter((r) => r.status === status)
+        .sort((a, b) => (num(b.papers_vs_year_ago) || 0) - (num(a.papers_vs_year_ago) || 0));
       if (!members.length) continue;
       let parent = el;
       if (groups.findIndex((g) => g[0] === status) >= 2) {
@@ -462,17 +471,18 @@
         name.className = 'br-item-name';
         name.textContent = r.topic + (r.picked_on ? ' ★' : '');
         if (r.picked_on) name.title = 'Picked ' + day(r.picked_on);
-        const vals = (byTopic.get(r.topic) || []).slice(-20).map((x) => num(x.papers) || 0);
-        const svg = d3.create('svg').attr('width', 44).attr('height', 16).attr('aria-hidden', 'true');
-        const m = Math.max(1, ...vals);
-        svg.selectAll('rect').data(vals).join('rect')
-          .attr('x', (_, i) => i * 2.2).attr('width', 1.6)
-          .attr('y', (v) => 16 - (v / m) * 16).attr('height', (v) => (v / m) * 16)
-          .style('fill', 'var(--br-bar)');
+        const g = num(r.papers_vs_year_ago);
+        const grow = document.createElement('span');
+        grow.className = 'br-grow';
+        grow.setAttribute('aria-hidden', 'true');
+        const fill = document.createElement('span');
+        fill.style.width = (g === null ? 0 : Math.min(100, (100 * g) / most)) + '%';
+        grow.appendChild(fill);
         const sc = document.createElement('span');
         sc.className = 'br-item-score';
-        sc.textContent = r.score === null ? '—' : num(r.score).toFixed(1);
-        b.append(name, svg.node(), sc);
+        sc.textContent = g === null ? '—' : g.toFixed(1) + '×';
+        b.setAttribute('aria-label', `${r.topic}${r.picked_on ? ', a past pick' : ''}: ${g === null ? 'no growth figure' : 'papers ' + g.toFixed(1) + ' times a year ago'}`);
+        b.append(name, grow, sc);
         b.addEventListener('click', () => choose(r.topic));
         parent.appendChild(b);
       }
@@ -833,6 +843,7 @@
     set('#td-lead, #td-counts, #td-papers', none || failed);
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
+    set('#td-updates', !(r && num(r.updates) > 0));
     set('#td-dl', !(r && num(r.deadlines) > 0));
     set('#td-next', !(r && r.next));
     const all = dates();
@@ -853,6 +864,7 @@
   dayText('td-date', 'date', (v) => long(window.brFmt.parse(v)));
   dayText('td-papers', 'papers');
   dayText('td-topics-n', 'topics');
+  dayText('td-updates-n', 'updates');
   dayText('td-deadlines-n', 'deadlines');
   dayText('td-step-topic', 'pick');
   dayText('td-question', 'question', (v) => v);
@@ -880,15 +892,24 @@
     const n = num(r.papers);
     el.textContent = n
       ? `${n} new paper${n === 1 ? '' : 's'}${r.step ? ' and a 30-minute step' : ''}.`
-      : r.step ? 'A 30-minute step on ' + r.pick + '.' : 'Deadlines coming up.';
+      : r.step ? 'A 30-minute step on ' + r.pick + '.'
+      : num(r.deadlines) ? 'Deadlines coming up.' : `${num(r.updates)} update${num(r.updates) === 1 ? '' : 's'} from labs and tools.`;
   });
   dash.draw('td-from', (el) => {
     const r = dash.data('days').status === 'ok' ? dayRow() : null;
     el.replaceChildren();
     if (!r || !r.lead) return;
     const p = rows('days').find((x) => x.kind === 'paper' && x.id === r.lead_paper);
-    if (!p) return;
     const a = document.createElement('a');
+    if (!p) {
+      // The story of a move: its source isn't one of the day's papers.
+      const url = safe(r.lead_url);
+      if (!url) return;
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = new URL(url).hostname.replace(/^www\./, '');
+      el.append('From ', a);
+      return;
+    }
     a.href = safe(p.url) || '#';
     a.target = '_blank';
     a.rel = 'noopener';
@@ -977,7 +998,7 @@
     if (!papers.length) {
       const p = document.createElement('p');
       p.className = 'br-help';
-      p.textContent = 'No new papers that day: the email went out for the step or a deadline.';
+      p.textContent = 'No new papers that day.';
       el.appendChild(p);
       return;
     }
@@ -1024,6 +1045,61 @@
         s.textContent = `Show ${ps.length - 3} more`;
         more.appendChild(s);
         ps.slice(3).forEach((p) => more.appendChild(paper(p)));
+        box.appendChild(more);
+      }
+      el.appendChild(box);
+    }
+  });
+
+  // Everything labs, tools and people put out that day; the email shows only a few.
+  dash.draw('td-updates', (el) => {
+    el.replaceChildren();
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    if (!r) return;
+    const all = rows('days').filter((x) => x.kind === 'update' && x.date === r.date);
+    const item = (x) => {
+      const li = document.createElement('li');
+      li.className = 'br-update';
+      const url = safe(x.url);
+      const a = document.createElement(url ? 'a' : 'span');
+      if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+      a.textContent = x.title;
+      li.appendChild(a);
+      if (x.line) {
+        const l = document.createElement('span');
+        l.textContent = x.line;
+        li.appendChild(l);
+      }
+      const m = document.createElement('span');
+      m.className = 'br-update-meta';
+      m.textContent = x.source + (num(x.points) ? ` · ${num(x.points)} points` : '');
+      li.appendChild(m);
+      return li;
+    };
+    const list = (xs) => {
+      const ul = document.createElement('ul');
+      ul.className = 'br-today-list';
+      xs.forEach((x) => ul.appendChild(item(x)));
+      return ul;
+    };
+    for (const [from, label] of [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News']]) {
+      const xs = all.filter((x) => x.from === from);
+      if (!xs.length) continue;
+      const box = document.createElement('div');
+      box.className = 'br-ttopic';
+      const head = document.createElement('div');
+      head.className = 'br-ttopic-head';
+      const h = document.createElement('h3');
+      h.className = 'br-ttopic-name';
+      h.textContent = label;
+      head.appendChild(h);
+      box.append(head, list(xs.slice(0, 3)));
+      if (xs.length > 3) {
+        const more = document.createElement('details');
+        more.className = 'br-more';
+        const s = document.createElement('summary');
+        s.textContent = `Show ${xs.length - 3} more`;
+        more.append(s, list(xs.slice(3)));
         box.appendChild(more);
       }
       el.appendChild(box);
