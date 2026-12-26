@@ -93,5 +93,43 @@
       }
     ],
     "written": "2026-12-22"
+  },
+  "whole-body humanoid": {
+    "what": "A humanoid is a robot shaped roughly like a person. Whole-body work means using all of it at once: legs, waist, arms and hands. Think of crawling on the floor to reach something under a sofa. To teach this, some researchers record people moving and handling things in a virtual home, then adapt those movements to the robot's body. Others have people steer robots from a distance and save the movements as examples. Many also let the robot's program learn by trial and error.",
+    "why": "Homes are cluttered, and many jobs need balance, reach and grip together. One team had a real humanoid move a dummy, standing in for a patient, from a bed to a wheelchair with no human help. It replayed moves its program had practiced in simulation. They hope such robots could one day assist people, but no real patient was involved. Another team tried many tasks and found that robot programs still struggle to use the whole body together and to finish long jobs.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.19352",
+        "title": "MTC 2.0: An Immersive Data Collection System for Humanoid Tasks in Cluttered Spaces"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.01678",
+        "title": "LocoMan: A Large-Scale Dataset and Benchmark for Whole-Body Humanoid Loco-Manipulation"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.29771",
+        "title": "Into My Arms: Structured reinforcement learning for autonomous transport of objects and humans"
+      }
+    ],
+    "written": "2026-12-23"
+  },
+  "closed-loop driving": {
+    "what": "This is a way to test self-driving programs. In the simpler kind of test, called open-loop, the program looks at recorded camera pictures and says what it would do, but its answer changes nothing. In a closed-loop test, its steering takes effect, often in a simulator, so each choice changes what it sees next. It is like playing a driving game instead of watching one. Researchers use such tests to see how a self-driving car affects nearby traffic. They also build risky scenes to test and train these programs.",
+    "why": "One team found that self-driving programs made nearby traffic speed up and slow down more than computer drivers following fixed rules did. A test on recordings alone could not show that. Another team made a program's camera pictures worse on purpose. Its answers shifted only a little, but its driving scores varied too much between runs to show a clear effect. They concluded that claims about driving need closed-loop tests, run more than once. Both studies used simulators, not real roads.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.29585",
+        "title": "Measuring the Model, Not the Drive: How Well Do Open-Loop Metrics Predict Closed-Loop Driving Robustness under Visual Degradations?"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.24753",
+        "title": "Scene2Flow: Evaluating End-to-End Autonomous Driving Beyond the Ego Vehicle"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.38776",
+        "title": "RiskStage: Low-Cost Scene-Adaptive Generation of Safety-Critical Driving Scenarios with Semantic Feed-Forward Gaussians"
+      }
+    ],
+    "written": "2026-12-23"
   }
 }
