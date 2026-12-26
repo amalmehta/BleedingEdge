@@ -128,14 +128,19 @@ def test_muting_the_pick_stops_its_papers(paths):
     assert "flow policies" not in daily.watched(TUE)
 
 
-def test_vote_links_under_each_topic_only_with_an_address(paths):
-    f = fetch_map({"flow policies": feed(("2611.00001", "A"))})
-    e = daily.compose(TUE, "https://site", f, to="me@example.com")
-    assert "BleedingEdge%20feedback%3A%20less%20%C2%B7%20flow%20policies" in e["html"]
-    assert "mailto:me@example.com" in e["html"] and "Tap More or Less beside a topic" in e["html"]
-    assert "mailto:" not in e["text"] and "Reply in your own words" in e["text"]
-    bare = daily.compose(TUE, "https://site", f)
-    assert "mailto:" not in bare["html"] and "Reply in your own words" in bare["html"]
+def test_feedback_is_a_reply_not_a_link(paths):
+    e = daily.compose(TUE, "https://site", fetch_map({"flow policies": feed(("2611.00001", "A"))}))
+    assert "mailto:" not in e["html"] and all("Reply in your own words" in e[k] for k in ("html", "text"))
+
+
+def test_at_most_three_papers_over_all_topics_and_those_with_a_line_first(paths):
+    f = fetch_map({"flow policies": feed(*[(f"2611.0000{i}", f"P{i}") for i in range(4)]),
+                   "%22b%22": feed(("2611.00010", "B0", "It learns."), ("2611.00011", "B1"))})
+    e = daily.compose(SAT, "https://site", f)
+    assert [t in e["text"] for t in ("P0", "P1", "P2", "B0", "B1")] == [True, True, False, True, False]     # topics take turns
+    assert e["text"].count("and 3 more on today's page") == 1 and len(e["paper_ids"]) == 6
+    e = daily.compose(SAT, "https://site", f, hooks={"lines": {"2611.00003": "P3 says this.", "2611.00011": "B1 says this."}})
+    assert [t in e["text"] for t in ("- P3", "- B1", "- P0", "- P1", "- B0")] == [True, True, True, False, False]
 
 
 # Hooks: the task's lines are kept only when their source backs them.
@@ -433,6 +438,37 @@ def test_three_updates_are_chosen_tagged_and_merged_and_the_rest_are_on_the_page
     assert len(e["day"]["releases"]) == 6
 
 
+def test_an_update_can_be_the_story_on_a_day_without_a_step(paths):
+    from bleedingedge.latest import item_id
+    i = [item_id(f"https://n.example/{k}") for k in range(4)]
+    body = "<p>" + "The new model runs tests before it answers. " * 20 + "It passed 41 of them.</p>"
+    page = lambda url: "<p>Please turn on JavaScript.</p>" if url.endswith("/1") else body
+    go = lambda story, **k: daily.compose(SAT, "https://site", many_hn(4), hooks={"story": story, **k}, page=page)
+    s = {"paper": i[0], "headline": "A model that tests its own answers", "also": [i[2], "nope"],
+         "paragraphs": [{"text": "It passed 41 tests."}]}
+    e = go(s, updates=[{"id": i[0]}, {"id": i[3], "tag": "Try"}])
+    assert e["subject"] == "BleedingEdge: A model that tests its own answers"
+    assert "APPLIED AI · HACKER NEWS" in e["text"] and "Read the source: New LLM number 0" in e["text"]
+    assert e["dropped"] == [f"update {i[0]!r}: already in the story"]
+    assert e["release_ids"] == [i[0], i[2], i[3]] and "- [Know] New LLM number 0" not in e["text"]
+    assert "and 1 more on today's page" in e["text"] and len(e["day"]["releases"]) == 4
+    assert [u["id"] for u in e["draft"]["story_updates"]] == [i[0], i[2], i[3]]      # page 1 couldn't be read
+    assert "story" not in go(s | {"paper": i[1]})["hooks"]
+    assert "story" not in go(s | {"paragraphs": [{"text": "It passed 99 tests."}]})["hooks"]
+
+
+def test_a_page_is_read_without_its_menus():
+    words = "The model runs tests. " * 40
+    page = f"<nav>Pricing</nav><article>Short card</article><article><header>By Ana</header><p>{words}</p></article><footer>Terms</footer>"
+    assert daily.article_text(page, 5000) == words.strip()
+    assert daily.article_text(f"<nav>Pricing</nav><article>Short card</article><p>{words}</p>", 5000) == f"Short card {words.strip()}"
+
+
+def test_a_step_paper_keeps_the_story(paths):
+    e = daily.compose(TUE, "", many_hn(2), page=lambda url: pytest.fail("no page is read when the step has a story"))
+    assert (e["draft"]["story_updates"] == []) == bool(e["draft"]["story_paper"])
+
+
 def test_topics_carry_a_text_trend_with_the_record_beside_it(paths):
     (paths / "briefs" / "2026-11-23.json").write_text(json.dumps({"early": [
         {"topic": "flow policies", "score": 3, "arxiv": [9, 0, 0, 0, 1, 1, 1, 2, 2, 3]}]}))
@@ -452,13 +488,11 @@ def test_a_figure_is_saved_only_if_it_is_an_image(paths, monkeypatch):
     assert daily.get_image("https://arxiv.org/html/x/f.png") is None
 
 
-def test_topic_headings_use_the_plain_name_and_votes_keep_the_real_phrase(paths, monkeypatch):
+def test_topic_headings_use_the_plain_name_and_the_data_keeps_the_real_phrase(paths, monkeypatch):
     monkeypatch.setattr(daily, "plain_names", lambda: {"flow policies": "Robot control by flow matching"})
-    e = daily.compose(TUE, "https://site", fetch_map({"flow policies": feed(("2611.1", "A paper")), "b": feed(("2611.2", "B paper"))}),
-                      "me@example.org")
+    e = daily.compose(TUE, "https://site", fetch_map({"flow policies": feed(("2611.1", "A paper")), "b": feed(("2611.2", "B paper"))}))
     assert "YOUR PICK: ROBOT CONTROL BY FLOW MATCHING (flow policies)" in e["text"]
     assert "Your pick: Robot control by flow matching" in e["html"] and ">flow policies</span>" in e["html"]
-    assert "Robot%20control" not in e["html"]            # the More/Less links name the real topic
     assert e["draft"]["papers"][0]["topic"] == "flow policies"
     assert {p["topic"] for p in e["day"]["topics"]} == {"flow policies", "b"}
 

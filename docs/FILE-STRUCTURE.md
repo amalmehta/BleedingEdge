@@ -23,7 +23,7 @@ BleedingEdge/
 │   ├── daily.py             Composes the daily email (sent by a scheduled task through Gmail)
 │   ├── latest.py            The latest feed: what labs, tools, people and Hacker News published, tailored to the profile
 │   ├── moves.py             Checks the Monday "Start doing now" moves and feed lines, writes them into the brief, keeps the moves ledger
-│   ├── feedback.py          Records your More/Less votes and replies from the email; mutes and ranks topics
+│   ├── feedback.py          Records your replies to the email as votes; mutes and ranks topics
 │   ├── harness.py           Hard checks every improver change must pass
 │   ├── mining.py            Mines 2023's new arXiv phrases into a candidate list
 │   └── sources/             One module per signal, each returning matching item dates

@@ -63,7 +63,7 @@ def _incomplete(host: str, body: str) -> bool:
     return host == "api.github.com" and re.search(r'"incomplete_results"\s*:\s*true', body) is not None
 
 
-def get_text(url: str, retries: int = 6, max_age: float | None = None) -> str:
+def get_text(url: str, retries: int = 6, max_age: float | None = None, timeout: float = 90) -> str:
     """With max_age (seconds), a cached copy older than that is fetched again: feeds keep one URL
     while their content changes (bleedingedge/latest.py). Without it the cache never expires."""
     path = _cache_path(url)
@@ -80,7 +80,7 @@ def get_text(url: str, retries: int = 6, max_age: float | None = None) -> str:
         _last_call[host] = time.time()
         try:
             req = urllib.request.Request(url, headers=_headers(host))
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = resp.read().decode("utf-8")
             if _incomplete(host, body):
                 if attempt == retries - 1:

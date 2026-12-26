@@ -2,7 +2,7 @@
 
 This file tells the daily task how to write the words that pull you into the email. It's under version control so any change to the email's voice shows up in the diff. The script (`bleedingedge/daily.py`, `check_hooks`) decides what's kept; this file decides what's written.
 
-**The aim (2026-12-13, "the step is the story"):** one paper told well, so you want to read it. You said the old email was a wall of numbers, led with papers you didn't care about, looked plain, and made the step feel like homework. So on Tuesday to Friday, the email tells the story of this week's pick's paper, and today's 30 minutes is the payoff: a bet you make, then check. On other days it tells the story of the best new paper. Every other paper gets one plain line.
+**The aim (2026-12-13, "the step is the story"):** one paper told well, so you want to read it. You said the old email was a wall of numbers, led with papers you didn't care about, looked plain, and made the step feel like homework. So on Tuesday to Friday, the email tells the story of this week's pick's paper, and today's 30 minutes is the payoff: a bet you make, then check. On other days it tells one story too: the best applied AI update, or the best new paper when that's stronger. At most 3 other papers are listed, one plain line each.
 
 **Applied AI first (2026-12-15):** you work as an applied AI engineer now (`data/Profile.json`: agents and LLM apps, evals, post-training, serving). The email also lists what labs, tools and people published in the last two days ("From labs and tools"), and the Tuesday-to-Friday step comes from this week's first move when it has one. Write the lines for those updates for an applied AI engineer, not a robotics researcher.
 
@@ -18,6 +18,7 @@ After `daily compose` says `send: true`, and before sending. On a quiet day (`se
 - `pick`, `step_kind`, `step`: the step's label, whether it comes from a move or the robotics pick, and today's 30-minute piece (empty on Saturday to Monday).
 - `story_paper`: on step days, what the story must be about. When the step is an arXiv paper, it's that paper. When the step comes from a move, its id is `move`: the title is the move, the abstract is why it's worth doing and what would prove it wrong, `source` is the text of one of its sources (a web page, so expect menus and other clutter), and `angle` is today's angle on it. Empty on other days.
 - `releases`: up to 10 updates to choose 3 from from labs, tools, Hacker News and people (`bleedingedge/latest.py`), each with its id, kind, source, title, summary, link and focus areas.
+- `story_updates`: on days when `story_paper` is empty, up to 4 of those updates that can be the story, each with `page`, the text of its web page (expect menus and other clutter).
 - `papers`: today's new papers, each with its id, topic, title and abstract (at most 3 per topic).
 - `figures`: for each paper the story could be about, its own figures, in order, each with an image URL and the paper's caption. Often empty: many papers have no HTML version.
 - `next_step`: tomorrow's piece (empty on Friday and on days with no step).
@@ -34,7 +35,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
 ```json
 {
   "story": {
-    "paper": "<arXiv id>",
+    "paper": "<arXiv id, \"move\", or an update's id>",
     "headline": "<the idea, in plain words, no numbers>",
     "teaser": "<the inbox preview line, no numbers>",
     "sketch": ["<step>", "<step>", "<step>"],
@@ -57,7 +58,8 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
 ### The story
 
 - **One subject per email.** When `story_paper` is a move, write `"paper": "move"` and tell the story of the move from today's `angle`, so the story sets up the step below it. The four days share one move, so don't retell yesterday's story: Tuesday is why to start now, Wednesday and Thursday are what another source adds, Friday is what would prove it wrong. Say who claims what ("Hamel Husain's audit found…").
-- **Which paper.** On step days with a `story_paper`, it must be that paper. On other days, and on step days without one, pick the one paper in `papers` a research engineer in RL and robot learning would most want explained: a new idea over a new benchmark score, and robot learning over drones or general vision. If none is worth a story, leave `story` out.
+- **Which paper.** On step days with a `story_paper`, it must be that paper. On other days, and on step days without one, applied AI comes first (2026-12-26): pick the update in `story_updates` an applied AI engineer would most want explained, meaning something they could use, or an idea or finding that changes how they'd build. A year-in-review, a complaint thread, a licence argument or a small version bump isn't one. If no update clears that bar, pick the one paper in `papers` a research engineer in RL and robot learning would most want explained: a new idea over a new benchmark score. If neither has one, leave `story` out.
+- **A story about an update**: `"paper"` is the update's id. Use only its title, summary and `page`; the page is someone's own claim, so say who says it ("Anthropic says…"). There's no figure, so a sketch helps. Put other posts on the same news in `"also": ["<id>"]` inside the story, and don't list the update again under `updates`.
 - **headline**, at most 80 characters, with no numbers at all. It becomes the subject ("BleedingEdge: …") and the big line on top. Say the idea, or the puzzle the paper solves, in words anyone in the field would get. Good: "Why a robot hand has to imagine where the object will be". Bad: "DexLaWAM reaches 42.7% on DexJoCo".
 - **teaser**, at most 90 characters, no numbers. The grey preview line in the inbox, so it adds to the headline rather than repeating it. On step days, point at the bet: "today: guess which part DexLaWAM can't do without".
 - **sketch** (new 2026-12-26): the idea as 2 to 4 short steps, at most 5 words each and no numbers, drawn as boxes joined by arrows. Good: "Gather experience" → "Write rules" → "Turn rules into habits". Use it when the idea is a sequence or a cause and effect; leave it out when it isn't. It matters most when there's no figure.
@@ -105,7 +107,7 @@ You asked for relevant news too. `news` in the draft holds headlines from free n
 
 ### The other papers
 
-- **lines**, at most 25 words and at most one number each. One per other paper you can say something real about: what it does and why someone in RL or robotics would care, in plain words. Skip a paper rather than write a vague line.
+- **lines**, at most 25 words and at most one number each. For the 3 other papers most worth knowing about; those with a line are listed first, and the email shows 3 at most. Say something real: what it does and why someone in RL or robotics would care, in plain words. Skip a paper rather than write a vague line.
 - **skip**: papers that matched a topic's words but aren't about RL or robot learning (a drone or a game, say). They stay on today's page, not in the email.
 
 ## How it's checked
@@ -117,10 +119,10 @@ uv run python -m bleedingedge.daily compose --site <link> --to <address> --hooks
 ```
 
 It keeps a part only if:
-- every number in it appears in its source (the paper's title and abstract, an update's title and summary, the chosen figure's caption, or the step piece);
+- every number in it appears in its source (the paper's title and abstract, an update's title and summary, a story update's page, the chosen figure's caption, or the step piece);
 - it's within its length limit and its number budget (headline and teaser: none; pointers such as "Table 3" don't count);
 - it has none of the harness's hype words (`HYPE` in `bleedingedge/harness.py`);
-- the story is about the right paper (the step's paper on step days that have one, one of today's papers otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
+- the story is about the right paper (the step's paper on step days that have one, one of today's papers or `story_updates` otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
 - the question and "next" end in "?";
 - a sketch has 2 to 4 steps, an update is one of today's and listed once, and its line says more than that the post exists;
 - the headline, story paragraphs, question and answer read at grade 12 or below;
@@ -137,4 +139,4 @@ What the check can't catch: a number written as a word ("two"), a claim whose nu
 - Don't call a topic a trend, or say it's taking off. The detector scores about chance, and the email says so.
 - Don't use exclamation marks, "you won't believe", or questions you can't answer from the source.
 - Don't stack numbers. One number that carries the point beats four that make a table.
-- Don't change the vote links, the caveat or the footer.
+- Don't change the caveat or the footer.
