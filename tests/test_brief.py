@@ -194,3 +194,26 @@ def test_moves_and_feed_slots_lead_and_survive_a_rerun():
     kept = brief.keep_pick(written, draft)
     assert "**1. Write evals.**" in kept and "- [A](https://a)" in kept
     assert "_Not written yet." in kept  # the unwritten robotics pick stays replaceable
+
+
+def test_the_30_second_box_repeats_the_briefs_own_sections():
+    draft = brief.render(DAY, 9, [], {}, DAY, [], [], None)
+    assert draft.index(brief.GLANCE_START) < draft.index("## Start doing now")
+    empty = brief.glance(draft)
+    assert "| **Do** | No move this week |" in empty and "| **Apply** | None this week |" in empty
+    full = draft.replace(brief.MOVES_DRAFT, "**1. Test your tests** (Evals)").replace(
+        brief.LATEST_DRAFT, "- [Tool v1](https://t) (T, release). Line.\n- [Second](https://u) (U). Line.").replace(
+        brief.OPPS_DRAFT, "- **Job:** [Engineer | Lab](https://j). Rolling.")
+    full = full.split(brief.PICK_START)[0] + brief.PICK_START + "\n**robot hands**\n\n**What it is.** x\n" + brief.PICK_END + full.split(brief.PICK_END)[1]
+    box = brief.glance(full).split(brief.GLANCE_END)[0]
+    assert "| **Do** | Test your tests |" in box and "| **Try or read** | [Tool v1](https://t) |" in box
+    assert "| **Apply** | [Engineer / Lab](https://j) |" in box and "| **Study** | robot hands (robotics, a long shot) |" in box
+    assert brief.glance(brief.glance(full)) == brief.glance(full)
+
+
+def test_topic_tables_lead_with_growth_and_fold_the_rest():
+    r = {"topic": "robot hands", "score": 2.5, "mode": "trend", "arxiv": [1, 2, 3], "github": [1, 1, 1], "early": True,
+         "g_burst_arxiv": 1.0, "g_burst_github": 1.0, "g_trend_arxiv": 7.0, "g_trend_github": 3.0, "first_flag": "2026-07-06"}
+    t = brief.render(DAY, 9, [r], {}, DAY, [], [], None)
+    assert "| **robot hands** | 7.0× | [6](" in t
+    assert t.index("7.0× | [6]") < t.index("<details>") < t.index("| **robot hands** | 2.50 |") < t.index("</details>")
