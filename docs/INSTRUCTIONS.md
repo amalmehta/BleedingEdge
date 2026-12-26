@@ -243,6 +243,12 @@ The daily email shows up to 3 of these under "From labs and tools", tagged Try, 
 are on today's page, by type), each
 shown once. Feeds are fetched again after 6 hours; a source that fails is skipped and named.
 
+**In the news.** The email also shows up to 3 news stories in your fields, from free feeds (TechCrunch,
+SiliconANGLE, Ars Technica, MedTech Dive). A headline counts only if it matches your focus areas (or the
+`news` keywords in `Profile.json`) and reports an event: a launch, funding or a deal. The morning task
+picks from those and drops the rest, or drops the section when nothing is worth it. News never feeds
+the Monday moves. On quiet days there may be none.
+
 **Start doing now.** Each Monday the weekly task saves the week's pool (`--days 7 --save`), writes
 1 to 3 moves following [`prompts/Moves.md`](../prompts/Moves.md), and checks them:
 
@@ -260,7 +266,7 @@ When it comes, the Monday notification says so: fill in `did_it` (y/n) and `verd
 `wrong` or `unclear`). The model never grades a move. Re-running the check keeps your marks.
 
 **Retarget it.** Edit `Profile.json` (reorder the focus areas, change keywords) or add a row to
-`Sources.csv` (`kind`: lab, tool, person or forum; `format`: feed, sitemap or hn; a tool row names
+`Sources.csv` (`kind`: lab, tool, person, forum or news; `format`: feed, sitemap or hn; a tool row names
 its focus area). Run `uv run python -m bleedingedge.latest` to see the effect before Monday.
 
 **The Monday task's instructions** (outside the repo, because they hold the dashboard link) list

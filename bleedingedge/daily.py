@@ -64,7 +64,7 @@ from . import feedback as fb
 from . import latest as lt
 from .http import CACHE, get_text
 from .notify import OPPORTUNITIES
-from .site import record
+from .site import plain_names, record
 from .sources.arxiv import API, NS
 
 OUT = br.ROOT / "site" / "email.json"
@@ -80,6 +80,7 @@ TOPICS = 4                                    # the pick plus up to 3 other earl
 PER_TOPIC = 3                                 # papers listed per topic
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
 RELEASES = 3                                  # items from labs, tools and people shown per email (invented; 5 until 2026-12-26)
+NEWS = 3                                      # news stories shown per email (invented)
 OFFER = 10                                    # of those, how many the task may choose from
 TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "forum": "Know"}   # a kind's tag unless the task picks one
 SOURCE_TEXT = 12000                           # characters of a move's source kept for the story
@@ -349,7 +350,7 @@ def get_image(url: str) -> dict | None:
 
 def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step: str,
                 story_paper: dict | None = None, figs: dict | None = None,
-                releases: list[dict] = (), yesterday: dict | None = None) -> tuple[dict, list[str]]:
+                releases: list[dict] = (), yesterday: dict | None = None, news: list[dict] = ()) -> tuple[dict, list[str]]:
     """Keep the hook lines that say nothing their source doesn't: every number in a line appears in
     its source (the paper's title and abstract, a release's title and summary, a figure's caption, or the step piece), it stays within
     its length and its number budget (the headline and teaser have none), and it has no hype words.
@@ -425,7 +426,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             else:
                 dropped.append("story: needs a headline and at least one paragraph that pass")
     lines_src = {i: f"{p['title']} {p.get('abstract', '')}" for i, p in by_id.items()} \
-        | {r["id"]: f"{r['title']} {r.get('summary', '')}" for r in releases}
+        | {r["id"]: f"{r['title']} {r.get('summary', '')}" for r in (*releases, *news)}
     for pid, text in (hooks.get("lines") or {}).items():
         if pid not in lines_src:
             dropped.append(f"line {pid}: not in today's email")
@@ -451,6 +452,21 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         ups.append({"id": rid, "tag": tag, "also": also})
     if ups:
         kept["updates"] = ups
+    offered, used, stories = {r["id"] for r in news}, set(), []
+    for u in (hooks.get("news") or []):
+        rid = u.get("id") if isinstance(u, dict) else None
+        if rid not in offered or rid in used:
+            dropped.append(f"news {rid!r}: " + ("listed twice" if rid in used else "not one of today's"))
+            continue
+        if len(stories) == NEWS:
+            dropped.append(f"news {rid}: over {NEWS}; it's on today's page")
+            continue
+        used.add(rid)
+        also = [i for i in dict.fromkeys(u.get("also") or []) if i in offered and i not in used]
+        used |= set(also)
+        stories.append({"id": rid, "also": also})
+    if "news" in hooks:
+        kept["news"] = stories                   # an empty list means the task found none worth showing
     for key, source in (("question", step), ("how", step), ("next", next_step)):
         text = hooks.get(key)
         if not text:
@@ -512,6 +528,20 @@ def new_releases(day: date, fetch=get_text) -> list[dict]:
     got, _ = lt.items(day, lt.DAYS, fetch, log=lambda *_: None)
     done = seen()
     return [i for i in got if i["id"] not in done]
+
+
+def new_news(day: date, fetch=get_text) -> list[dict]:
+    """News in your fields from the last few days (latest.news), never emailed before."""
+    got, _ = lt.news(day, lt.DAYS, fetch, log=lambda *_: None)
+    done = seen()
+    return [i for i in got if i["id"] not in done]
+
+
+def chosen_news(news: list[dict], hooks: dict) -> list[dict]:
+    """The stories to show: the task's choice (which may be none), or the first few by latest.news's ranking."""
+    by_id = {r["id"]: r for r in news}
+    picked = hooks["news"] if "news" in hooks else [{"id": r["id"]} for r in news[:NEWS]]
+    return [by_id[u["id"]] | {"also": u.get("also", [])} for u in picked]
 
 
 def chosen(releases: list[dict], hooks: dict) -> list[dict]:
@@ -608,7 +638,7 @@ def votes(to: str, phrase: str) -> str:
 
 
 def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None, part=None,
-           steps=None, releases=(), shown=(), title="", bars=None, strip=()) -> tuple[str, str]:
+           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=()) -> tuple[str, str]:
     """Hooks, when given, are already checked. With a story: the kicker, headline, figure and
     paragraphs come first. Without one: a plain headline from the counts. Then the bet card, what
     labs, tools and people published, the deadlines, one line per other paper, tomorrow's question
@@ -619,9 +649,11 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None,
     story, lines, skip = hooks.get("story"), hooks.get("lines", {}), set(hooks.get("skip", []))
     counts = " · ".join(parts)
     bars = bars or {}
+    # Plain names are only shown (data/PlainNames.json). Votes, hooks and saved days keep the real phrase.
+    named = plain_names()
     topic_of = {p["id"]: t for t, ps in papers.items() for p in ps}
     steps = steps or ({"pick": pick["topic"]} if pick else {})
-    label = steps.get("pick", "")
+    label = named.get(steps.get("pick", ""), steps.get("pick", ""))
     noun = "move" if steps.get("kind") == "move" else "pick"
     T = [f"BleedingEdge · {day:%A %-d %B}"] + ([f"Today's page: {site}"] if site else [])
     Hh = [f'<div style="{BOX}">',
@@ -638,7 +670,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None,
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     contents = [x for x, on in (("The story", story), ("Yesterday's bet", hooks.get("answer")), ("Your 30 minutes", step),
                                 (plural(len(due), "deadline"), due), (plural(len(shown), "update") + " from labs and tools", shown),
-                                (plural(n_papers, "new paper"), n_papers)) if on]
+                                (f"{len(stories)} in the news", stories), (plural(n_papers, "new paper"), n_papers)) if on]
     if len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
         T += ["In this email: " + " · ".join(contents)]
@@ -649,7 +681,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None,
             kicker = f"This week's {noun} · {label}" + (f" · part {part[0]} of {part[1]}" if part else "")
         else:
             t = topic_of.get(story["paper"], "")
-            kicker = f"Your pick · {t}" if pick and t == pick["topic"] else f"{t} · a topic you watch"
+            kicker = f"Your pick · {named.get(t, t)}" if pick and t == pick["topic"] else f"{named.get(t, t)} · a topic you watch"
         T += ["", kicker.upper(), story["headline"], ""]
         Hh += [f'<p style="{KICKER}">{e(kicker)}</p>',
                f'<h1 style="margin:0 0 22px;font-family:{SERIF};font-weight:500;font-size:30px;line-height:1.2;letter-spacing:-.01em">{e(story["headline"])}</h1>']
@@ -738,6 +770,24 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None,
                    + (f'<a href="{ea(site)}" style="{LINK}">and {more} more on today\'s page →</a>' if site
                       else f'<span style="color:{MUTED}">and {more} more</span>') + "</p>"]
         T += [""]
+    if stories:
+        # What happened in your fields (2026-12-26): launches, funding and deals, from free news feeds.
+        T += ["IN THE NEWS"]
+        Hh += [f'<p style="{H}">In the news</p>']
+        for r in stories:
+            why = lines.get(r["id"], "")
+            meta = f"{r['source']} · {_short(r['published'])}" + (f" · also covered by {len(r['also'])} other{'s' if len(r['also']) != 1 else ''}" if r["also"] else "")
+            T += [f"- {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}"]
+            Hh += [f'<p style="margin:0 0 16px"><a href="{ea(r["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(r["title"])}</a>'
+                   + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "")
+                   + f'<br><span style="font-size:13px;color:{MUTED}">{e(meta)}</span></p>']
+        more = len(news) - len(stories) - sum(len(r["also"]) for r in stories)
+        if more > 0:
+            T += [f"  and {more} more" + (" on today's page" if site else "")]
+            Hh += ['<p style="margin:0 0 18px;font-size:13px">'
+                   + (f'<a href="{ea(site)}" style="{LINK}">and {more} more on today\'s page →</a>' if site
+                      else f'<span style="color:{MUTED}">and {more} more</span>') + "</p>"]
+        T += [""]
     if order:
         T += ["ALSO NEW" if story else "NEW PAPERS"]
         Hh += [f'<p style="{H}">{"Also new" if story else "New papers"}</p>']
@@ -750,11 +800,14 @@ def render(day, pick, papers, step, due, site, caveat, parts, to="", hooks=None,
     for phrase in order:
         ps = rest[phrase]
         shown = [p for p in ps if p["id"] not in skip][:PER_TOPIC]
-        label = f"Your pick: {phrase}" if pick and phrase == pick["topic"] else phrase.capitalize()
+        name = named.get(phrase, phrase)
+        label = f"Your pick: {name}" if pick and phrase == pick["topic"] else name[:1].upper() + name[1:]
+        term = phrase if name.lower() != phrase.lower() else ""
         bar = bars.get(phrase, "")
-        T += [label.upper() + (f"  {bar}" if bar else "")]
-        Hh += [f'<p style="margin:0 0 8px;font-size:13px;font-weight:600;color:{MUTED}">{e(label)}'
-               + (f' &nbsp;<span style="font-weight:400;color:{WARM}">{bar}</span>' if bar else "") + f"{votes(to, phrase)}</p>"]
+        T += [label.upper() + (f" ({term})" if term else "") + (f"  {bar}" if bar else "")]
+        Hh += [f'<p style="margin:0 0 8px;font-size:13px;font-weight:600;color:{MUTED}">{votes(to, phrase)}{e(label)}'
+               + (f'<br><span style="font-weight:400;font-size:12px;color:{FAINT}">{e(term)}</span>' if term else "")
+               + (f' &nbsp;<span style="font-weight:400;color:{WARM}">{bar}</span>' if bar else "") + "</p>"]
         for p in shown:
             why = lines.get(p["id"], "")
             T += [f"- {p['title']}" + (f"\n  {why}" if why else "") + f"\n  {p['url']}"]
@@ -784,8 +837,10 @@ def compose(day: date, site: str = "", fetch=get_text, to: str = "", hooks: dict
     due = deadlines(day)
     releases = new_releases(day, fetch)
     offered = releases[:OFFER]
+    news = new_news(day, fetch)
+    offered_news = news[:OFFER]
     n = sum(len(v) for v in papers.values())
-    send = bool(n or step or due or releases)
+    send = bool(n or step or due or releases or news)
     # What a story may be about: the step's paper on step days (when its first step is an arXiv paper),
     # today's papers otherwise. Figures come from each candidate's arXiv HTML page (cached, so the
     # second compose is free).
@@ -799,18 +854,20 @@ def compose(day: date, site: str = "", fetch=get_text, to: str = "", hooks: dict
     if y and y["paper"]:
         yp = story_paper if story_paper and story_paper["id"] == y["paper"] else paper_by_id(y["paper"], fetch)
         y |= {"title": yp["title"], "source": f"{yp['title']} {yp.get('abstract', '')} {paper_text(yp, fetch)}"}
-    kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y) if hooks else ({"lines": {}}, [])
+    kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y, offered_news) if hooks else ({"lines": {}}, [])
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
-        + (["today's step"] if step else []) + ([plural(len(due), "deadline")] if due else [])
+        + (["today's step"] if step else []) + ([plural(len(due), "deadline")] if due else []) \
+        + ([f"{len(news)} in the news"] if news else [])
     shown = chosen(releases, kept)
-    title = plain_headline(step, steps.get("pick", ""), due, shown, papers)
+    stories = chosen_news(news, kept)
+    title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories, papers)
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
     subject = f"BleedingEdge: {kept['story']['headline'] if kept.get('story') else kept.get('question') or title}" if send else ""
     rec = record()[0]
     caveat = f"Flags are long shots: {rec['took_off']} of {rec['flagged']} took off in the backtest."
     text, html_out = render(day, pick, papers, step, due, site, caveat, parts, to, kept,
-                            part, steps, releases, shown, title, trends(day), week_strip(steps, day) if step else ())
+                            part, steps, releases, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories)
     # The figure, two ways: a link in "html"; the image itself in "html_figure", which only works sent with
     # "attachments" (Gmail's send tool removes any other image).
     fig = kept.get("story", {}).get("figure")
@@ -822,12 +879,14 @@ def compose(day: date, site: str = "", fetch=get_text, to: str = "", hooks: dict
              "html": html_out, "html_figure": html_figure, "attachments": [img | {"inline": True}] if img else [],
              "paper_ids": [p["id"] for ps in papers.values() for p in ps],
              # Only the shown items count as emailed, so the rest can show tomorrow while still new.
-             "release_ids": [i for r in shown for i in (r["id"], *r["also"])],
+             "release_ids": [i for r in (*shown, *stories) for i in (r["id"], *r["also"])],
              # What the task reads to write site/hooks.json (prompts/DailyHooks.md), and what it kept.
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
                        "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "url", "points", "focus")}
                                     for r in offered],
+                       "news": [{k: r.get(k, "") for k in ("id", "source", "title", "summary", "url", "published", "focus")}
+                                for r in offered_news],
                        "pick": steps.get("pick", ""), "step_kind": steps.get("kind", "pick") if steps else "",
                        "step": step, "next_step": next_step,
                        "story_paper": ({k: story_paper[k] for k in ("id", "title", "abstract", "url", "angle", "source") if k in story_paper} if story_paper else None),
@@ -835,7 +894,7 @@ def compose(day: date, site: str = "", fetch=get_text, to: str = "", hooks: dict
                        # Yesterday's bet, for the answer: its question, choices, step piece and the paper's text.
                        "yesterday": y or None},
              "hooks": kept, "dropped": dropped,
-             "day": snapshot(day, pick, papers, step, due, kept, releases, steps.get("pick", ""))}
+             "day": snapshot(day, pick, papers, step, due, kept, [*releases, *news], steps.get("pick", ""))}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
     return email

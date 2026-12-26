@@ -21,6 +21,7 @@ After `daily compose` says `send: true`, and before sending. On a quiet day (`se
 - `papers`: today's new papers, each with its id, topic, title and abstract (at most 3 per topic).
 - `figures`: for each paper the story could be about, its own figures, in order, each with an image URL and the paper's caption. Often empty: many papers have no HTML version.
 - `next_step`: tomorrow's piece (empty on Friday and on days with no step).
+- `news`: today's news stories, each with an id, source, headline and short summary.
 - `thread`: the question yesterday's email ended on, if one was sent.
 - `yesterday`: yesterday's bet, if it had one: its `question`, `choices`, `step` piece, `paper` id and title, and `source` (the paper's title, abstract and the text of its arXiv HTML page). Empty otherwise.
 
@@ -47,7 +48,8 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "next": "<the question tomorrow's step answers>",
   "answer": {"choice": 2, "why": "<yesterday's answer, in one or two plain sentences>"},
   "updates": [{"id": "<update id>", "tag": "Try", "also": ["<id of another post on the same news>"]}],
-  "lines": {"<arXiv id or update id>": "<one plain sentence>"},
+  "news": [{"id": "<news id>", "also": ["<id of another story on the same news>"]}],
+  "lines": {"<arXiv id, update id or news id>": "<one plain sentence>"},
   "skip": ["<arXiv id of a paper that isn't about RL or robot learning>"]
 }
 ```
@@ -92,6 +94,14 @@ You said the email should be easy to read. The headline, every story paragraph, 
   - **tag**: `Try` (something to run or upgrade), `Read` (worth the time to read), `Know` (news to be aware of).
   - **also**: ids of other posts about the same news, so one launch never takes two places.
 - **lines** for updates use the update's id (it starts with "r"), at most 25 words and at most one number. Say what changed and what an applied AI engineer could do with it this week, using only the update's title and summary. A Hacker News story has no summary, so it usually gets no line: its title and points already say it. Never write that people are reading it, or that the title doesn't say more; the script drops those lines. A release with an empty summary gets no line rather than a guess.
+
+### In the news (2026-12-26)
+
+You asked for relevant news too. `news` in the draft holds headlines from free news feeds that match your fields and report an event.
+
+- **news**: choose at most 3 that an applied AI engineer would act on or want to know: a company in agents, evals, post-training, serving, robot learning or neurotech that launched something, raised money or was bought. Leave out consumer gadgets, opinion, politics, celebrity and lawsuits, even when they made the list. If none is worth it, write `"news": []` and the section disappears. Leaving the key out shows the first three instead.
+  - **also**: ids of other stories about the same event. If an update already covers it, leave the news story out.
+- **lines** for news follow the updates' rules: at most 25 words and one number, from the headline and summary only. Say what the company does and why it matters for your work, not that it's news. Keep "reportedly" and "plans to" when the source says them. It's news, never a tip to invest.
 
 ### The other papers
 

@@ -23,6 +23,7 @@ EMPTY = feed()
 def paths(tmp_path, monkeypatch):
     monkeypatch.setattr(brief, "PICKS", tmp_path / "Picks.csv")
     monkeypatch.setattr(brief, "DATA", tmp_path / "briefs")
+    monkeypatch.setattr(daily, "plain_names", lambda: {})     # the real file names "flow policies"
     monkeypatch.setattr(daily, "OPPORTUNITIES", tmp_path / "Opportunities.csv")
     monkeypatch.setattr(daily, "OUT", tmp_path / "email.json")
     monkeypatch.setattr(daily, "SEEN", tmp_path / "seen.json")
@@ -449,3 +450,35 @@ def test_a_figure_is_saved_only_if_it_is_an_image(paths, monkeypatch):
     assert got["mimeType"] == "image/png" and (paths / "figure.png").read_bytes() == body["v"]
     body["v"] = b"<html>not found"
     assert daily.get_image("https://arxiv.org/html/x/f.png") is None
+
+
+def test_topic_headings_use_the_plain_name_and_votes_keep_the_real_phrase(paths, monkeypatch):
+    monkeypatch.setattr(daily, "plain_names", lambda: {"flow policies": "Robot control by flow matching"})
+    e = daily.compose(TUE, "https://site", fetch_map({"flow policies": feed(("2611.1", "A paper")), "b": feed(("2611.2", "B paper"))}),
+                      "me@example.org")
+    assert "YOUR PICK: ROBOT CONTROL BY FLOW MATCHING (flow policies)" in e["text"]
+    assert "Your pick: Robot control by flow matching" in e["html"] and ">flow policies</span>" in e["html"]
+    assert "Robot%20control" not in e["html"]            # the More/Less links name the real topic
+    assert e["draft"]["papers"][0]["topic"] == "flow policies"
+    assert {p["topic"] for p in e["day"]["topics"]} == {"flow policies", "b"}
+
+
+def story(i, title):
+    return {"id": f"r{i}", "kind": "news", "source": "Paper", "title": title, "url": f"https://n/{i}", "summary": "It makes test tools.",
+            "published": str(SAT), "focus": ["evals"], "deal": True}
+
+
+def test_news_alone_sends_and_the_task_picks_merges_or_drops_it(paths, monkeypatch):
+    news = [story(i, f"Company {c} raises money") for i, c in enumerate("ABCDE")]
+    monkeypatch.setattr(daily, "new_news", lambda day, fetch: news)
+    compose = lambda hooks=None: daily.compose(SAT, "https://site", lambda url: EMPTY, hooks=hooks)
+    e = compose()
+    assert e["send"] and e["subject"] == "BleedingEdge: Company A raises money"
+    assert "IN THE NEWS" in e["text"] and "Company C" in e["text"] and "Company D" not in e["text"] and "and 2 more" in e["text"]
+    assert e["release_ids"] == ["r0", "r1", "r2"] and [n["id"] for n in e["draft"]["news"]] == ["r0", "r1", "r2", "r3", "r4"]
+    assert [r["kind"] for r in e["day"]["releases"]] == ["news"] * 5      # today's page lists them all
+    e = compose({"news": [{"id": "r3", "also": ["r4"]}, {"id": "gone"}], "lines": {"r3": "It makes test tools.", "r4": "It raised 9 million."}})
+    assert "Company D" in e["html"] and "also covered by 1 other" in e["html"] and "Company A" not in e["html"]
+    assert e["release_ids"] == ["r3", "r4"]
+    assert any("news 'gone'" in d for d in e["dropped"]) and any("numbers not in its source: 9" in d for d in e["dropped"])
+    assert "IN THE NEWS" not in compose({"news": []})["text"]
