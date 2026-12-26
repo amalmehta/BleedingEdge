@@ -128,13 +128,18 @@ Since 13 Dec 2026 the email tells one story well, instead of listing results. Yo
 read like a results table, led with papers you didn't care about, looked plain and made the step
 feel like homework. So:
 
-- **Tuesday to Friday ("the step is the story"):** the email opens on this week's pick's paper.
+- **Tuesday to Friday ("the step is the story"):** the email opens on what the step is about: this
+  week's move, from a different source each day, or the pick's paper when there's no move.
   It has a plain headline (also the subject, with no numbers), one of the paper's own figures with
   a plain caption, and two or three short paragraphs on the problem, the idea and why it matters.
   Today's 30 minutes then comes as a bet: a question with choices (① ② ③), and where to check the
   answer. It never gives the answer away.
 - **Saturday to Monday:** the same story shape, about the best new paper of the day, ending with
   the catch.
+- **When there's no story:** the headline and subject are the best item itself, never a count.
+- **The week strip** in the step card shows ✓ for days whose email was sent (not steps you did),
+  ● for today and ○ for days to come.
+- **The small bars beside a topic** are its papers per 12 weeks over about 3 years, each on its own scale.
 - **Every day:** each other new paper gets one plain line. Papers that only matched a topic's words
   (a drone, a game) are left to today's page. The footer is one line.
 
@@ -155,9 +160,9 @@ uv run python -m bleedingedge.daily compose --hooks site/hooks.json
 It prints what was kept (story, paragraphs, figure, paper lines, choices) and every dropped part with
 the reason.
 
-**The 7:30 task's instructions** (step 2b) still say "if it drops the lead or the question". After
-this is merged, that should read "if it drops the story or the question". The step otherwise works
-unchanged.
+**Figures inside the email** are attached by the 7:30 task, because Gmail's send tool removes any other
+image. Its step 3 (updated 2026-12-26) sends `html_figure` with the one image in `attachments` when
+`site/email.json` has them, and `html`, which links to the figure, when it doesn't or the attachment is refused.
 
 ## Read the day on one page
 
@@ -234,7 +239,8 @@ uv run python -m bleedingedge.latest              # the last 2 days, printed
 uv run python -m bleedingedge.latest --days 7     # the last week
 ```
 
-The daily email shows up to 5 of these under "From labs and tools", one of each kind in turn, each
+The daily email shows up to 3 of these under "From labs and tools", tagged Try, Read or Know (the rest
+are on today's page, by type), each
 shown once. Feeds are fetched again after 6 hours; a source that fails is skipped and named.
 
 **Start doing now.** Each Monday the weekly task saves the week's pool (`--days 7 --save`), writes

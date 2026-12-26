@@ -46,9 +46,10 @@ This file is the instruction set for the weekly scheduled task. It's under versi
 4. **Record the pick.** Append `date,topic,first_step_url` to `data/Picks.csv`, creating it with the header `date,topic,first_step` if it's missing. Leave the other columns empty: step 4b fills them. This stops the pick from repeating in the next 3 briefs.
 
    **4b. Grade the picks.** Run `uv run python -m bleedingedge.ledger --no-update` (step 2 already topped up arXiv). It fills each pick's bar and due date from `data/Trends.csv` and grades every pick against the test its brief wrote down: "took off", "didn't take off" or "open". Never edit those columns by hand. Put any pick whose status changed since last week, or that says "no data", in your report.
-   **4c. Split the first step for the daily email.** Applied AI leads, so use the **first kept move's** first step (since 2026-12-15). Write `data/steps/YYYY-MM-DD.json` (the brief's date) as `{"pick": "<the move, shortened to a few words>", "kind": "move", "first_step": "<its url>", "pieces": {"<Tue date>": "...", "<Wed date>": "...", "<Thu date>": "...", "<Fri date>": "..."}}`, using the four dates after this Monday. With no move this week, use the robotics pick instead: `"pick": "<topic>"`, `"kind": "pick"` and its first step.
+   **4c. Split the first step for the daily email.** Applied AI leads, so use the **first kept move's** first step (since 2026-12-15). Write `data/steps/YYYY-MM-DD.json` (the brief's date) as `{"pick": "<the move, shortened to a few words>", "kind": "move", "first_step": "<its url>", "pieces": {"<Tue date>": "...", "<Wed date>": "...", "<Thu date>": "...", "<Fri date>": "..."}, "labels": {"<Tue date>": "...", ...}}`, using the four dates after this Monday. With no move this week, use the robotics pick instead: `"pick": "<topic>"`, `"kind": "pick"` and its first step.
    - Each piece is about 30 minutes of the 2-hour first step, in order, so the four together are the whole step. One or two plain sentences each: what to do and what to have at the end, such as "Read sections 1–2 of arXiv 2611.12286 and write down, in two lines, what the teacher supervises at each flow-matching step."
    - Base them on the paper or repo itself (read its abstract and section headings first). Never invent a section, figure or result. If you can't open it, write the pieces from the brief's own first-step text and say so in your report.
+   - `labels` name each piece in 2 to 4 plain words (at most 24 characters), such as "Set up a task" or "Try to cheat it". The email shows them as a strip of the week.
    - No move and no pick this week means no file.
 
 5. **Write the opportunities.** Replace the text between `<!-- opportunities:start -->` and `<!-- opportunities:end -->`, and keep the markers.
@@ -96,8 +97,8 @@ This file is the instruction set for the weekly scheduled task. It's under versi
 7. **Add a row to `docs/TrialReview.md`** under "Briefs": the date, the pick, and empty cells for taste (1–5) and acted on (y/n). The user fills those in. Keep doing this after the trial: it's where "acted on" is recorded, and the Monday notification asks about it.
 
    **7b. Write the deep dive.** Follow `prompts/DeepDive.md`. It picks the newest flagged topic that has no deep dive yet and isn't this week's pick, writes `briefs/deepdives/YYYY-MM-DD-<slug>.md`, checks it with `uv run python -m bleedingedge.deepdive`, and links it between the brief's `<!-- deepdive:start -->` and `<!-- deepdive:end -->` markers. It's the longest step (about 20–40 minutes). If it fails, the brief says why, and the rest of the brief still goes out.
-8. **Check the brief:**
-   - It's under 1,500 words. If it's over, shorten the robotics pick and the stories first; never cut a move's sources or its "Wrong if".
+8. **Fill the 30-second box, then check the brief.** Run `uv run python -m bleedingedge.brief glance YYYY-MM-DD`. It copies the first move, tool, opportunity and the pick from the sections you wrote into the box at the top. Never write the box by hand; if a section changes later, run it again.
+   - It's under 1,500 words, not counting the folded tables. If it's over, shorten the robotics pick and the stories first; never cut a move's sources or its "Wrong if".
    - Start doing now and Tools and labs this week are filled (by step 2b's check), or say why not.
    - The track-record paragraph is intact.
    - No section has more than 5 items, and opportunities and stories have at most 3 each.

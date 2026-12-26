@@ -36,7 +36,7 @@ TRIES = 3
 GAP = 300            # seconds between tries
 PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
 LINKS = ("data/cache", "data/private", "site")
-KEPT_DIRS = ("data/steps", "data/briefs")              # one new file per Monday
+KEPT_DIRS = ("data/steps", "data/briefs", "data/moves")              # one new file per Monday
 KEPT_TABLES = ("data/Picks.csv", "data/Opportunities.csv")   # rows added each Monday, dated in "date"
 
 

@@ -3,6 +3,7 @@ robotics radar, which is the round-2 backtest method applied to this week's data
 
     uv run python -m bleedingedge.brief                 # brief for today; tops up arXiv first
     uv run python -m bleedingedge.brief 2026-10-27 --no-update
+    uv run python -m bleedingedge.brief glance 2026-12-28      # last: fill the 30-second box from the written sections
 
 Trial scope (decided 2026-10-27, a bar lowered after the backtest failed; see BleedingEdge.md):
 robotics only. Candidates are phrases new in the last complete year, mined from cs.RO titles,
@@ -50,6 +51,8 @@ STORIES_START, STORIES_END = "<!-- stories:start -->", "<!-- stories:end -->"  #
 STORIES_DRAFT = "_No stories written yet. The weekly task writes this section (prompts/WeeklyBrief.md, step 6b)._"
 DEEP_START, DEEP_END = "<!-- deepdive:start -->", "<!-- deepdive:end -->"  # a link to this week's deep dive
 DEEP_DRAFT = "_No deep dive written yet. The weekly task writes it from the topics below (prompts/DeepDive.md)._"
+GLANCE_START, GLANCE_END = "<!-- glance:start -->", "<!-- glance:end -->"   # `brief glance` fills this last
+GLANCE_DRAFT = "_The week in 30 seconds goes here once the sections below are written._"
 MOVES_START, MOVES_END = "<!-- moves:start -->", "<!-- moves:end -->"      # bleedingedge/moves.py writes these two
 MOVES_DRAFT = "_No moves written yet. The weekly task writes them (prompts/Moves.md)._"
 LATEST_START, LATEST_END = "<!-- latest:start -->", "<!-- latest:end -->"
@@ -239,6 +242,35 @@ def chart(path: Path, recs: list[dict], wins: list, span: int = 26) -> None:
     plt.close(fig)
 
 
+def glance(text: str) -> str:
+    """The brief with its 30-second box filled from its own sections, so the box can't say anything the
+    brief doesn't. Run last, once the weekly task has written the sections. An empty section says so."""
+    if GLANCE_START not in text or GLANCE_END not in text:
+        raise ValueError("the brief has no 30-second box; regenerate it with bleedingedge.brief")
+    def part(start, end):
+        return text.split(start, 1)[1].split(end, 1)[0] if start in text and end in text else ""
+    def first(pattern, body):
+        m = re.search(pattern, body, re.M)
+        return m[1].strip() if m else ""
+    pick = first(r"^\*\*(?!What it is|Why now)([^*\n]+)\*\*[ \t]*$", part(PICK_START, PICK_END))
+    rows = [("Do", first(r"^\*\*1\. (.+?)\*\*", part(MOVES_START, MOVES_END)), "No move this week"),
+            ("Try or read", first(r"^- (\[.+?\]\(\S+?\))", part(LATEST_START, LATEST_END)), "Nothing picked from the feed"),
+            ("Apply", first(r"^- (?:\*\*.+?\*\*\s*)?(\[.+?\]\(\S+?\))", part(OPPS_START, OPPS_END)), "None this week"),
+            ("Study", f"{pick} (robotics, a long shot)" if pick else "", "No robotics pick this week")]
+    box = ["| | This week in 30 seconds |", "|---|---|"] + [f"| **{k}** | {(v or none).replace('|', '/')} |" for k, v, none in rows]
+    head, rest = text.split(GLANCE_START, 1)
+    return head + GLANCE_START + "\n" + "\n".join(box) + "\n" + GLANCE_END + rest.split(GLANCE_END, 1)[1]
+
+
+def _table(recs: list[dict], start: date, day: date) -> list[str]:
+    """What most readers need (topic, growth, papers), with every column a fold away."""
+    short = [f"| **{r['topic']}** | {_ratio(r['g_trend_arxiv'])} | [{sum(r['arxiv'][-3:])}]({arxiv_search_url(r['topic'])}) |" for r in recs]
+    return ["| Topic | Papers vs a year ago | Papers, 12 wk |", "|---|---|---|", *short, "",
+            "<details><summary>Scores, new repos and first-flag dates</summary>", "",
+            "| Topic | Score | Why flagged | Papers, 12 wk | New repos, 12 wk | First flagged (window ending) |", "|---|---|---|---|---|---|",
+            *[_row(r, start, day) for r in recs], "", "</details>"]
+
+
 def _ratio(v: float | None) -> str:
     return "—" if v is None else f"{v:.1f}×"
 
@@ -274,11 +306,11 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
            fragments: list[str] = (), deep: list[dict] = ()) -> str:
     early = [r for r in recs if r.get("early")][:SHOW]
     consensus = [r for r in recs if r.get("heating") and sum(r["arxiv"][-3:]) >= bt.LOCAL_SMALL_MAX][:SHOW]
-    head = "| Topic | Score | Why flagged | Papers, 12 wk | New repos, 12 wk | First flagged (window ending) |\n|---|---|---|---|---|---|"
     L = [f"# BleedingEdge brief, {day:%-d %b %Y}", "",
          (f"Week {week} of {TRIAL_WEEKS} of the trial." if week <= TRIAL_WEEKS else
           f"Week {week}. The {TRIAL_WEEKS}-week trial is over and you chose to keep the brief (docs/TrialReview.md).")
          + " Applied AI first, tailored to data/Profile.json; robotics second, as a shorter track.", "",
+         GLANCE_START, GLANCE_DRAFT, GLANCE_END, "",
          "## Start doing now", "", MOVES_START, MOVES_DRAFT, MOVES_END, "",
          "## Tools and labs this week", "",
          "From a fixed list of lab, tool and people feeds plus Hacker News (data/Sources.csv). A feed, not a forecast.", "",
@@ -313,12 +345,12 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
     L += [DEEP_END, "", "### Early / speculative", "",
           "Confidence for every row: **low** (see the track record above). "
           "Score = weighted log₂ growth of papers and new repos (1 = doubling). Paper ratios are relative to arXiv's own growth; repo ratios are raw GitHub counts.", ""]
-    L += [head] + [_row(r, start, day) for r in early] if early else ["None this week."]
+    L += _table(early, start, day) if early else ["None this week."]
     if img and early:
         L += ["", f"![4-week paper counts for this week's early topics]({img})"]
     L += ["", "### Consensus is moving", "",
           f"Heating up with {bt.LOCAL_SMALL_MAX} or more papers in 12 weeks: no longer early.", ""]
-    L += [head] + [_row(r, start, day) for r in consensus] if consensus else ["None this week."]
+    L += _table(consensus, start, day) if consensus else ["None this week."]
     L += ["", "## Not covered in this brief", "",
           "Scored flags for tools, companies, AI tooling and the wider field. "
           + all_categories() +
@@ -343,7 +375,8 @@ def keep_pick(old: str, new: str) -> str:
     task already wrote. Kept only once written: a draft still holding the placeholder is replaced."""
     for start, end, draft in ((PICK_START, PICK_END, "_Not written yet."), (OPPS_START, OPPS_END, OPPS_DRAFT),
                               (STORIES_START, STORIES_END, STORIES_DRAFT), (DEEP_START, DEEP_END, DEEP_DRAFT),
-                              (MOVES_START, MOVES_END, MOVES_DRAFT), (LATEST_START, LATEST_END, LATEST_DRAFT)):
+                              (MOVES_START, MOVES_END, MOVES_DRAFT), (LATEST_START, LATEST_END, LATEST_DRAFT),
+                              (GLANCE_START, GLANCE_END, GLANCE_DRAFT)):
         if start not in old or end not in old or start not in new:
             continue
         kept = old.split(start, 1)[1].split(end, 1)[0]
@@ -412,4 +445,8 @@ def main(day: date, update: bool = True, log=print) -> Path:
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if args[:1] == ["glance"]:                 # fill the 30-second box of a finished brief
+        path = BRIEFS / f"{date.fromisoformat(args[1]) if args[1:] else date.today()}.md"
+        path.write_text(glance(path.read_text()))
+        sys.exit(print(f"filled the 30-second box in {path.name}"))
     main(date.fromisoformat(args[0]) if args else date.today(), "--no-update" not in sys.argv)

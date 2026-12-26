@@ -28,6 +28,8 @@ def paths(tmp_path, monkeypatch):
     monkeypatch.setattr(daily, "SEEN", tmp_path / "seen.json")
     monkeypatch.setattr(daily, "THREAD", tmp_path / "thread.json")
     monkeypatch.setattr(daily, "STEPS", tmp_path / "steps")
+    monkeypatch.setattr(daily, "MOVES", tmp_path / "moves")
+    monkeypatch.setattr(daily, "DAYS", tmp_path / "days")
     monkeypatch.setattr(daily, "FRAGMENTS", tmp_path / "Fragments.csv")
     monkeypatch.setattr(feedback, "FEEDBACK", tmp_path / "private" / "Feedback.csv")
     (tmp_path / "briefs").mkdir()
@@ -61,7 +63,7 @@ def test_quiet_day_sends_nothing(paths):
 
 def test_tuesday_gets_its_step_and_the_site_link_rides_along(paths):
     e = daily.compose(TUE, "https://site", lambda url: EMPTY)
-    assert e["send"] and "today's step" in e["subject"] and "Read section 1." in e["text"]
+    assert e["send"] and e["subject"] == "BleedingEdge: Today's 30 minutes: flow policies" and "Read section 1." in e["text"]
     assert "https://site" in e["text"]
 
 
@@ -79,7 +81,7 @@ def test_deadline_reminders_only_on_14_7_3_1_days(paths):
 def test_new_papers_once_and_only_after_a_send(paths):
     f = fetch_map({"flow policies": feed(("2611.00001", "A flow paper"), ("2611.00002", "Another"))})
     e = daily.compose(SAT, "", f)
-    assert e["send"] and "2 new papers" in e["subject"] and "YOUR PICK: FLOW POLICIES" in e["text"]
+    assert e["send"] and e["subject"] == "BleedingEdge: A flow paper" and "2 new papers" in e["html"] and "YOUR PICK: FLOW POLICIES" in e["text"]
     assert daily.compose(SAT, "", f)["send"]          # not sent yet, so still new
     daily.mark_sent()
     assert daily.compose(SAT, "", f)["send"] is False
@@ -88,7 +90,7 @@ def test_new_papers_once_and_only_after_a_send(paths):
 def test_a_paper_under_two_topics_shows_once(paths):
     f = fetch_map({"flow policies": feed(("2611.00001", "Shared")), "b": feed(("2611.00001", "Shared"))})
     e = daily.compose(SAT, "", f)
-    assert e["paper_ids"] == ["2611.00001"] and e["subject"].endswith("1 new paper")
+    assert e["paper_ids"] == ["2611.00001"] and e["subject"] == "BleedingEdge: Shared"
 
 
 def test_long_lists_are_cut_to_three(paths):
@@ -203,7 +205,7 @@ def test_hype_long_and_non_questions_are_dropped(paths):
              "question": "Read section 1."}
     e = daily.compose(TUE, "", fetch_map(HOOKED), hooks=hooks)
     assert e["hooks"] == {"lines": {}, "skip": []} and len(e["dropped"]) == 3
-    assert e["subject"].startswith("BleedingEdge, 24 Nov:")              # plain subject, as before
+    assert e["subject"] == "BleedingEdge: Today's 30 minutes: flow policies"
 
 
 def test_skipped_papers_go_to_todays_page_not_the_email(paths):
@@ -230,8 +232,13 @@ def test_a_story_figure_is_one_the_paper_has(paths):
     page = '<figure><img src="2611.00001v1/f.png"><figcaption>Figure 3: Success at each of 124 sites.</figcaption></figure>'
     f = lambda url: page if url.startswith("https://arxiv.org/html/2611.00001") else fetch_map(HOOKED)(url)
     good = STORY | {"figure": 0, "caption": "Each bar is one of 124 sites."}
-    e = daily.compose(SAT, "", f, hooks={"story": good})
-    assert '<img src="https://arxiv.org/html/2611.00001v1/f.png"' in e["html"] and "Figure 3 of the paper" in e["text"]
+    saved = {"path": "/x/figure.png", "filename": "figure.png", "mimeType": "image/png", "sha256": "0" * 64}
+    e = daily.compose(SAT, "", f, hooks={"story": good}, image=lambda url: saved if url.endswith("/f.png") else None)
+    # Gmail's send tool removes images that aren't attached: the plain html links to it, html_figure attaches it.
+    assert "<img" not in e["html"] and "See figure 3 →" in e["html"] and "Figure 3 of the paper" in e["text"]
+    assert '<img src="cid:att0"' in e["html_figure"] and e["attachments"] == [saved | {"inline": True}]
+    lost = daily.compose(SAT, "", f, hooks={"story": good})               # the image couldn't be read
+    assert lost["html_figure"] == "" and lost["attachments"] == [] and "See figure 3 →" in lost["html"]
     e = daily.compose(SAT, "", f, hooks={"story": STORY | {"figure": 4, "caption": "x"}})
     assert "story figure: no figure 4 in the paper's list" in e["dropped"] and "<img" not in e["html"] and "story" in e["hooks"]
 
@@ -284,7 +291,7 @@ def with_hn(base):
 
 def test_updates_from_labs_and_tools_make_an_email_and_are_marked_sent(paths):
     e = daily.compose(SAT, "", with_hn(lambda url: EMPTY))
-    assert e["send"] is True and e["subject"] == "BleedingEdge, 29 Nov: 1 update"
+    assert e["send"] is True and e["subject"] == "BleedingEdge: DeepSeek-v4.1-Flash"
     assert "FROM LABS AND TOOLS" in e["text"] and "DeepSeek-v4.1-Flash (Hacker News · 2321 points)" in e["text"]
     assert "bakery" not in e["text"]                                  # off-profile
     assert e["day"]["releases"][0]["title"] == "DeepSeek-v4.1-Flash"
@@ -359,3 +366,86 @@ def test_yesterdays_bet_is_answered_from_its_paper(paths):
     assert "answer" not in daily.compose(wed, "", f, hooks={"answer": {"choice": 5, "why": "x"}})["hooks"]
     assert any(d == "answer: no bet yesterday" for d in
                daily.compose(date(2026, 11, 27), "", f, hooks={"answer": {"choice": 1, "why": "x"}})["dropped"])
+
+
+# Easier to read (2026-12-26): one subject per email, fewer updates, a week strip and text trends.
+MOVE = {"move": "Try to cheat your own tests", "focus": "evals", "why": "Public graders leak.",
+        "evidence": [{"url": f"https://s{i}.example/post", "date": "2026-11-20", "what": f"Source {i} says so."} for i in (1, 2)],
+        "rests_on": "Graders have bugs.", "wrong_if": "No cheat passes.", "first_step": {"text": "x", "url": "https://h.example/start"}}
+
+
+def with_move(paths, **extra):
+    days = [f"2026-11-{d}" for d in (24, 25, 26, 27)]
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps(
+        {"pick": "cheat your tests", "kind": "move", "first_step": "https://h.example/start",
+         "pieces": {d: "Do a piece." for d in days}} | extra))
+    (paths / "moves").mkdir()
+    (paths / "moves" / "2026-11-23.json").write_text(json.dumps({"moves": [MOVE]}))
+
+
+def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
+    with_move(paths)
+    f = lambda url: "<p>Audit of 41 graders.</p>" if "s1.example" in url else fetch_map(HOOKED)(url)
+    d = [daily.compose(date(2026, 11, n), "", f)["draft"]["story_paper"] for n in (24, 25, 26, 27)]
+    assert [x["url"][8:10] for x in d] == ["s1", "s2", "s2", "s1"]
+    assert d[0]["angle"] == "why start this now" and d[3]["angle"] == "what would prove this move wrong"
+    assert daily.compose(TUE, "", f, hooks={"story": STORY})["dropped"][0].startswith("story: paper '2611.00001' isn't this week's move")
+    story = {"paper": "move", "headline": "Your tests may be easy to cheat", "sketch": ["Write a test", "Cheat it", "Fix it"],
+             "paragraphs": [{"text": "An audit looked at 41 graders."}]}
+    e = daily.compose(TUE, "", f, hooks={"story": story})
+    assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
+    assert "THIS WEEK'S MOVE · CHEAT YOUR TESTS · PART 1 OF 4" in e["text"] and "Read the source: s1.example" in e["text"]
+    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and e["html"].count("Cheat it") == 1
+    daily.mark_sent()
+    assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
+    long = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["one two three four five six", "b"]}})
+    assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words"]
+
+
+def test_the_week_strip_ticks_only_days_that_were_sent(paths):
+    with_move(paths, labels={"2026-11-24": "Set up", "2026-11-26": "Cheat it"})
+    (paths / "days").mkdir()
+    (paths / "days" / "2026-11-24.json").write_text("{}")
+    assert daily.week_strip(daily.week_steps(date(2026, 11, 26)), date(2026, 11, 26)) == [
+        ("✓", "Tue", "Set up"), ("–", "Wed", ""), ("●", "Thu", "Cheat it"), ("○", "Fri", "")]
+    e = daily.compose(date(2026, 11, 26), "", lambda url: EMPTY)
+    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "● today" in e["html"]
+
+
+def many_hn(n):
+    hits = [{"objectID": str(i), "title": f"New LLM number {i}", "url": f"https://n.example/{i}", "points": 900 - i,
+             "created_at": "2026-11-28T03:00:00Z"} for i in range(n)]
+    return lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY
+
+
+def test_three_updates_are_chosen_tagged_and_merged_and_the_rest_are_on_the_page(paths):
+    from bleedingedge.latest import item_id
+    i = [item_id(f"https://n.example/{k}") for k in range(6)]
+    plain = daily.compose(SAT, "https://site", many_hn(6))
+    assert plain["release_ids"] == i[:3] and "and 3 more on today's page" in plain["text"] and "[Know]" in plain["text"]
+    e = daily.compose(SAT, "https://site", many_hn(6), hooks={
+        "updates": [{"id": i[4], "tag": "Try", "also": [i[5]]}, {"id": i[5]}, {"id": "nope"}, {"id": i[0], "tag": "Buy"}],
+        "lines": {i[4]: "People on Hacker News are reading a post about it."}})
+    assert e["subject"] == "BleedingEdge: New LLM number 4"                # the task's first choice is the news
+    assert e["release_ids"] == [i[4], i[5], i[0]] and "1 more post on this" in e["text"] and "and 3 more" in e["text"]
+    assert len(e["dropped"]) == 4 and "are reading" not in e["text"]        # listed twice, unknown, bad tag, empty line
+    assert len(e["day"]["releases"]) == 6
+
+
+def test_topics_carry_a_text_trend_with_the_record_beside_it(paths):
+    (paths / "briefs" / "2026-11-23.json").write_text(json.dumps({"early": [
+        {"topic": "flow policies", "score": 3, "arxiv": [9, 0, 0, 0, 1, 1, 1, 2, 2, 3]}]}))
+    assert daily.trends(TUE) == {"flow policies": "▁▃▇"}                    # 0, 3, 7: whole 12-week blocks, newest last
+    t = daily.compose(SAT, "", fetch_map(HOOKED))["text"]
+    assert "YOUR PICK: FLOW POLICIES  ▁▃▇" in t and t.count("Flags are long shots") == 1
+    assert t.index("Flags are long shots") < t.index("▁▃▇")
+
+
+def test_a_figure_is_saved_only_if_it_is_an_image(paths, monkeypatch):
+    import io
+    body = {"v": b"\x89PNG..."}
+    monkeypatch.setattr(daily.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(body["v"]))
+    got = daily.get_image("https://arxiv.org/html/x/f.png")
+    assert got["mimeType"] == "image/png" and (paths / "figure.png").read_bytes() == body["v"]
+    body["v"] = b"<html>not found"
+    assert daily.get_image("https://arxiv.org/html/x/f.png") is None
