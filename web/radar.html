@@ -36,7 +36,12 @@
 .br-item:hover { background: var(--br-wash); }
 .br-item:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: -2px; }
 .br-item[aria-pressed="true"] { background: var(--br-wash); box-shadow: inset 3px 0 0 var(--br-bar); }
-.br-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-item-name { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.br-term { margin: 0; color: var(--br-soft); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.br-item-name .br-term, .br-cool-name .br-term, .br-table .br-term { display: block; font-size: 0.92em; font-weight: 400; }
+.br-term:empty { display: none; }
+/* A grid or flex rule would otherwise beat the hidden attribute and leave empty parts showing. */
+.br [hidden] { display: none !important; }
 .br-item-score { text-align: right; font-variant-numeric: tabular-nums; color: var(--br-soft); }
 .br-grow { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; }
 .br-grow > span { display: block; height: 100%; background: var(--br-bar); }
@@ -81,6 +86,7 @@
 
 /* Phone and home-screen use */
 .br { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.br-changed > summary { padding-left: 0; }
 .br-changed { margin: 0; max-width: 65ch; font-size: var(--cds-font-size-caption); }
 .br-side { display: grid; gap: var(--cds-gap-sm); min-width: 0; }
 .br-filter { font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: 8px 10px; width: 100%; box-sizing: border-box; }
@@ -92,7 +98,7 @@
 .br-cool { list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); max-width: 40rem; }
 .br-cool-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto 4rem; align-items: center; gap: var(--cds-gap-md); width: 100%; text-align: left; background: none; border: 0; border-radius: var(--cds-radius); padding: 6px 8px; font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); cursor: pointer; font-variant-numeric: tabular-nums; }
 .br-cool-btn:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: -2px; }
-.br-cool-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-cool-name { min-width: 0; line-height: 1.35; }
 .br-cool-from { color: var(--br-soft); }
 .br-cool-chg { text-align: right; color: var(--br-clay); }
 @media (hover: hover) { .br-cool-btn:hover { background: var(--br-wash); } }
@@ -165,9 +171,24 @@
     <p class="br-kicker">This week in robotics research</p>
     <h1 class="br-title">BleedingEdge</h1>
     <p class="br-lede">Robotics topics heating up on arXiv and GitHub, rescored every Monday. In the brief of <span data-draw="week" data-source="this_week" data-field="week" data-row="0">—</span>, <b data-draw="n-early" data-source="this_week" data-field="early" data-row="0">—</b> topics were early and <b data-draw="n-consensus" data-source="this_week" data-field="consensus" data-row="0">—</b> had reached the crowd.</p>
-    <p class="br-changed" id="changed">Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list<span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span>, and <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off<span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span>.</p>
-    <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year, about what picking at random finds. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
+    <details class="br-changed br-more" id="changed">
+      <summary>Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <span><b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list, <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off</span></summary>
+      <p class="br-help">New: <span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span></p>
+      <p class="br-help">Dropped off: <span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span></p>
+    </details>
+    <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year. That is about as often as picking topics out of a hat. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
   </header>
+
+  <details class="br-foot" id="how-to-read">
+    <summary>New here? How to read this page</summary>
+    <dl>
+      <dt>What it does</dt><dd>Every Monday a script counts new robotics papers and code projects, and lists the topics growing fastest. It's a guess at what people will be talking about next, and most guesses are wrong.</dd>
+      <dt>The day's email</dt><dd>What came out that morning. Tap a paper to read its summary.</dd>
+      <dt>This week's pick</dt><dd>One early topic to look into, with a test that will show whether it was a good call.</dd>
+      <dt>Topic history</dt><dd>Every topic on the list, in plain words, with its last three years. The small grey words are the exact phrase we count in papers.</dd>
+      <dt>Where the papers come from</dt><dd>arXiv ("archive") is a free site where researchers post papers, often before other experts have checked them. GitHub is where people share code; a "repo" is one project there.</dd>
+    </dl>
+  </details>
 
   <section class="br-card br-today" id="today" aria-labelledby="today-h">
     <div class="br-today-top">
@@ -177,7 +198,7 @@
         <button type="button" class="br-navbtn" id="day-next">Later ›</button>
       </div>
     </div>
-    <p class="br-help" id="td-empty" hidden>No email has gone out in the last 14 days. On mornings with something new, the 7:30 task fills this in: new papers on your pick and early topics, today's step and deadlines, with each paper's abstract.</p>
+    <p class="br-help" id="td-empty" hidden>No email has gone out in the last 14 days. When there's something new, it shows up here in the morning: new papers, updates from labs and tools, and deadlines.</p>
     <p class="br-help br-bad" id="td-failed" hidden>The day's papers didn't load. Reload the page to try again.</p>
     <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
     <p class="br-today-from" id="td-from" data-draw="td-from"></p>
@@ -188,7 +209,7 @@
       <p data-draw="td-step" data-source="days" data-field="step">—</p>
     </div>
     <div id="td-updates">
-      <p class="br-eyebrow">From labs and tools</p>
+      <p class="br-eyebrow">Labs, tools and news</p>
       <div class="br-today-topics" data-draw="td-updates" data-source="days"></div>
     </div>
     <div class="br-today-topics" id="td-papers" data-draw="td-topics" data-source="days series"></div>
@@ -201,17 +222,19 @@
   </section>
 
   <section class="br-card" id="pick" aria-labelledby="pick-topic">
-    <p class="br-eyebrow">Study this next · picked <span data-draw="pick-date" data-source="picks" data-field="date">—</span></p>
-    <h2 class="br-pick-topic" id="pick-topic" data-draw="pick-topic" data-source="picks" data-field="topic">—</h2>
+    <p class="br-eyebrow">This week's pick · chosen <span data-draw="pick-date" data-source="picks" data-field="date">—</span></p>
+    <h2 class="br-pick-topic" id="pick-topic" data-draw="pick-topic" data-source="picks" data-field="name">—</h2>
+    <p class="br-term" data-draw="pick-term" data-source="picks" data-field="topic"></p>
+    <div class="br-plain" data-draw="pick-plain" data-source="topics"></div>
     <p class="br-pick-what" data-draw="pick-what" data-source="picks" data-field="what_it_is">—</p>
     <p class="br-links"><a data-draw="pick-step" data-source="picks" data-field="first_step">—</a><a data-draw="pick-brief">—</a></p>
-    <p class="br-test">What would prove it wrong: its 12-week paper count never passes <b data-draw="pick-bar" data-source="picks" data-field="bar">—</b> by <span data-draw="pick-due" data-source="picks" data-field="due">—</span>. Highest so far: <b data-draw="pick-peak" data-source="picks" data-field="peak_12w">—</b>.</p>
+    <p class="br-test">How we'll know if it was a good call: 12 weeks of papers on it must pass <b data-draw="pick-bar" data-source="picks" data-field="bar">—</b> by <span data-draw="pick-due" data-source="picks" data-field="due">—</span>. There were <b data-draw="pick-then" data-source="picks" data-field="papers_when_picked">—</b> when we picked it, and the most so far is <b data-draw="pick-peak" data-source="picks" data-field="peak_12w">—</b>. If it never gets there, we call it a miss.</p>
     <div class="br-meter" data-draw="pick-meter" role="img" aria-label="Highest 12-week paper count so far, against the bar"></div>
   </section>
 
   <section class="br-section" id="history" aria-labelledby="history-h">
     <h2 class="br-h2" id="history-h">Topic history</h2>
-    <p class="br-help">Choose a topic to see about three years of its papers and new repos. The bar and number show growth: 7× means about seven times as many papers as a year ago, after allowing for arXiv's own growth. ★ marks a past pick.</p>
+    <p class="br-help">Choose a topic to see about three years of its papers and new code projects. The bar and number show growth: 7× means about seven times as many papers as a year ago, after allowing for growth in papers overall. The grey words are the exact phrase we count. ★ marks a past pick.</p>
     <div class="br-explore">
       <div class="br-side">
         <input type="search" class="br-filter" id="topic-filter" placeholder="Filter topics" aria-label="Filter topics" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
@@ -220,8 +243,9 @@
       <div class="br-detail" id="topic-detail">
         <button type="button" class="br-back" id="back-to-topics">↑ All topics</button>
         <div class="br-detail-head">
-          <h3 class="br-sel" data-draw="sel-topic" data-source="topics" data-field="topic">—</h3>
-          <span class="br-tag" data-draw="sel-status" data-source="topics" data-field="status">—</span>
+          <h3 class="br-sel" data-draw="sel-topic" data-source="topics" data-field="name">—</h3>
+          <span class="br-term" data-draw="sel-term" data-source="topics" data-field="topic"></span>
+          <span class="br-tag" data-draw="sel-status">—</span>
           <span class="br-tag" data-draw="sel-picked">—</span>
         </div>
         <div class="br-plain" id="plain" data-draw="plain" data-source="topics"></div>
@@ -229,15 +253,15 @@
           <div class="br-stat"><span class="br-stat-label">Score</span><span class="br-stat-value" data-draw="st-score" data-source="topics" data-field="score">—</span></div>
           <div class="br-stat"><span class="br-stat-label">Papers, last 12 weeks</span><span class="br-stat-value" data-draw="st-papers" data-source="topics" data-field="papers_12w">—</span></div>
           <div class="br-stat"><span class="br-stat-label">Papers vs a year ago</span><span class="br-stat-value" data-draw="st-ptrend" data-source="topics" data-field="papers_vs_year_ago">—</span></div>
-          <div class="br-stat"><span class="br-stat-label">New repos, last 12 weeks</span><span class="br-stat-value" data-draw="st-repos" data-source="topics" data-field="repos_12w">—</span></div>
+          <div class="br-stat"><span class="br-stat-label">New code projects, last 12 weeks</span><span class="br-stat-value" data-draw="st-repos" data-source="topics" data-field="repos_12w">—</span></div>
           <div class="br-stat"><span class="br-stat-label">First flagged</span><span class="br-stat-value" data-draw="st-first" data-source="topics" data-field="first_flagged">—</span></div>
         </div>
         <figure class="br-fig" id="papers-chart">
-          <p class="br-fig-title">arXiv papers per 4 weeks (bulk count; vertical line: first flagged)</p>
+          <p class="br-fig-title">Papers every 4 weeks (dashed line: when we first flagged it)</p>
           <div class="br-chart" data-draw="chart-papers" data-source="series"></div>
         </figure>
         <figure class="br-fig" id="repos-chart">
-          <p class="br-fig-title">New GitHub repos per 4 weeks (name or description matches)</p>
+          <p class="br-fig-title">New code projects on GitHub every 4 weeks</p>
           <div class="br-chart-sm" data-draw="chart-repos" data-source="series"></div>
         </figure>
         <p class="br-scores">Score each Monday: <span data-draw="sel-scores" data-source="scores">—</span></p>
@@ -272,7 +296,7 @@
     <dl>
       <dt>Score</dt><dd>How fast a topic is growing, as a weighted average of log₂ growth in papers and new repos. 1 means doubling, 2 means four times. Paper growth is measured against arXiv's own growth.</dd>
       <dt>Early</dt><dd>Growing fast while still small (under 30 bulk papers in 12 weeks) and new (fewer than 10 two years earlier).</dd>
-      <dt>Consensus</dt><dd>Growing fast with 30 or more papers in 12 weeks: the research crowd has arrived.</dd>
+      <dt>Reached the crowd</dt><dd>Growing fast with 30 or more papers in 12 weeks: many researchers are already on it. The briefs call this "consensus".</dd>
       <dt>Bulk count</dt><dd>Papers in cs.RO, cs.LG, cs.AI and cs.CL whose title or abstract contains the phrase, from arXiv's bulk metadata. About 0.6 times what arXiv's own search finds; the search links are there to read the papers.</dd>
       <dt>Thresholds</dt><dd>Every threshold is an invented starting point, unchanged from the backtest. The full method is in <a href="https://github.com/amalmehta/BleedingEdge/blob/main/BleedingEdge.md">the spec</a>.</dd>
     </dl>
@@ -288,7 +312,23 @@
   const rows = (id) => (ok(id) ? dash.data(id).data : []);
   const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
   const enc = (v) => encodeURIComponent(v);
-  window.brFmt = { day, parse, rows, ok, num, enc };
+  // A topic's plain name (data/PlainNames.json), or the topic itself. The topic stays the key.
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const plainName = (topic) => {
+    const t = rows('topics').find((r) => r.topic === topic) || rows('picks').find((r) => r.topic === topic);
+    return cap((t && t.name) || topic);
+  };
+  // Fills el with the plain name and, when it differs, the real phrase in small grey words.
+  const nameInto = (el, topic, mark) => {
+    const name = plainName(topic);
+    el.textContent = name + (mark || '');
+    if (name.toLowerCase() === topic.toLowerCase()) return;
+    const t = document.createElement('span');
+    t.className = 'br-term';
+    t.textContent = topic;
+    el.appendChild(t);
+  };
+  window.brFmt = { day, parse, rows, ok, num, enc, cap, plainName, nameInto };
 
   dash.calc('this_week', {
     inputs: ['topics', 'scores'],
@@ -298,8 +338,8 @@
       const week = topics.reduce((m, t) => (t.last_flagged > m ? t.last_flagged : m), '');
       const briefDates = [...new Set([...scores.map((s) => s.date), ...topics.map((t) => t.last_flagged)])].filter((d) => d && d < week).sort();
       const prev_week = briefDates.length ? briefDates[briefDates.length - 1] : '';
-      const added = topics.filter((t) => t.first_flagged === week).map((t) => t.topic);
-      const dropped = topics.filter((t) => t.status === 'Not flagged this week' && t.last_flagged === prev_week).map((t) => t.topic);
+      const added = topics.filter((t) => t.first_flagged === week).map((t) => t.name || t.topic);
+      const dropped = topics.filter((t) => t.status === 'Not flagged this week' && t.last_flagged === prev_week).map((t) => t.name || t.topic);
       return [{
         week,
         early: topics.filter((t) => t.status === 'Early').length,
@@ -307,8 +347,8 @@
         prev_week,
         new_count: added.length,
         dropped_count: dropped.length,
-        new_topics: added.join(', '),
-        dropped_topics: dropped.join(', '),
+        new_topics: added.join(' · '),
+        dropped_topics: dropped.join(' · '),
       }];
     },
   });
@@ -341,7 +381,7 @@
     dash.draw(name, (el) => {
       const d = dash.data('this_week');
       const v = d.status === 'ok' && d.data && d.data[0] ? d.data[0][field] : '';
-      el.textContent = v ? ` (${v})` : '';
+      el.textContent = v || 'none';
     });
   }
   names('chg-new-names', 'new_topics');
@@ -364,8 +404,30 @@
     });
   }
   pickText('pick-date', 'date', day);
-  pickText('pick-topic', 'topic', (v) => v.charAt(0).toUpperCase() + v.slice(1));
-  pickText('pick-what', 'what_it_is');
+  dash.draw('pick-topic', (el) => {
+    const p = latestPick();
+    if (!p) { el.textContent = '—'; return; }
+    el.dataset.where = 'date=' + enc(p.date);
+    el.textContent = plainName(p.topic);
+  });
+  dash.draw('pick-term', (el) => {
+    const p = latestPick();
+    el.textContent = p && plainName(p.topic).toLowerCase() !== p.topic.toLowerCase() ? p.topic : '';
+    if (p) el.dataset.where = 'date=' + enc(p.date);
+  });
+  const explained = () => {
+    const p = latestPick();
+    return p ? rows('topics').find((r) => r.topic === p.topic && r.plain_what) : null;
+  };
+  window.brExplained = explained;
+  // The brief's own technical line, only when no plain explainer has been written.
+  dash.draw('pick-what', (el) => {
+    const p = latestPick();
+    el.hidden = !!explained();
+    if (p) el.dataset.where = 'date=' + enc(p.date);
+    el.textContent = (p && p.what_it_is) || '—';
+  });
+  pickText('pick-then', 'papers_when_picked');
   pickText('pick-bar', 'bar');
   pickText('pick-due', 'due', day);
   pickText('pick-peak', 'peak_12w');
@@ -401,8 +463,8 @@
 
 <script>
 (function () {
-  const { day, rows, num, enc } = window.brFmt;
-  const groups = [['Early', 'Early'], ['Consensus', 'Reached the crowd'], ['Heating', 'Heating, but not new'], ['Not flagged this week', 'Flagged in an earlier week']];
+  const { day, rows, num, enc, cap, plainName, nameInto } = window.brFmt;
+  const groups = [['Early', 'Early'], ['Consensus', 'Reached the crowd'], ['Heating', 'Growing, but not new'], ['Not flagged this week', 'Flagged in an earlier week']];
 
   const narrow = () => window.matchMedia('(max-width: 760px)').matches;
   const smooth = () => (window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto');
@@ -426,7 +488,7 @@
   dash.draw('list', (el) => {
     const q = window.brFilter || '';
     const all = rows('topics');
-    const t = q ? all.filter((r) => r.topic.toLowerCase().includes(q)) : all;
+    const t = q ? all.filter((r) => (r.topic + ' ' + (r.name || '')).toLowerCase().includes(q)) : all;
     // One scale for every topic, so the bars compare across groups and don't move when you filter.
     const most = Math.max(1, ...all.map((r) => num(r.papers_vs_year_ago) || 0));
     el.replaceChildren();
@@ -469,7 +531,7 @@
         b.setAttribute('aria-pressed', String(sel && sel.topic === r.topic));
         const name = document.createElement('span');
         name.className = 'br-item-name';
-        name.textContent = r.topic + (r.picked_on ? ' ★' : '');
+        nameInto(name, r.topic, r.picked_on ? ' ★' : '');
         if (r.picked_on) name.title = 'Picked ' + day(r.picked_on);
         const g = num(r.papers_vs_year_ago);
         const grow = document.createElement('span');
@@ -481,7 +543,7 @@
         const sc = document.createElement('span');
         sc.className = 'br-item-score';
         sc.textContent = g === null ? '—' : g.toFixed(1) + '×';
-        b.setAttribute('aria-label', `${r.topic}${r.picked_on ? ', a past pick' : ''}: ${g === null ? 'no growth figure' : 'papers ' + g.toFixed(1) + ' times a year ago'}`);
+        b.setAttribute('aria-label', `${plainName(r.topic)}${r.picked_on ? ', a past pick' : ''}: ${g === null ? 'no growth figure' : 'papers ' + g.toFixed(1) + ' times a year ago'}`);
         b.append(name, grow, sc);
         b.addEventListener('click', () => choose(r.topic));
         parent.appendChild(b);
@@ -498,8 +560,19 @@
       el.textContent = v === null || v === undefined || v === '' ? '—' : fmt ? fmt(v) : v;
     });
   }
-  selText('sel-topic', 'topic', (v) => v.charAt(0).toUpperCase() + v.slice(1));
-  selText('sel-status', 'status');
+  dash.draw('sel-topic', (el) => {
+    const r = window.brSelected();
+    if (!r) { el.textContent = '—'; return; }
+    el.dataset.where = 'topic=' + enc(r.topic);
+    el.textContent = plainName(r.topic);
+  });
+  dash.draw('sel-term', (el) => {
+    const r = window.brSelected();
+    el.textContent = r && plainName(r.topic).toLowerCase() !== r.topic.toLowerCase() ? r.topic : '';
+    if (r) el.dataset.where = 'topic=' + enc(r.topic);
+  });
+  const plainStatus = { Early: 'Early', Consensus: 'Reached the crowd', Heating: 'Growing, but not new' };
+  selText('sel-status', 'status', (v) => plainStatus[v] || v);
   selText('st-score', 'score', (v) => num(v).toFixed(2));
   selText('st-papers', 'papers_12w');
   selText('st-ptrend', 'papers_vs_year_ago', (v) => num(v).toFixed(1) + '×');
@@ -520,8 +593,8 @@
       el.textContent = label;
     });
   }
-  dash.draw('plain', (el) => {
-    const r = window.brSelected();
+  // One topic's plain explainer, with its sources: used here and on the pick card.
+  window.brPlain = (el, r) => {
     el.replaceChildren();
     el.hidden = !(r && r.plain_what);
     if (!r || !r.plain_what) return;
@@ -555,9 +628,11 @@
       });
       el.appendChild(s);
     }
-  });
+  };
+  dash.draw('plain', (el) => window.brPlain(el, window.brSelected()));
+  dash.draw('pick-plain', (el) => window.brPlain(el, window.brExplained()));
   link('sel-papers-link', 'papers_link', 'Read the papers on arXiv');
-  link('sel-repos-link', 'repos_link', 'See the new repos on GitHub');
+  link('sel-repos-link', 'repos_link', 'See the new code on GitHub');
 
   dash.draw('sel-scores', (el) => {
     const r = window.brSelected();
@@ -591,7 +666,7 @@
       const H = height;
       const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
         .attr('role', 'img')
-        .attr('aria-label', `${field === 'papers' ? 'Papers' : 'New repos'} per 4 weeks for ${r.topic}, ${day(data[0].window_end)} to ${day(data[data.length - 1].window_end)}`);
+        .attr('aria-label', `${field === 'papers' ? 'Papers' : 'New code projects'} per 4 weeks for ${plainName(r.topic)}, ${day(data[0].window_end)} to ${day(data[data.length - 1].window_end)}`);
       const yMax = d3.max(data, (d) => num(d[field])) || 1;
       const yTicks = d3.scaleLinear().domain([0, yMax]).nice(3).ticks(3);
       const probe = svg.append('text').text(String(d3.max(yTicks)));
@@ -640,7 +715,7 @@
         .attr('y', m.t).attr('height', H - m.b - m.t);
       const show = (event, d) => {
         tip.hidden = false;
-        tip.textContent = `${d[field]} ${field === 'papers' ? 'papers' : 'new repos'}, 4 weeks to ${day(d.window_end)}`;
+        tip.textContent = `${d[field]} ${field === 'papers' ? 'papers' : 'new code projects'}, 4 weeks to ${day(d.window_end)}`;
         const box = el.getBoundingClientRect();
         const px = event.clientX - box.left;
         tip.style.left = Math.max(0, Math.min(px + 10, box.width - tip.offsetWidth)) + 'px';
@@ -659,7 +734,7 @@
 
 <script>
 (function () {
-  const { day, rows, num, enc } = window.brFmt;
+  const { day, rows, num, enc, plainName, nameInto } = window.brFmt;
 
   dash.calc('cooling', {
     inputs: ['scores'],
@@ -714,10 +789,10 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'br-cool-btn';
-      b.setAttribute('aria-label', `${r.topic}: score ${num(r.score_then).toFixed(2)} on ${day(r.from_date)}, ${num(r.score_now).toFixed(2)} on ${day(r.to_date)}`);
+      b.setAttribute('aria-label', `${plainName(r.topic)}: score ${num(r.score_then).toFixed(2)} on ${day(r.from_date)}, ${num(r.score_now).toFixed(2)} on ${day(r.to_date)}`);
       const name = document.createElement('span');
       name.className = 'br-cool-name';
-      name.textContent = r.topic;
+      nameInto(name, r.topic);
       const from = document.createElement('span');
       from.className = 'br-cool-from';
       const then = document.createElement('span');
@@ -766,7 +841,7 @@
       ];
       cells.forEach((v, i) => {
         const td = document.createElement('td');
-        td.textContent = v;
+        if (i === 1) nameInto(td, p.topic); else td.textContent = v;
         if (i === 4) td.className = p.status === 'took off' ? 'br-ok' : p.status === "didn't take off" ? 'br-bad' : '';
         tr.appendChild(td);
       });
@@ -774,7 +849,7 @@
       const sel = document.createElement('select');
       sel.className = 'dash-select';
       sel.id = 'taste-' + p.date;
-      sel.setAttribute('aria-label', 'Taste rating for ' + p.topic);
+      sel.setAttribute('aria-label', 'Taste rating for ' + plainName(p.topic));
       sel.append(new Option('—', ''), ...[1, 2, 3, 4, 5].map((n) => new Option(String(n), String(n))));
       sel.value = m.taste ? String(m.taste) : '';
       sel.addEventListener('change', () => saveMark(p.date, { taste: sel.value ? Number(sel.value) : null }));
@@ -798,7 +873,7 @@
 
 <script>
 (function () {
-  const { rows, num, enc } = window.brFmt;
+  const { rows, num, enc, plainName } = window.brFmt;
   const long = d3.utcFormat('%A %-d %B');
   const short = d3.utcFormat('%-d %b');
   const safe = (u) => (typeof u === 'string' && /^https?:\/\//.test(u) ? u : null);
@@ -893,7 +968,7 @@
     el.textContent = n
       ? `${n} new paper${n === 1 ? '' : 's'}${r.step ? ' and a 30-minute step' : ''}.`
       : r.step ? 'A 30-minute step on ' + r.pick + '.'
-      : num(r.deadlines) ? 'Deadlines coming up.' : `${num(r.updates)} update${num(r.updates) === 1 ? '' : 's'} from labs and tools.`;
+      : num(r.deadlines) ? 'Deadlines coming up.' : `${num(r.updates)} update${num(r.updates) === 1 ? '' : 's'} from labs, tools and the news.`;
   });
   dash.draw('td-from', (el) => {
     const r = dash.data('days').status === 'ok' ? dayRow() : null;
@@ -928,7 +1003,7 @@
     const x = d3.scaleLinear().domain([0, vals.length - 1]).range([1, W - 1]);
     const y = d3.scaleLinear().domain([0, m]).range([H - 2, 2]);
     const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
-      .attr('aria-label', `${topic}: papers per 4 weeks over about 3 years, from ${vals[0]} to ${vals[vals.length - 1]}, highest ${m}`);
+      .attr('aria-label', `${plainName(topic)}: papers per 4 weeks over about 3 years, from ${vals[0]} to ${vals[vals.length - 1]}, highest ${m}`);
     svg.append('path').attr('d', d3.area().x((_, i) => x(i)).y0(H - 2).y1(y)(vals))
       .style('fill', 'var(--br-wash)');
     svg.append('path').attr('d', d3.line().x((_, i) => x(i)).y(y)(vals))
@@ -1012,7 +1087,7 @@
       head.className = 'br-ttopic-head';
       const h = document.createElement('h3');
       h.className = 'br-ttopic-name';
-      const label = topic.charAt(0).toUpperCase() + topic.slice(1);
+      const label = plainName(topic);
       if (known.has(topic) && window.brChoose) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1024,6 +1099,12 @@
         h.textContent = label;
       }
       head.appendChild(h);
+      if (label.toLowerCase() !== topic.toLowerCase()) {
+        const term = document.createElement('span');
+        term.className = 'br-term';
+        term.textContent = topic;
+        head.appendChild(term);
+      }
       if (ps[0].is_pick) {
         const tag = document.createElement('span');
         tag.className = 'br-tag';
@@ -1082,7 +1163,7 @@
       xs.forEach((x) => ul.appendChild(item(x)));
       return ul;
     };
-    for (const [from, label] of [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News']]) {
+    for (const [from, label] of [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News'], ['news', 'In the news']]) {
       const xs = all.filter((x) => x.from === from);
       if (!xs.length) continue;
       const box = document.createElement('div');

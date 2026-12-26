@@ -137,3 +137,12 @@ def test_updates_become_rows_and_old_days_without_them_still_load(tmp_path, monk
     up = next(r for r in rows if r["kind"] == "update")
     assert (up["from"], up["title"], up["line"]) == ("tool", "v1", "L")
     assert next(r for r in rows if r["kind"] == "day" and r["date"] == "2026-12-02")["lead_url"] == "https://s"
+
+
+def test_a_plain_name_is_shown_beside_the_topic_never_instead_of_it(paths, monkeypatch):
+    monkeypatch.setattr(site, "plain_names", lambda: {"small new": "Robots that learn small things"})
+    d = site.build()
+    t = {r["topic"]: r["name"] for r in d["topics"]}
+    assert t["small new"] == "Robots that learn small things"
+    assert t["big crowd"] == "big crowd"                 # none written: the topic itself
+    assert (d["picks"][0]["topic"], d["picks"][0]["name"]) == ("small new", "Robots that learn small things")

@@ -7,7 +7,8 @@ The page (a private claude.ai dashboard) draws everything from these files, so e
 can be traced back here and from here to the repo's data:
 
   topics.json   one row per topic flagged in any brief (heating or early), with its latest numbers and
-                its plain-language explainer, if written (data/Explainers.json);
+                its plain-language explainer, if written (data/Explainers.json), and a plain name to show
+                beside the real one (data/PlainNames.json; the topic itself when none is written);
                 phrases in data/Fragments.csv are left out
   series.json   papers and new repos per 4-week window, about 3 years, from the latest brief that
                 flagged the topic (only flagged topics have this history saved)
@@ -62,6 +63,12 @@ def what_it_is(day: str) -> str:
     return s
 
 
+def plain_names() -> dict[str, str]:
+    """Topic -> a name a visitor understands. Only shown: the topic stays the key everywhere."""
+    path = br.ROOT / "data" / "PlainNames.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
 def _num(v):
     return None if v is None else round(float(v), 3)
 
@@ -102,7 +109,7 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
                              "order": k, "search": t["search"], **p})
         for r in d["deadlines"]:
             rows.append({"kind": "deadline", "date": d["date"], **r})
-        for r in d.get("releases", []):                  # "from" is lab, tool, person or forum; "kind" is the row's
+        for r in d.get("releases", []):                  # "from" is lab, tool, person, forum or news; "kind" is the row's
             rows.append({"kind": "update", "date": d["date"], "from": r["kind"],
                          **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line")}})
     return rows
@@ -116,6 +123,7 @@ def build() -> dict[str, list[dict]]:
     picked = {p["topic"]: p["date"] for p in picks()}
     ex_path = br.ROOT / "data" / "Explainers.json"
     explained = json.loads(ex_path.read_text()) if ex_path.exists() else {}
+    named = plain_names()
     seen: dict[str, tuple[dict, dict]] = {}          # topic -> (its latest record, that brief)
     from .daily import fragments                     # imported here: daily imports this module
     skip = fragments() - set(picked)                 # data/Fragments.csv: phrases that aren't topics
@@ -131,7 +139,7 @@ def build() -> dict[str, list[dict]]:
         status = ("Not flagged this week" if b["date"] != latest else "Early" if early
                   else "Consensus" if heating and papers >= SMALL else "Heating")
         topics.append({
-            "topic": g, "status": status, "last_flagged": b["date"], "score": _num(r.get("score")),
+            "topic": g, "name": named.get(g, g), "status": status, "last_flagged": b["date"], "score": _num(r.get("score")),
             "papers_12w": papers, "repos_12w": repos,
             "papers_vs_year_ago": _num(r.get("g_trend_arxiv")), "repos_vs_year_ago": _num(r.get("g_trend_github")),
             "first_flagged": r.get("first_flag") or "", "picked_on": picked.get(g, ""),
@@ -152,7 +160,7 @@ def build() -> dict[str, list[dict]]:
                 if r["topic"] in covered and r["score"]:
                     scores.append({"date": r["date"], "topic": r["topic"], "score": _num(r["score"]),
                                    "papers_12w": int(r["arxiv_12w"])})
-    prows = [{"date": p["date"], "topic": p["topic"], "what_it_is": what_it_is(p["date"]),
+    prows = [{"date": p["date"], "topic": p["topic"], "name": named.get(p["topic"], p["topic"]), "what_it_is": what_it_is(p["date"]),
               "first_step": p["first_step"], "brief": f"{REPO}/briefs/{quote(p['date'])}.md",
               "papers_when_picked": int(p["papers_12w"]) if p.get("papers_12w") else None,
               "bar": int(p["bar"]) if p.get("bar") else None, "due": p.get("due") or "",
@@ -165,8 +173,8 @@ def build() -> dict[str, list[dict]]:
 def write(out: Path = OUT, only: str = "") -> dict[str, Path]:
     out.mkdir(parents=True, exist_ok=True)
     code = Path(__file__).read_text()
-    inputs = {"topics": "data/briefs/*.json, data/Picks.csv, data/Explainers.json", "series": "data/briefs/*.json",
-              "scores": "data/Trends.csv", "picks": "data/Picks.csv, briefs/*.md",
+    inputs = {"topics": "data/briefs/*.json, data/Picks.csv, data/Explainers.json, data/PlainNames.json", "series": "data/briefs/*.json",
+              "scores": "data/Trends.csv", "picks": "data/Picks.csv, briefs/*.md, data/PlainNames.json",
               "record": "data/backtest/Run2024RO/Summary.json, data/backtest/Run2024RO/Holdout/Summary.json",
               "days": f"data/cache/daily/days/*.json (the last {KEEP_DAYS} days of sent emails)"}
     paths = {}

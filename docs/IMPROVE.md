@@ -10,6 +10,7 @@ A scheduled task, **BleedingEdge improver**, runs every morning. It makes one im
 - `bleedingedge/daily.py`: the email's words and layout only (not what makes an email send).
 - `bleedingedge/site.py`: what the page is given, as long as it only reshapes data.
 - `data/Explainers.json`: plain-language explainers (format below).
+- `data/PlainNames.json`: a plain name per topic, shown above the real phrase on the page and in the email. Write one from the topic's paper titles; if too few titles make the meaning clear, leave it out. Names are display only: the topic stays the key.
 - Tests for any of these, and this file's Log.
 
 ## What it must never change
@@ -71,14 +72,7 @@ A scheduled task, **BleedingEdge improver**, runs every morning. It makes one im
 
 Add ideas here; the improver takes the top one when no explainer is due.
 
-- The pick's plain explainer on the pick card (or at least a one-line "why this week" from it). Today the card shows the brief's technical "what it is", and the explainer only appears under Topic history.
-- A plain display name per topic, shown beside the real one (for example "Robots with two skilled hands" for "bimanual dexterous"). Reviewers flagged topic titles on both explainer PRs, and some are cut-off phrases ("navigation among", "policies learn"). Keep the real topic as the key.
-- "What would prove it wrong" in plain words, for example "We'll call this a miss if research on it hasn't grown about four times by <due date>." Same test, same numbers from the data.
-- Rename "Study this next" to something a visitor reads as news, not homework, such as "This week's pick".
-- Explain jargon where it appears (arXiv, GitHub, repos, bulk count, log₂, consensus): a short inline note or a plainer word, not only the glossary at the bottom.
-- The track-record line, clearer and never softer: "about what picking at random finds" could read "about as often as picking topics out of a hat".
-- Replace the internal wording in the empty email state ("the 7:30 task fills this in") with words a visitor understands.
-- A short "how to read this page" for first-time visitors, folded by default.
+- Explain the jargon that's left (score, log₂, bulk count in "What the numbers mean") where it appears, or use a plainer word.
 - In the email, the pick's plain-language "why it might matter" under its papers.
 
 ### For the owner (the improver can't do these; listed so they aren't lost)

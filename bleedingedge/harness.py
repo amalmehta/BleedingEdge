@@ -13,6 +13,8 @@ The checks, and why each exists:
   explainers     each explainer is short, plain, cited, with no made-up numbers, its arXiv
                  sources exist, and it isn't about a phrase in data/Fragments.csv
                                                              (nothing made up passes as fact)
+  plain_names    each plain name is short, unique, has no numbers and belongs to a real topic
+                                                             (a friendlier title never misleads)
   reading_level  explainers and page help text read at grade 10 or below (friends, family, students)
   private        no dashboard link or email address in tracked files (the repo is public)
 """
@@ -36,6 +38,7 @@ HYPE = ["revolutionary", "revolutionize", "groundbreaking", "game-changer", "gam
         "guaranteed", "the next big thing", "explosive", "skyrocketing", "unstoppable", "mind-blowing",
         "huge opportunity", "don't miss", "must-learn", "will dominate", "certain to"]
 MAX_GRADE = 10.0
+NAME_MAX = 48           # a plain name: at most this many characters, so it fits a phone
 WORDS = (25, 90)        # each explainer part: at least, at most
 
 
@@ -130,6 +133,8 @@ def check_no_hype(offline: bool) -> tuple[bool, str]:
     texts = {"page": _text_of_page(PAGE.read_text())}
     for topic, e in explainers().items():
         texts[f"explainer: {topic}"] = f"{e.get('what', '')} {e.get('why', '')}"
+    from .site import plain_names
+    texts["plain names"] = ". ".join(plain_names().values())
     found = []
     for where, t in texts.items():
         for w in HYPE:
@@ -188,6 +193,30 @@ def check_explainers(offline: bool) -> tuple[bool, str]:
     return not problems, "; ".join(problems) or f"{len(ex)} explainers, {len(ids)} arXiv sources checked"
 
 
+def name_problems(names: dict[str, str], topics: set[str]) -> list[str]:
+    out, seen = [], {}
+    for topic, name in names.items():
+        if topic not in topics:
+            out.append(f"{topic}: not a topic on the page")
+        if not name.strip() or len(name) > NAME_MAX:
+            out.append(f"{topic}: name is empty or over {NAME_MAX} characters")
+        if re.search(r"\d", name.replace("3D", "")):
+            out.append(f"{topic}: number in the name")
+        if name.lower() in seen:
+            out.append(f"{topic}: same name as {seen[name.lower()]}")
+        seen[name.lower()] = topic
+    return out
+
+
+def check_plain_names(offline: bool) -> tuple[bool, str]:
+    from . import site
+    names = site.plain_names()
+    d = site.build()
+    problems = name_problems(names, {r["topic"] for r in d["topics"]} | {r["topic"] for r in d["picks"]})
+    bare = sorted(r["topic"] for r in d["topics"] if r["topic"] not in names)
+    return not problems, "; ".join(problems) or f"{len(names)} names; shown as they are: {', '.join(bare) or 'none'}"
+
+
 def check_reading_level(offline: bool) -> tuple[bool, str]:
     html = PAGE.read_text()
     help_text = " ".join(_text_of_page(m) for m in re.findall(r'<p class="br-(?:help|lede|caveat)[^"]*"[^>]*>(.*?)</p>', html, re.S))
@@ -217,7 +246,7 @@ def check_private(offline: bool) -> tuple[bool, str]:
 
 
 CHECKS = {"tests": check_tests, "page_scripts": check_page_scripts, "site_data": check_site_data,
-          "caveat": check_caveat, "no_hype": check_no_hype, "explainers": check_explainers,
+          "caveat": check_caveat, "no_hype": check_no_hype, "explainers": check_explainers, "plain_names": check_plain_names,
           "reading_level": check_reading_level, "private": check_private}
 
 
