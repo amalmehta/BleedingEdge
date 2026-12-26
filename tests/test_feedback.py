@@ -17,13 +17,6 @@ def test_link_subjects_parse_and_others_dont():
     assert feedback.parse_subject("BleedingEdge feedback: maybe · x") is None
 
 
-def test_mailto_round_trips_through_the_subject():
-    from urllib.parse import parse_qs, urlparse
-    u = urlparse(feedback.mailto("me@example.com", "less", "sim-to-real & co"))
-    assert u.path == "me@example.com"
-    assert feedback.parse_subject(parse_qs(u.query)["subject"][0]) == ("less", "sim-to-real & co")
-
-
 def test_same_message_counts_once():
     assert feedback.add("2026-11-24", "m1", "more", "x")
     assert not feedback.add("2026-11-24", "m1", "more", "x")

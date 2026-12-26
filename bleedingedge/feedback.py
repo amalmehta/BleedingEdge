@@ -4,11 +4,10 @@
     uv run python -m bleedingedge.feedback add --id MSG --date 2026-11-24 --vote more --topic "flow policies" [--note "..."]
     uv run python -m bleedingedge.feedback show
 
-Each topic in the email has "More like this" and "Less like this" links. They open an email to
-yourself with a fixed subject; sending it is the vote. You can also reply to the email in your own
-words. Before composing, the daily task reads both kinds from Gmail (only mail from you, to you)
-and records them here: link votes by script (`subject`), replies by the model (`add`, with your
-words kept as the note).
+Reply to the email in your own words. Before composing, the daily task reads your replies from Gmail
+(only mail from you, to you) and records them here (`add`, with your words kept as the note). Until
+2026-12-26 each topic also had More/Less links; none was ever used, so they were removed. `subject` stays
+so a link tapped in an old email still counts.
 
 What a vote changes, and nothing else:
   - net = "more" votes minus "less" votes for a topic, over all time.
@@ -22,7 +21,6 @@ import argparse
 import csv
 import re
 from datetime import date
-from urllib.parse import quote
 
 from . import brief as br
 
@@ -86,11 +84,6 @@ def wanted(upto: date | None = None) -> list[str]:
 
 def boost(topic: str, upto: date | None = None) -> float:
     return BOOST * max(0, net(upto).get(topic, 0))
-
-
-def mailto(to: str, vote: str, topic: str) -> str:
-    body = "Send this as it is to record the vote. Add a line about why if you like."
-    return f"mailto:{quote(to, safe='@')}?subject={quote(f'{PREFIX} {vote} · {topic}')}&body={quote(body)}"
 
 
 if __name__ == "__main__":
