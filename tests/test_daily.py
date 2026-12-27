@@ -428,6 +428,60 @@ def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
     assert ask not in daily.compose(date(2026, 11, 27), "", lambda url: EMPTY)["text"]      # a robotics pick
 
 
+def test_an_arxiv_outage_costs_the_papers_not_the_email(paths):
+    def fetch(url):
+        if "search_query" in url and "flow%20policies" in url:
+            raise OSError("timed out")
+        return fetch_map({"%22b%22": feed(("2611.00010", "B0"))})(url)
+    e = daily.compose(TUE, "", fetch)
+    assert e["send"] and "Read section 1." in e["text"] and "B0" in e["text"] and e["missed"] == ["flow policies"]
+    assert "arXiv didn't answer this morning, so some new papers" in e["text"] and "arXiv didn't answer" in e["html"]
+    def down(url):
+        raise OSError("timed out")
+    assert daily.compose(TUE, "", down)["send"]                                    # everything down: the step still goes
+    assert daily.compose(SAT, "", down)["send"] is False
+    assert "arXiv didn't answer" not in daily.compose(TUE, "", lambda url: EMPTY)["text"]
+
+
+def test_a_slow_arxiv_does_not_hold_up_the_feeds(paths):
+    import threading
+    feeds_read = threading.Event()
+    def fetch(url):
+        if "search_query" in url:
+            assert feeds_read.wait(10), "the feeds waited for arXiv"
+            raise OSError("timed out")
+        if "hn.algolia" in url:
+            feeds_read.set()
+        return many_hn(2)(url)
+    e = daily.compose(SAT, "", fetch)
+    assert e["send"] and "New LLM number 0" in e["text"] and "arXiv didn't answer" in e["text"]
+
+
+def test_a_site_that_is_down_is_asked_once_and_the_budget_ends_fetching():
+    from urllib.error import HTTPError
+    asked, now = [], [0]
+    def get(url, retries, max_age, timeout):
+        asked.append((url, retries))
+        if retries == 0:
+            raise RuntimeError("not cached")
+        if "arxiv" in url:
+            raise TimeoutError()
+        if "blocked" in url:
+            raise HTTPError(url, 403, "no", {}, None)
+        return "ok"
+    live = daily.Live(budget=80, get=get, clock=lambda: now[0])
+    def tried(url, call=live):
+        try:
+            call(url)
+        except Exception:
+            pass
+        return asked[-1][1]
+    assert [tried("https://export.arxiv.org/a"), tried("https://export.arxiv.org/b")] == [2, 0]
+    assert [tried("https://blocked.example/a", live.page), tried("https://blocked.example/b")] == [1, 2]      # a refusal isn't an outage
+    now[0] = 81
+    assert tried("https://fine.example") == 0
+
+
 def many_hn(n):
     hits = [{"objectID": str(i), "title": f"New LLM number {i}", "url": f"https://n.example/{i}", "points": 900 - i,
              "created_at": "2026-11-28T03:00:00Z"} for i in range(n)]
