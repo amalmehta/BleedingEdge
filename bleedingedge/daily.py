@@ -667,11 +667,12 @@ def _short(d: str) -> str:
     return f"{date.fromisoformat(d):%-d %b}"
 
 
+ASK = "Did you do this week's move? Reply \"did it\", \"partly\" or \"not this week\"."
 FEEDBACK_TEXT = "Reply in your own words to see more or less of a topic."
 
 
 def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=None,
-           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=()) -> tuple[str, str]:
+           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="") -> tuple[str, str]:
     """Hooks, when given, are already checked. With a story: the kicker, headline, figure and
     paragraphs come first. Without one: a plain headline from the counts. Then the bet card, what
     labs, tools and people published, the deadlines, one line per other paper, tomorrow's question
@@ -768,7 +769,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         story_is_step = bool(story) and story["paper"] in ("move", paper_id(steps.get("first_step", "")))
         T += ["", head.upper()] + ([" · ".join(f"{d} {m}" + (f" {l}" if l else "") for m, d, l in strip) + "  (✓ = sent)"] if strip else []) \
             + [label[:1].upper() + label[1:]] + [x for x in (q, mark, how or step) if x] \
-            + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + [""]
+            + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) + [""]
         Hh += [f'<div style="{CARD};margin-top:40px">', f'<p style="{LABEL};color:{WARM}">{e(head)}</p>'] \
             + (['<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>' + "".join(
                 f'<td width="{100 // len(strip)}%" style="padding:6px 6px 0 0;border-top:3px solid {LINE if m in "○–" else WARM};vertical-align:top;'
@@ -782,6 +783,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             + [f'<p style="margin:0;{"font-size:14px;color:" + MUTED if q else ""}">{e(how or step)}</p>'] \
             + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><span style="{LABEL};margin:0">Tomorrow</span><br>'
                 f'<span style="font-family:{SERIF};font-size:17px;line-height:1.4">{e(hooks["next"])}</span></p>'] if hooks.get("next") else []) \
+            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE};font-size:15px">{e(ask)}</p>'] if ask else []) \
             + ["</div>"]
     if due:
         T += ["DEADLINES"] + [f"{r['name']}: closes {_short(r['deadline'])}, in {r['days']} day{'s' if r['days'] != 1 else ''}\n  {r['url']}" for r in due] + [""]
@@ -910,8 +912,13 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     subject = f"BleedingEdge: {kept['story']['headline'] if kept.get('story') else kept.get('question') or title}" if send else ""
     rec = record()[0]
     caveat = f"Flags are long shots: {rec['took_off']} of {rec['flagged']} took off in the backtest."
+    # The last step of a move asks whether you did it (2026-12-26); your reply is the only record of that.
+    ask = ""
+    if step and steps.get("kind") == "move" and part and part[0] == part[1]:
+        so_far = fb.tally(day)
+        ask = ASK + (f" ({so_far}.)" if so_far else "")
     text, html_out = render(day, pick, papers, step, due, site, caveat, parts, kept,
-                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories)
+                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask)
     # The figure, two ways: a link in "html"; the image itself in "html_figure", which only works sent with
     # "attachments" (Gmail's send tool removes any other image).
     fig = kept.get("story", {}).get("figure")
