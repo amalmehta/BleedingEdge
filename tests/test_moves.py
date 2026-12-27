@@ -16,6 +16,7 @@ LAB = {"id": "r2", "kind": "lab", "source": "Google DeepMind", "title": "Gemini 
        "focus": ["models"]}
 POOL = {ITEM["url"]: ITEM, LAB["url"]: LAB}
 MOVE = {"move": "Run one small RL fine-tune of an open model on your own task",
+        "plain": "Teach a small AI model your own task by giving it practice and a score. It may do better than asking nicely.",
         "focus": "post-training",
         "why": "Post-training stacks for developers are appearing, and open models are good enough to tune cheaply.",
         "evidence": [{"url": "https://news.ycombinator.com/item?id=3", "date": "2026-12-14", "what": "A post-training stack for developers"},
@@ -58,6 +59,20 @@ def test_a_move_that_fails_any_rule_is_dropped(change, why):
     assert kept["moves"] == [] and any(why in d for d in dropped), dropped
 
 
+@pytest.mark.parametrize("plain,why", [
+    (None, "plain: empty"),
+    ("word " * 46, "plain: over 45 words"),
+    ("It wins 90 times.", "plain: numbers not in the move: 90"),
+    ("Operationalize heterogeneous evaluation infrastructure utilizing sophisticated methodological instrumentation.", "plain: reads at grade"),
+])
+def test_a_bad_plain_line_is_left_out_but_never_costs_the_move(plain, why):
+    draft = copy.deepcopy(DRAFT)
+    draft["moves"][0]["plain"] = plain
+    kept, dropped = check(draft)
+    assert len(kept["moves"]) == 1 and kept["moves"][0]["plain"] == "" and any(why in d for d in dropped), dropped
+    assert "In plain words" not in moves.render(kept, PROF)["moves"]
+
+
 def test_lines_must_name_a_pool_item_and_keep_to_its_numbers():
     draft = {"moves": [], "none": "Nothing new enough.",
              "latest": [{"url": "https://not-in-pool.example", "line": "x"},
@@ -88,7 +103,10 @@ def test_main_writes_the_brief_sections_and_the_ledger_keeping_your_marks(tmp_pa
     assert moves.main(DAY, brief_dir=out) == 0
     text = (out / f"{DAY}.md").read_text()
     assert "**1. Run one small RL fine-tune of an open model on your own task** (Post-training and fine-tuning)" in text
-    assert "Checked 21 Mar 2027." in text and brief.MOVES_DRAFT not in text and brief.LATEST_DRAFT not in text
+    assert text.index("**In plain words:** Teach a small AI") < text.index("**First step, about 2 hours:**") \
+        < text.index("<details><summary>Why now") < text.index("Checked 21 Mar 2027.")
+    assert brief.glance(text).split(brief.GLANCE_END)[0].count("Run one small RL fine-tune") == 1
+    assert brief.MOVES_DRAFT not in text and brief.LATEST_DRAFT not in text
     assert "[Gemini Decision 2: A frontier decision model](https://deepmind.google/blog/gemini-decision-2) (Google DeepMind, lab, 15 Dec)" in text
     rows = moves.ledger()
     assert len(rows) == 1 and rows[0]["check_on"] == "2027-03-21" and rows[0]["verdict"] == ""

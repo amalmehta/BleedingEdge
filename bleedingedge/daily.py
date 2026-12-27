@@ -238,7 +238,7 @@ def move_story(steps: dict, part: tuple[int, int] | None, fetch=get_text) -> dic
         last = k == n and n > 1
         ev = m["evidence"][0 if last else min(k, len(m["evidence"])) - 1]
         out = {"id": "move", "title": m["move"], "url": ev["url"], "version": "", "submitted": ev["date"],
-               "abstract": f"{m['why']} Rests on: {m['rests_on']} Wrong if: {m['wrong_if']} Source: {ev['what']}",
+               "abstract": f"{m.get('plain') or ''} {m['why']} Rests on: {m['rests_on']} Wrong if: {m['wrong_if']} Source: {ev['what']}".strip(),
                "angle": "what would prove this move wrong" if last else "why start this now" if k == 1
                         else "what this source adds: " + ev["what"]}
     except (OSError, ValueError, KeyError, IndexError, TypeError, StopIteration):

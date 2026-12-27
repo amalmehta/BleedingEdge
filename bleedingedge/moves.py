@@ -15,6 +15,8 @@ email's hooks:
   - no source is older than 30 days or dated after the brief, and a pool item's date must match the pool's;
   - a first step used in the last 8 weeks is a repeat;
   - no hype words, and each part within its length (invented limits);
+  - a move's plain line reads at grade 10 or below, with only numbers the move itself has. A bad one is
+    left out and reported, but never costs the move (2026-12-26);
   - a pool line's numbers must all appear in the item's own title or summary.
 Kept moves are logged in data/Moves.csv with a check date 90 days on, where you mark whether you did it
 and whether it held. The model never grades a move. Moves are judgement from evidence, not a backtested
@@ -33,7 +35,7 @@ from urllib.parse import urlparse
 from . import brief as br
 from . import latest
 from .daily import numbers
-from .harness import HYPE
+from .harness import HYPE, grade
 from .http import ROOT
 
 MOVES = ROOT / "data" / "moves"                 # the task's drafts, one per brief
@@ -44,7 +46,8 @@ MIN_EVIDENCE = 2
 FRESH_DAYS = 30                                 # evidence older than this isn't "now"
 CHECK_DAYS = 90                                 # when a move is checked
 NO_REPEAT_DAYS = 56                             # a first step can't come back within 8 weeks
-WORDS = {"move": 20, "why": 60, "what": 25, "rests_on": 30, "wrong_if": 30, "first_step": 50, "line": 25}
+PLAIN_GRADE = 10                                # the plain line's reading level, the same limit as the explainers
+WORDS = {"move": 20, "plain": 45, "why": 60, "what": 25, "rests_on": 30, "wrong_if": 30, "first_step": 50, "line": 25}
 START = {"moves": br.MOVES_START, "latest": br.LATEST_START}     # markers in the brief (bleedingedge/brief.py)
 END = {"moves": br.MOVES_END, "latest": br.LATEST_END}
 CAVEAT = ("Judgement from this week's dated sources, aimed at your profile (data/Profile.json). "
@@ -126,7 +129,16 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
         if bad:
             dropped += bad
         else:
+            plain, off = m.get("plain"), []
+            if text_ok(f"move {n} plain", plain, "plain", off):
+                own = " ".join([m["move"], m["why"], step["text"], *(e["what"] for e in ev)])
+                extra = sorted(numbers(plain) - numbers(own))
+                off += ([f"move {n} plain: numbers not in the move: {', '.join(extra)}"] if extra else []) \
+                    + ([f"move {n} plain: reads at grade {grade(plain):.1f} (at most {PLAIN_GRADE}): shorter sentences, plainer words"]
+                       if grade(plain) > PLAIN_GRADE else [])
+            dropped += [f"{d} (the move is kept without it)" for d in off]
             kept["moves"].append({k: m[k] for k in ("move", "focus", "why", "evidence", "rests_on", "wrong_if", "first_step")}
+                                 | {"plain": "" if off else plain.strip()}
                                  | {"check_on": (day + timedelta(days=CHECK_DAYS)).isoformat()})
     if len(draft.get("moves") or []) > MAX_MOVES:
         dropped.append(f"moves: only the first {MAX_MOVES} are read")
@@ -155,10 +167,13 @@ def render(kept: dict, prof: dict) -> dict[str, str]:
     M = [f"_{CAVEAT}_", ""]
     for n, m in enumerate(kept["moves"], 1):
         src = "; ".join(f"[{e['what'].strip()}]({e['url']}) ({date.fromisoformat(e['date']):%-d %b})" for e in m["evidence"])
-        M += [f"**{n}. {m['move'].strip()}** ({label[m['focus']]})", "", m["why"].strip(), "",
-              f"- **Sources:** {src}.", f"- **Rests on:** {m['rests_on'].strip()}",
-              f"- **Wrong if:** {m['wrong_if'].strip()} Checked {date.fromisoformat(m['check_on']):%-d %b %Y}.",
-              f"- **First step, about 2 hours:** [{m['first_step']['text'].strip()}]({m['first_step']['url']})", ""]
+        # What to do first, the evidence a tap away (2026-12-26).
+        M += [f"**{n}. {m['move'].strip()}** ({label[m['focus']]})", ""] \
+            + ([f"**In plain words:** {m['plain']}", ""] if m.get("plain") else []) \
+            + [f"**First step, about 2 hours:** [{m['first_step']['text'].strip()}]({m['first_step']['url']})", "",
+               "<details><summary>Why now, the sources, and what would prove it wrong</summary>", "", m["why"].strip(), "",
+               f"- **Sources:** {src}.", f"- **Rests on:** {m['rests_on'].strip()}",
+               f"- **Wrong if:** {m['wrong_if'].strip()} Checked {date.fromisoformat(m['check_on']):%-d %b %Y}.", "", "</details>", ""]
     if not kept["moves"]:
         M += [f"No move this week: {kept['none'] or 'none passed the checks (see the task report).'}", ""]
     L = []
