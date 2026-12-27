@@ -51,16 +51,17 @@ def parse(xml: str) -> tuple[list[dict], str | None]:
     return out, (tok.text.strip() if tok is not None and tok.text and tok.text.strip() else None)
 
 
-def _get(url: str, retries: int = 8) -> str:
+def _get(url: str, retries: int = 8, timeout: float = 180) -> str:
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "BleedingEdge-backtest (personal research)"})
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read().decode("utf-8")
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or attempt == retries - 1:
                 raise
-            time.sleep(int(e.headers.get("Retry-After") or 0) or min(300, 10 * 2**attempt))
+            asked = e.headers.get("Retry-After") or ""       # seconds, or a date (then use our own wait)
+            time.sleep(min(300, int(asked) if asked.isdigit() and int(asked) else 10 * 2**attempt))
         except (urllib.error.URLError, TimeoutError):
             if attempt == retries - 1:
                 raise
@@ -88,7 +89,9 @@ def harvest(log=print) -> None:
 
 def update(log=print) -> None:
     """Weekly top-up: records changed since the last harvest or update, into upd*.jsonl.gz files.
-    One day of overlap; duplicates are dropped by papers()."""
+    One day of overlap; duplicates are dropped by papers(). It gives up on a page after about 7 minutes
+    (up to 20 if arXiv asks for longer waits),
+    so an outage can't hold up the Monday brief; the next update starts from the same date again."""
     state = json.loads(STATE.read_text())
     since = date.fromisoformat(state.get("updated") or date.fromtimestamp(STATE.stat().st_mtime).isoformat())
     since -= timedelta(days=1)
@@ -96,7 +99,7 @@ def update(log=print) -> None:
     url = f"{BASE}?verb=ListRecords&metadataPrefix=arXiv&set=cs&from={since:%Y-%m-%d}"
     page = n = 0
     while url:
-        recs, token = parse(_get(url))
+        recs, token = parse(_get(url, retries=4, timeout=90))
         with gzip.open(DIR / f"upd{today:%Y%m%d}_{page:04d}.jsonl.gz", "wt") as f:
             for r in recs:
                 f.write(json.dumps(r) + "\n")

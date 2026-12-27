@@ -22,7 +22,8 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - It tops up arXiv, scores this year's candidate list, and writes `briefs/YYYY-MM-DD.md`, `briefs/img/YYYY-MM-DD.png`, `data/briefs/YYYY-MM-DD.json` and rows in `data/Trends.csv`.
    - The JSON's `deepdive` field lists up to 5 deep-dive candidates, newest first (step 7b).
    - It takes about 10–30 minutes, mostly GitHub searches.
-   - If it fails, write nothing by hand. Report the error and do step 10.
+   - **If it prints `ROBOTICS NOT CHECKED`**, arXiv or GitHub was down and the brief was written without robotics. Carry on, because the applied AI sections don't need it. Skip steps 3, 4 and 7b, leave their "Not checked this week" notes as they are, and do step 4b as usual. Leave the pick empty in step 7. There's no `data/briefs/YYYY-MM-DD.json` that day, so the page and emails keep last week's topics. Say it first in your report, and that running step 2 again later fills robotics in.
+   - If it fails any other way, write nothing by hand. Report the error and do step 10.
 
    **2b. Write the moves and the week's feed.** Run:
    ```bash
@@ -98,7 +99,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
 
    **7b. Write the deep dive.** Follow `prompts/DeepDive.md`. It picks the newest flagged topic that has no deep dive yet and isn't this week's pick, writes `briefs/deepdives/YYYY-MM-DD-<slug>.md`, checks it with `uv run python -m bleedingedge.deepdive`, and links it between the brief's `<!-- deepdive:start -->` and `<!-- deepdive:end -->` markers. It's the longest step (about 20–40 minutes). If it fails, the brief says why, and the rest of the brief still goes out.
 8. **Fill the 30-second box, then check the brief.** Run `uv run python -m bleedingedge.brief glance YYYY-MM-DD`. It copies the first move, tool, opportunity and the pick from the sections you wrote into the box at the top. Never write the box by hand; if a section changes later, run it again.
-   - It's under 1,500 words, not counting the folded tables. If it's over, shorten the robotics pick and the stories first; never cut a move's sources or its "Wrong if".
+   - It's under 1,500 words, not counting anything folded (the tables and each move's evidence). If it's over, shorten the robotics pick and the stories first; never cut a move's sources or its "Wrong if".
    - Start doing now and Tools and labs this week are filled (by step 2b's check), or say why not.
    - The track-record paragraph is intact.
    - No section has more than 5 items, and opportunities and stories have at most 3 each.

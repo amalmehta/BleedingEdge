@@ -1,5 +1,8 @@
 import csv
+import urllib.error
 from datetime import date, timedelta
+
+import pytest
 
 from bleedingedge import brief
 from bleedingedge.windows import counts
@@ -217,3 +220,64 @@ def test_topic_tables_lead_with_growth_and_fold_the_rest():
     t = brief.render(DAY, 9, [r], {}, DAY, [], [], None)
     assert "| **robot hands** | 7.0× | [6](" in t
     assert t.index("7.0× | [6]") < t.index("<details>") < t.index("| **robot hands** | 2.50 |") < t.index("</details>")
+
+
+def _down(*_a, **_k):
+    raise urllib.error.URLError("timed out")
+
+
+def _sandbox(tmp_path, monkeypatch):
+    for name in ("BRIEFS", "DATA"):
+        monkeypatch.setattr(brief, name, tmp_path / name.lower())
+    monkeypatch.setattr(brief, "TRENDS", tmp_path / "Trends.csv")
+    monkeypatch.setattr(brief, "PICKS", tmp_path / "Picks.csv")
+    monkeypatch.setattr(brief.arxiv_bulk, "papers", _corpus)
+
+
+def test_an_outage_costs_robotics_not_the_brief(tmp_path, monkeypatch):
+    from bleedingedge import notify
+    _sandbox(tmp_path, monkeypatch)
+    said = []
+    monkeypatch.setattr(brief.arxiv_bulk, "update", _down)
+    out = brief.main(DAY, log=said.append)
+    text = out.read_text()
+    assert text.count("Not checked this week: arXiv didn't answer") == 4 and "None this week." not in text
+    assert "No early robotics topic" not in text and "Candidates:" not in text
+    assert "- Paper counts:" not in text and "- New repos:" not in text and text.count("The rest of the brief") == 1
+    assert any("ROBOTICS NOT CHECKED" in s for s in said)
+    assert not (tmp_path / "Trends.csv").exists() and not list((tmp_path / "data").glob("*.json"))  # nothing partial is kept
+    assert not notify.finished(out)
+    for draft in (brief.MOVES_DRAFT, brief.LATEST_DRAFT, brief.OPPS_DRAFT, brief.STORIES_DRAFT):
+        text = text.replace(draft, "**1. Written.**")
+    out.write_text(text)
+    assert notify.finished(out) and "No robotics pick this week" in brief.glance(text)
+
+    # GitHub down says so too, and a later good run fills robotics in and keeps what was written.
+    monkeypatch.setattr(brief.github, "dates", _down)
+    assert "GitHub didn't answer" in brief.main(DAY, update=False, log=said.append).read_text()
+    gh = [DAY - timedelta(days=28 * k + 3) for k in (1, 2, 3)] + [DAY - timedelta(days=j + 1) for j in range(12)]
+    monkeypatch.setattr(brief.github, "dates", lambda phrases, start, end: gh)
+    good = brief.main(DAY, update=False, log=said.append).read_text()
+    assert "Not checked this week" not in good and "**magnetic skin gripper**" in good and "**1. Written.**" in good
+
+    # An outage on a re-run leaves the good brief alone.
+    monkeypatch.setattr(brief.arxiv_bulk, "update", _down)
+    assert brief.main(DAY, log=said.append).read_text() == good
+
+
+def test_the_weekly_top_up_gives_up_in_minutes_and_keeps_its_place(tmp_path, monkeypatch):
+    from bleedingedge.sources import arxiv_bulk as ab
+    monkeypatch.setattr(ab, "DIR", tmp_path)
+    monkeypatch.setattr(ab, "STATE", tmp_path / "state.json")
+    ab.STATE.write_text('{"page": 1, "token": null, "done": true, "updated": "2026-12-21"}')
+    spent = []
+    monkeypatch.setattr(ab.time, "sleep", spent.append)
+
+    def asked(req, timeout):
+        spent.append(timeout)
+        raise urllib.error.HTTPError(req.full_url, 503, "busy", {"Retry-After": "86400"}, None)
+    monkeypatch.setattr(ab.urllib.request, "urlopen", asked)
+    with pytest.raises(urllib.error.HTTPError):
+        ab.update(log=lambda *_: None)
+    assert spent.count(90) == 4 and max(spent) <= 300        # a day-long Retry-After is capped
+    assert "2026-12-21" in ab.STATE.read_text()              # next week starts from the same date

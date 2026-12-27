@@ -16,9 +16,12 @@ the weekly task to write),
 briefs/img/YYYY-MM-DD.png, data/briefs/YYYY-MM-DD.json and rows in data/Trends.csv.
 """
 import csv
+import http.client
 import json
 import re
 import sys
+import urllib.error
+import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
@@ -63,6 +66,7 @@ OPPS_AND_STORIES = [
     "News, not a detector flag: new companies and disclosed rounds in applied AI tooling, RL, robotics and neurotech "
     "from the past week, each cited. Funding shows where interest is going; it is never advice to buy, sell or hold.", "",
     STORIES_START, STORIES_DRAFT, STORIES_END, ""]
+NOT_CHECKED = "_Not checked this week: "   # robotics when arXiv or GitHub is down; a re-run replaces it
 DEEP_OFFER = 5      # deep-dive candidates offered, newest first (room to skip fragments and the pick)
 DEEP_PAPERS = 8     # recent papers listed per candidate, as a starting reading list
 
@@ -303,7 +307,10 @@ def deep_facts(r: dict, day: date) -> dict:
 
 def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortlist: list[dict],
            skipped: list[str], img: str | None, n_muted: int = 0, n_boosted: int = 0,
-           fragments: list[str] = (), deep: list[dict] = ()) -> str:
+           fragments: list[str] = (), deep: list[dict] = (), down: str = "") -> str:
+    """`down` names the site that didn't answer: robotics then says it wasn't checked, never "none"."""
+    note = f"{NOT_CHECKED}{down} didn't answer, so there are no new robotics numbers. The rest of the brief doesn't need them._"
+    short = f"{NOT_CHECKED}{down} didn't answer._"
     early = [r for r in recs if r.get("early")][:SHOW]
     consensus = [r for r in recs if r.get("heating") and sum(r["arxiv"][-3:]) >= bt.LOCAL_SMALL_MAX][:SHOW]
     L = [f"# BleedingEdge brief, {day:%-d %b %Y}", "",
@@ -319,7 +326,8 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
     L += ["## Robotics radar", "",
           "The second track: the topic detector on cs.RO phrases, as backtested.", "",
           f"> **Track record, read before the flags below.** {record()}", "",
-          "### Study this next", "", PICK_START,
+          "### Study this next", "", PICK_START]
+    L += [note] if down else [
          "_Not written yet. The weekly task writes this section from the shortlist below "
          "(prompts/WeeklyBrief.md)._", ""]
     for r in shortlist:
@@ -332,38 +340,41 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
     if n_muted or n_boosted:
         L.append(f"- Your email feedback: {n_muted} topic{'s' if n_muted != 1 else ''} left out as muted, "
                  f"{n_boosted} ranked up by your taste boost. Scores shown are the detector's, unchanged.")
-    if not shortlist:
+    if not shortlist and not down:
         L.append("- No early robotics topic this week. Say so; don't force a pick.")
     L += [PICK_END, "", "### Deep dive", "",
           "One newly flagged topic each week, explained so you can get up to speed in about 15 minutes. "
-          "It says what the work is, not that it will take off.", "", DEEP_START, DEEP_DRAFT]
+          "It says what the work is, not that it will take off.", "", DEEP_START, short if down else DEEP_DRAFT]
     for r in deep:
         L.append(f"- **{r['topic']}** (first flagged {r['first_flag']}, {sum(r['arxiv'][-3:])} papers in 12 weeks, "
                  f"{'early' if r.get('early') else 'consensus is moving'})")
-    if not deep:
+    if not deep and not down:
         L.append("- No flagged topic without a deep dive this week. Say so; don't force one.")
     L += [DEEP_END, "", "### Early / speculative", "",
           "Confidence for every row: **low** (see the track record above). "
           "Score = weighted log₂ growth of papers and new repos (1 = doubling). Paper ratios are relative to arXiv's own growth; repo ratios are raw GitHub counts.", ""]
-    L += _table(early, start, day) if early else ["None this week."]
+    L += _table(early, start, day) if early else [short if down else "None this week."]
     if img and early:
         L += ["", f"![4-week paper counts for this week's early topics]({img})"]
     L += ["", "### Consensus is moving", "",
           f"Heating up with {bt.LOCAL_SMALL_MAX} or more papers in 12 weeks: no longer early.", ""]
-    L += _table(consensus, start, day) if consensus else ["None this week."]
+    L += _table(consensus, start, day) if consensus else [short if down else "None this week."]
     L += ["", "## Not covered in this brief", "",
           "Scored flags for tools, companies, AI tooling and the wider field. "
           + all_categories() +
           "so the brief leaves them out rather than print flags known to be noise. "
           "Tools and labs, the moves, and companies and funding above are news and judgement chosen by rules, not scored.", "",
           "## How this was made", "",
+          f"- Robotics topics weren't counted this week, because {down} didn't answer." if down else
           f"- Candidates: {len(recs)} two- and three-word phrases in cs.RO titles in {day.year - 1} that were rare in the two years before "
           "(`bleedingedge/mining.py`). Mined by rule, not picked.",
-          f"- Paper counts: arXiv bulk metadata (cs.RO, cs.LG, cs.AI, cs.CL; title or abstract) to {day - timedelta(days=1):%-d %b %Y}. "
-          "The linked arXiv searches count differently (the bulk count is about 0.6× arXiv search); they are there to read the papers. "
-          "The newest days are thin because arXiv announces papers a day or two late.",
-          "- New repos: GitHub repository search on name and description, linked per row.",
-          "- Thresholds are invented starting points, unchanged from the backtest. Every row is in `data/Trends.csv`.",
+          *([] if down else [
+              f"- Paper counts: arXiv bulk metadata (cs.RO, cs.LG, cs.AI, cs.CL; title or abstract) to {day - timedelta(days=1):%-d %b %Y}. "
+              "The linked arXiv searches count differently (the bulk count is about 0.6× arXiv search); they are there to read the papers. "
+              "The newest days are thin because arXiv announces papers a day or two late.",
+              "- New repos: GitHub repository search on name and description, linked per row.",
+              "- Thresholds are invented starting points, unchanged from the backtest. Every row is in `data/Trends.csv`."
+          ]),
           "- Tools and labs: `bleedingedge/latest.py` reads the feeds in data/Sources.csv; the week's items are in data/latest/. "
           "Moves are written by the weekly task (prompts/Moves.md) and kept only if `bleedingedge/moves.py` passes them.",
           "- No buy, sell or hold advice, ever."]
@@ -380,7 +391,7 @@ def keep_pick(old: str, new: str) -> str:
         if start not in old or end not in old or start not in new:
             continue
         kept = old.split(start, 1)[1].split(end, 1)[0]
-        if draft in kept:
+        if draft in kept or NOT_CHECKED in kept:
             continue
         head, rest = new.split(start, 1)
         new = head + start + kept + end + rest.split(end, 1)[1]
@@ -399,11 +410,41 @@ def taste_order(cands: list[dict], day: date) -> tuple[list[dict], int, int]:
     return top, len(cands) - len(kept), sum(1 for r in top if fb.boost(r["topic"], day) > 0)
 
 
+def without_robotics(day: date, down: str, log=print) -> Path:
+    """The brief when arXiv or GitHub is down: applied AI comes first and needs neither, so it still goes out.
+    No data file or Trends.csv rows are written, so the page and emails keep last week's topics and the pick
+    ledger never grades against a partial count. Running the brief again later fills robotics in."""
+    out = BRIEFS / f"{day}.md"
+    if out.exists() and (DATA / f"{day}.json").exists():
+        log(f"{down} didn't answer; {out.name} already has its robotics numbers, so it's left as it was")
+        return out
+    BRIEFS.mkdir(parents=True, exist_ok=True)
+    text = render(day, week_number(day), [], {}, grid(day)[0], [], [], None, down=down)
+    out.write_text(keep_pick(out.read_text(), text) if out.exists() else text)
+    log(f"ROBOTICS NOT CHECKED: {down} didn't answer. Wrote {out.name} for the applied AI sections; no data file.")
+    return out
+
+
+def week_number(day: date) -> int:
+    return 1 + sum(1 for p in BRIEFS.glob("20*.md") if TRIAL_START.isoformat() <= p.stem < day.isoformat())
+
+
+OUTAGE = (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, ET.ParseError)
+
+
 def main(day: date, update: bool = True, log=print) -> Path:
-    if update:
-        arxiv_bulk.update(log)
+    try:
+        if update:
+            arxiv_bulk.update(log)
+    except OUTAGE as e:
+        log(f"arXiv top-up failed: {e!r}")
+        return without_robotics(day, "arXiv", log)
     papers = arxiv_bulk.papers()
-    recs, start, wins = score_topics(papers, day, log)
+    try:
+        recs, start, wins = score_topics(papers, day, log)
+    except OUTAGE as e:
+        log(f"GitHub search failed: {e!r}")
+        return without_robotics(day, "GitHub", log)
     recs.sort(key=lambda r: -(r.get("score") or -99))
     picks = recent_picks(day)
     early = [r for r in recs if r.get("early")]
@@ -425,7 +466,7 @@ def main(day: date, update: bool = True, log=print) -> Path:
         (BRIEFS / "img").mkdir(exist_ok=True)
         chart(BRIEFS / "img" / f"{day}.png", early[:SHOW], wins)
         img = f"img/{day}.png"
-    week = 1 + sum(1 for p in BRIEFS.glob("20*.md") if TRIAL_START.isoformat() <= p.stem < day.isoformat())
+    week = week_number(day)
     out = BRIEFS / f"{day}.md"
     text = render(day, week, recs, ex, start, shortlist, skipped, img, n_muted, n_boosted, dropped, deep)
     out.write_text(keep_pick(out.read_text(), text) if out.exists() else text)
