@@ -39,6 +39,7 @@ Write `data/moves/YYYY-MM-DD.json` (this brief's date):
   "moves": [
     {
       "move": "<a verb and an object, at most 20 words>",
+      "plain": "<the move for a smart reader outside AI, at most 45 words>",
       "focus": "<agents | evals | post-training | serving>",
       "why": "<what just changed and why it matters to you now, at most 60 words>",
       "evidence": [
@@ -55,6 +56,7 @@ Write `data/moves/YYYY-MM-DD.json` (this brief's date):
 }
 ```
 
+- **plain** (2026-12-26) comes first in the brief, above the first step; the rest is folded under it. In two or three short sentences, say what you'd do and why it's worth two hours. It must read at grade 10 or below (Flesch-Kincaid, `grade` in `bleedingedge/harness.py`). No product names, acronyms or field words ("verifier", "LoRA", "harness") unless you say what they mean. Any number must also be in the move. Keep the doubt: "may", "in their own tests". Good, for a move about cheating your own eval's verifiers: "Before you trust a test score for your AI agent, try to fool the test. Write a wrong answer on purpose and see if it still passes. If it does, your scores may be hiding mistakes."
 - `date` for a pool item is the pool's `published` date, exactly. For a Hacker News item you may cite either the story's link or its `discussion` link.
 - The first step should end with something you can see: a passing eval, a running endpoint, a fine-tuned checkpoint, a short write-up of what you measured. Link the official doc or repo, not a blog summary.
 
@@ -64,9 +66,9 @@ Write `data/moves/YYYY-MM-DD.json` (this brief's date):
 uv run python -m bleedingedge.moves YYYY-MM-DD
 ```
 
-It keeps a move only if it names a profile focus area, has at least 2 sources from 2 sites dated within the 30 days before the brief (one from this week's feed, with the feed's own date), says what it rests on and what would prove it wrong, has a first step with an https link not used in the last 8 weeks, keeps each part within its length, and has no hype words (`HYPE` in `bleedingedge/harness.py`). It keeps a feed line only if the item is in the pool and every number in the line is in the item's title or summary. Then it writes both sections into the brief between their markers and logs the kept moves in `data/Moves.csv`, with a check date 90 days on.
+It keeps a move only if it names a profile focus area, has at least 2 sources from 2 sites dated within the 30 days before the brief (one from this week's feed, with the feed's own date), says what it rests on and what would prove it wrong, has a first step with an https link not used in the last 8 weeks, keeps each part within its length, and has no hype words (`HYPE` in `bleedingedge/harness.py`). A plain line that's missing, too long or too hard to read is left out, but the move stays. It keeps a feed line only if the item is in the pool and every number in the line is in the item's title or summary. Then it writes both sections into the brief between their markers and logs the kept moves in `data/Moves.csv`, with a check date 90 days on.
 
-It prints what it dropped and why. Fix and rerun once if a move was dropped for a reason you can fix (a date, a length). Put what's still dropped in your report.
+It prints what it dropped and why. Fix and rerun once if a move or its plain line was dropped for a reason you can fix (a date, a length, the reading level). Put what's still dropped in your report.
 
 What the check can't catch: a source that doesn't say what the move claims, a move that's generic but well cited, two moves that are one bet, or a move that isn't early. So reread each kept move against its sources, and ask whether it would still read as specific if you removed the product names. If it wouldn't, cut it, even though it passed. Fewer moves is a fine week.
 
