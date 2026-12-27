@@ -33,6 +33,8 @@ So this is a test of the format, not the detector: does a small, firm weekly pic
   - **Your call (2026-11-19): keep**, and add a persistent private website and a daily email. 4 of 4 shows the format gets you to act; it says nothing about whether the picks were early. The pick ledger in `data/Picks.csv` grades that over the next year.
 - Taste: left blank. With every pick acted on, the taste-vs-acted check has nothing to tell apart, so under the rule above the rating is dropped.
 
-## Opportunities: review on 28 Dec 2026
+## Opportunities: kept, next review on 22 Feb 2027
+
+**Decision, 26 Dec 2026:** you kept the section. The same test applies again on 22 Feb 2027 (8 weeks on). The first test is left below as it was written.
 
 Add a row to `data/private/Applications.csv` each time you apply. That file is gitignored because this repo is public, so it stays on this Mac. If you've applied to nothing the brief listed by 28 Dec 2026 (8 weeks from the first list), remove the section. This test was set before the first list.
