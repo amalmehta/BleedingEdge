@@ -57,6 +57,8 @@ import hashlib
 import html
 import json
 import re
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -83,6 +85,7 @@ FRAGMENTS = br.ROOT / "data" / "Fragments.csv"  # mined phrases that aren't topi
 LOOKBACK = 7                                  # days of submissions to look at
 TOPICS = 4                                    # the pick plus up to 3 other early topics
 PER_TOPIC = 3                                 # papers per topic the task may write about
+BUDGET = 80                                   # seconds of fetching per compose: the runner stops a try at 180 (scripts/morning.py)
 PAPERS = 3                                    # papers listed per email, over all topics (invented; 3 per topic until 2026-12-26)
 STORIES = 4                                   # updates offered as a story on a day without a step: the first whose page can be read
 STORY_TEXT = 8000                             # characters kept of each of those pages
@@ -176,11 +179,50 @@ def seen() -> set[str]:
         return set()
 
 
-def new_papers(day: date, fetch=get_text) -> dict[str, list[dict]]:
-    """Per watched topic, papers not emailed before (a paper shows under its first topic only)."""
+class Live:
+    """Fetches for one compose, inside the runner's 3-minute limit (scripts/morning.py). get_text alone can
+    wait 11 minutes on one site that's down, so an arXiv outage used to mean no email (found 2026-12-26).
+    Here each site gets a few short tries; one that times out or refuses isn't asked again in this run; and
+    once BUDGET seconds have gone, only cached pages are read. The email goes out with what did arrive."""
+
+    def __init__(self, budget: float = BUDGET, get=get_text, clock=time.monotonic):
+        self.end, self.get, self.clock, self.down = clock() + budget, get, clock, set()
+
+    def __call__(self, url: str, tries: int | None = None) -> str:
+        host, arxiv = urlparse(url).netloc, "arxiv.org" in url
+        if host in self.down or self.clock() >= self.end:
+            tries = 0                                       # the cache, or an error
+        elif tries is None:
+            tries = 2
+        try:
+            # Feeds keep one URL while they change, so their cache expires (latest.FRESH); arXiv's doesn't.
+            return self.get(url, retries=tries, max_age=None if arxiv else lt.FRESH, timeout=20)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 or e.code >= 500:
+                self.down.add(host)
+            raise
+        except OSError:                                     # timed out, refused or no network
+            self.down.add(host)
+            raise
+
+    def page(self, url: str) -> str:
+        """A story's page: one try, since many sites block readers."""
+        return self(url, tries=1)
+
+
+def new_papers(day: date, fetch=get_text, missed: list[str] | None = None) -> dict[str, list[dict]]:
+    """Per watched topic, papers not emailed before (a paper shows under its first topic only). A topic
+    whose search fails goes in `missed`: the search looks back 7 days, so its papers show another day."""
     done, out = seen(), {}
     for phrase in watched(day):
-        fresh = [p for p in parse(fetch(search_url(phrase, day))) if p["id"] not in done]
+        try:
+            found = parse(fetch(search_url(phrase, day)))
+        except Exception:
+            if missed is None:
+                raise
+            missed.append(phrase)
+            continue
+        fresh = [p for p in found if p["id"] not in done]
         done |= {p["id"] for p in fresh}
         if fresh:
             out[phrase] = fresh
@@ -672,7 +714,7 @@ FEEDBACK_TEXT = "Reply in your own words to see more or less of a topic."
 
 
 def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=None,
-           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="") -> tuple[str, str]:
+           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=()) -> tuple[str, str]:
     """Hooks, when given, are already checked. With a story: the kicker, headline, figure and
     paragraphs come first. Without one: a plain headline from the counts. Then the bet card, what
     labs, tools and people published, the deadlines, one line per other paper, tomorrow's question
@@ -861,6 +903,10 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         Hh += ['<p style="margin:0 0 18px;font-size:13px">'
                + (f'<a href="{ea(site)}" style="{LINK}">and {more} more on today\'s page →</a>' if site
                   else f'<span style="color:{MUTED}">and {more} more</span>') + "</p>"]
+    if missed:
+        late = "arXiv didn't answer this morning, so " + ("some" if n_rest else "any") + " new papers will come in a later email."
+        T += [late, ""]
+        Hh += [f'<p style="margin:24px 0 0;font-size:14px;color:{MUTED}">{e(late)}</p>']
     T += [""] + ([] if drawn else [caveat]) + [FEEDBACK_TEXT]
     Hh += [f'<p style="margin:36px 0 0;font-size:12px;line-height:1.6;color:{FAINT}">'
            f'{"" if drawn else e(caveat) + " "}{e(FEEDBACK_TEXT)}'
@@ -871,14 +917,17 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
 def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None,
             image=lambda url: None, page=None) -> dict:
     pick = latest_pick(day)
-    papers = new_papers(day, fetch)
+    missed: list[str] = []
+    # Papers and feeds are fetched side by side, so a slow arXiv can't use up the feeds' time.
+    with ThreadPoolExecutor(1) as pool:
+        searching = pool.submit(new_papers, day, fetch, missed)
+        releases, news = new_releases(day, fetch), new_news(day, fetch)
+        papers = searching.result()
     steps = week_steps(day)
     step = todays_step(day)
     next_step = todays_step(day + timedelta(days=1)) if step else ""
     due = deadlines(day)
-    releases = new_releases(day, fetch)
     offered = releases[:OFFER]
-    news = new_news(day, fetch)
     offered_news = news[:OFFER]
     n = sum(len(v) for v in papers.values())
     send = bool(n or step or due or releases or news)
@@ -918,7 +967,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         so_far = fb.tally(day)
         ask = ASK + (f" ({so_far}.)" if so_far else "")
     text, html_out = render(day, pick, papers, step, due, site, caveat, parts, kept,
-                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask)
+                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask, missed)
     # The figure, two ways: a link in "html"; the image itself in "html_figure", which only works sent with
     # "attachments" (Gmail's send tool removes any other image).
     fig = kept.get("story", {}).get("figure")
@@ -946,7 +995,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        "figures": figs, "thread": thread(day) if step else "",
                        # Yesterday's bet, for the answer: its question, choices, step piece and the paper's text.
                        "yesterday": y or None},
-             "hooks": kept, "dropped": dropped,
+             "hooks": kept, "dropped": dropped, "missed": missed,
              "day": snapshot(day, pick, papers, step, due, kept, [*releases, *news], steps.get("pick", ""))}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
@@ -1005,13 +1054,15 @@ if __name__ == "__main__":
     else:
         empty = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
         hooks = json.loads(a.hooks.read_text()) if a.hooks else None
-        # Feeds keep one URL while they change, so their cache expires (latest.FRESH); arXiv's doesn't.
-        live = lambda url: get_text(url) if "arxiv.org" in url else lt.fetch(url)
+        live = Live()
         e = compose(a.date, a.site, (lambda url: empty) if a.no_fetch else live, hooks,
                     (lambda url: None) if a.no_fetch else get_image,
-                    # One short try: a site that blocks readers must not hold up the morning email.
-                    (lambda url: "") if a.no_fetch else lambda url: get_text(url, retries=1, timeout=20))
+                    (lambda url: "") if a.no_fetch else live.page)
         print(f"send: {str(e['send']).lower()}" + (f" | subject: {e['subject']}" if e["send"] else " | nothing new today"))
+        if e["missed"]:
+            print(f"note: arXiv didn't answer for {', '.join(e['missed'])}; those papers will come in a later email")
+        if not a.no_fetch and live.down:
+            print(f"note: skipped after no answer: {', '.join(sorted(live.down))}")
         if hooks:
             k = e["hooks"]
             st = k.get("story")
