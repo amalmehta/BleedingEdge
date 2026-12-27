@@ -190,12 +190,12 @@ def score_topics(papers: list[dict], day: date, log=print) -> tuple[list[dict], 
 
 def examples(papers: list[dict], phrases: list[str], day: date, n: int = 3) -> dict[str, list[dict]]:
     """The most recent papers per phrase (title or abstract), cs.RO first: the concrete way in."""
-    want = set(phrases)
+    want = mn.findable(phrases)
     found: dict[str, list[dict]] = {g: [] for g in phrases}
     for p in papers:
         if p["created"] >= day.isoformat():
             continue
-        for g in mn.ngrams(mn.words(p["title"] + " " + p["abstract"])) & want:
+        for g in mn.found(p["title"] + " " + p["abstract"], want):
             found[g].append(p)
     return {g: [{"id": p["id"], "title": p["title"], "created": p["created"], "url": f"https://arxiv.org/abs/{p['id']}"}
                 for p in sorted(ps, key=lambda p: ("cs.RO" in p["cats"], p["created"]), reverse=True)[:n]]

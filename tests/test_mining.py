@@ -58,3 +58,15 @@ def test_boilerplate_years_accents_and_old_fragments():
     got = {r["topic"] for r in mn.mine(ps)[0]}
     assert "augmented language agents" not in got   # its half "language agents" was common in 2022
     assert "retrieval augmented language" in got
+
+
+def test_the_fast_lookup_finds_exactly_what_building_every_phrase_would():
+    texts = ["A Study of Robot-Hands for the Robot Hand in 2024: Learning Large Models",
+             "Café policies über robot hand grasping, few-shot robot hand 3 d x grasping", "robot", "",
+             "robot hand robot hand. Deep visual servoing with 12 robot hands and visual servoing deep"]
+    want = {g for t in texts for g in mn.ngrams(mn.words(t))}
+    want |= {"the robot", "of robot-hands", "hand in 2024", "servoing deep", "robot", "a robot hand grasping", "never seen here"}
+    fast = mn.findable(want)
+    assert "robot hand" in fast and not {"the robot", "servoing deep", "robot"} & fast    # the rules still reject these
+    for t in texts:
+        assert mn.found(t, fast) == mn.ngrams(mn.words(t)) & want

@@ -52,7 +52,8 @@ TEST_OVERLAP = re.compile(r"diffusion polic|vision.language.action|\bvla\b|verif
 def words(text: str) -> list[str]:
     """Lowercase ASCII words; hyphenated compounds stay whole ("few-shot", "fine-tuning"),
     because splitting them made fragments like "shot detection" and "robust fine"."""
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    if not text.isascii():
+        text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", text.lower())
 
 
@@ -69,6 +70,20 @@ def ngrams(ws: list[str], ns=(2, 3)) -> set[str]:
                 continue
             out.add(" ".join(g))
     return out
+
+
+def findable(phrases) -> set[str]:
+    """The phrases ngrams() could ever return. Its rules look only at the phrase itself, so they're checked
+    once here instead of on every paper."""
+    return {g for g in phrases if g in ngrams(g.split(" "))}
+
+
+def found(text: str, want: set[str]) -> set[str]:
+    """ngrams(words(text)) & want, for a `want` from findable(): the same answer, several times faster,
+    because it doesn't build every phrase in the text to keep a few."""
+    ws = words(text)
+    return (want.intersection(map(" ".join, zip(ws, ws[1:])))
+            | want.intersection(map(" ".join, zip(ws, ws[1:], ws[2:]))))
 
 
 def _year(p: dict) -> int:
@@ -100,10 +115,10 @@ def mine(papers: list[dict], year: int = YEAR, ro: bool = False, min_titles: int
     pool = {g for g, n in title_df.items() if n >= min_titles}
     halves = {h for g in pool if g.count(" ") == 2 for h in (g.rsplit(" ", 1)[0], g.split(" ", 1)[1])}
 
-    prior = Counter()
+    prior, want = Counter(), findable(pool | halves)
     for p in papers:
         if _year(p) in (year - 2, year - 1):
-            for g in ngrams(words(p["title"] + " " + p["abstract"])) & (pool | halves):
+            for g in found(p["title"] + " " + p["abstract"], want):
                 prior[g] += 1
     new = {g for g in pool if prior[g] < PRIOR_MAX
            and not (g.count(" ") == 2 and max(prior[g.rsplit(" ", 1)[0]], prior[g.split(" ", 1)[1]]) >= OLD_COMMON)}
@@ -129,10 +144,10 @@ def mine(papers: list[dict], year: int = YEAR, ro: bool = False, min_titles: int
 
 def phrase_dates(papers: list[dict], phrases: list[str]) -> dict[str, list[date]]:
     """Creation dates of papers whose title or abstract contains each phrase (word match)."""
-    want = set(phrases)
+    want = findable(phrases)
     out: dict[str, list[date]] = {g: [] for g in phrases}
     for p in papers:
-        hits = ngrams(words(p["title"] + " " + p["abstract"])) & want
+        hits = found(p["title"] + " " + p["abstract"], want)
         if hits:
             d = date.fromisoformat(p["created"])
             for g in hits:
