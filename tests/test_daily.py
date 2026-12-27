@@ -418,6 +418,16 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
     assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "● today" in e["html"]
 
 
+def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
+    with_move(paths)
+    ask = "Did you do this week's move?"
+    fri, thu = (daily.compose(date(2026, 11, d), "", lambda url: EMPTY) for d in (27, 26))
+    assert ask in fri["text"] and ask in fri["html"] and "done so far" not in fri["text"]
+    assert thu["send"] and ask not in thu["text"] + thu["html"]
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pick": "flow policies", "pieces": {"2026-11-27": "Read."}}))
+    assert ask not in daily.compose(date(2026, 11, 27), "", lambda url: EMPTY)["text"]      # a robotics pick
+
+
 def many_hn(n):
     hits = [{"objectID": str(i), "title": f"New LLM number {i}", "url": f"https://n.example/{i}", "points": 900 - i,
              "created_at": "2026-11-28T03:00:00Z"} for i in range(n)]

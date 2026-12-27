@@ -52,3 +52,35 @@ def test_shortlist_drops_muted_and_reranks_by_boost_without_changing_scores():
     assert [r["score"] for r in top] == [1.6, 2.5, 2.2] and (n_muted, n_boosted) == (1, 1)
     # votes after the brief's day don't count
     assert brief.taste_order(cands, date(2026, 11, 22))[0][0]["topic"] == "top"
+
+
+def weeks(tmp_path, *mondays, kind="move"):
+    import json
+    from datetime import timedelta
+    (tmp_path / "steps").mkdir(exist_ok=True)
+    for m in mondays:
+        d = date.fromisoformat(m)
+        (tmp_path / "steps" / f"{m}.json").write_text(json.dumps(
+            {"kind": kind, "pieces": {str(d + timedelta(days=k)): "x" for k in (1, 2, 3, 4)}}))
+
+
+def test_a_reply_marks_the_latest_move_that_was_asked_about(tmp_path):
+    weeks(tmp_path, "2026-12-21", "2026-12-28", "2027-01-04")
+    assert feedback.did("2027-01-01", "m1", "yes", "took  an hour") == "2026-12-28"      # that Friday
+    assert feedback.did("2027-01-06", "m2", "partly") == "2026-12-28"                    # late: the new move isn't asked about yet
+    assert feedback.did("2027-01-06", "m2", "no") == ""                                  # one message counts once
+    assert feedback.moves_done()["2026-12-28"]["answer"] == "partly"                     # the later reply wins
+    with pytest.raises(ValueError):
+        feedback.did("2027-01-06", "m3", "maybe")
+
+
+def test_the_tally_counts_moves_already_asked_about_and_only_a_yes(tmp_path):
+    weeks(tmp_path, "2026-12-14", kind="pick")
+    with pytest.raises(ValueError):
+        feedback.did("2026-12-20", "m0", "yes")                                          # a robotics pick isn't a move
+    weeks(tmp_path, "2026-12-21", "2026-12-28")
+    assert feedback.tally(date(2026, 12, 25)) == ""
+    feedback.did("2026-12-26", "m1", "yes")
+    assert feedback.tally(date(2027, 1, 1)) == "1 of 1 move done so far"
+    feedback.did("2027-01-02", "m2", "partly")
+    assert feedback.tally(date(2027, 1, 8)) == "1 of 2 moves done so far"
