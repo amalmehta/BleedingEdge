@@ -23,6 +23,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - The JSON's `deepdive` field lists up to 5 deep-dive candidates, newest first (step 7b).
    - It takes about 10–30 minutes, mostly GitHub searches.
    - **If it prints `ROBOTICS NOT CHECKED`**, arXiv or GitHub was down and the brief was written without robotics. Carry on, because the applied AI sections don't need it. Skip steps 3, 4 and 7b, leave their "Not checked this week" notes as they are, and do step 4b as usual. Leave the pick empty in step 7. There's no `data/briefs/YYYY-MM-DD.json` that day, so the page and emails keep last week's topics. Say it first in your report, and that running step 2 again later fills robotics in.
+   - **If it prints `OFFLINE`** (here or in step 2b), the Mac had no internet for about half an hour. Run the same command once more. If it's still offline, stop there: write nothing by hand, say so in your report and do step 10. Don't call it a week without moves.
    - If it fails any other way, write nothing by hand. Report the error and do step 10.
 
    **2b. Write the moves and the week's feed.** Run:
@@ -31,7 +32,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    ```
    - It writes `data/latest/YYYY-MM-DD.json`: every item from the sources in `data/Sources.csv` in the past 7 days that matches the profile. It prints a line per source that failed; name those in your report.
    - Then follow `prompts/Moves.md`: write `data/moves/YYYY-MM-DD.json` and run `uv run python -m bleedingedge.moves YYYY-MM-DD`. It writes the brief's **Start doing now** and **Tools and labs this week** sections between their markers and logs the kept moves in `data/Moves.csv`.
-   - If the feed fails entirely, write "No moves this week: the feed couldn't be read." as the draft's `none` and still run the check, so the brief says why.
+   - If the feed fails entirely (it prints `FEED NOT READ` and writes no file), write "No moves this week: the feed couldn't be read." as the draft's `none` and still run the check, so the brief says why.
 3. **Write the robotics study pick.** Replace the text between `<!-- pick:start -->` and `<!-- pick:end -->`, and keep the markers.
    - **Choose:** the first shortlist topic, in the order given, that has a concrete way in. The order is the detector score plus your taste boost from email feedback (`bleedingedge/feedback.py`), and muted topics are already left out, so don't re-sort by score. A way in means a paper you can read end to end, or a repo with code you can run.
      - The shortlist and its recent papers are in `data/briefs/YYYY-MM-DD.json`. Read the abstracts of the listed papers (arxiv.org/abs links) before choosing.

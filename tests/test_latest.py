@@ -123,6 +123,22 @@ def test_save_writes_the_monday_pool(sources):
     assert data["days"] == 7 and data["errors"] and "https://lab.example/gpt" in latest.pool(DAY)
 
 
+def test_a_lost_connection_never_saves_an_empty_week(sources, monkeypatch):
+    waits, up = [], [False]
+    def flaky(url):
+        if not up[0]:
+            raise OSError("no route")
+        return get(url)
+    monkeypatch.setattr(latest, "wait_online", lambda log: waits.append(1) or (len(waits) == 2 and up.__setitem__(0, True)))
+    assert json.loads(latest.save(DAY, 7, flaky, log=lambda *_: None).read_text())["items"] and len(waits) == 2
+    good = (latest.POOL / f"{DAY}.json").read_text()
+    up[0] = False
+    monkeypatch.setattr(latest, "wait_online", lambda log: None)
+    with pytest.raises(SystemExit, match="FEED NOT READ"):
+        latest.save(DAY, 7, flaky, log=lambda *_: None)
+    assert (latest.POOL / f"{DAY}.json").read_text() == good          # an earlier good pool stays
+
+
 NEWS = """<?xml version="1.0"?><rss version="2.0"><channel><title>News</title>""" + "".join(
     f"<item><title>{t}</title><link>https://news.example/{i}</link><pubDate>{d}</pubDate><description>S{i}</description></item>"
     for i, (t, d) in enumerate([

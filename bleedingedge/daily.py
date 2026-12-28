@@ -57,7 +57,6 @@ import hashlib
 import html
 import json
 import re
-import socket
 import time
 import urllib.error
 import urllib.request
@@ -70,7 +69,7 @@ from urllib.parse import quote, urlparse
 from . import brief as br
 from . import feedback as fb
 from . import latest as lt
-from .http import CACHE, get_text
+from .http import CACHE, OFFLINE, get_text, online
 from .notify import OPPORTUNITIES
 from .site import plain_names, record
 from .sources.arxiv import API, NS
@@ -86,7 +85,6 @@ FRAGMENTS = br.ROOT / "data" / "Fragments.csv"  # mined phrases that aren't topi
 LOOKBACK = 7                                  # days of submissions to look at
 TOPICS = 4                                    # the pick plus up to 3 other early topics
 PER_TOPIC = 3                                 # papers per topic the task may write about
-OFFLINE = 75                                  # exit code that asks scripts/morning.py to wait for the internet and try again
 BUDGET = 80                                   # seconds of fetching per compose: the runner stops a try at 180 (scripts/morning.py)
 PAPERS = 3                                    # papers listed per email, over all topics (invented; 3 per topic until 2026-12-26)
 STORIES = 4                                   # updates offered as a story on a day without a step: the first whose page can be read
@@ -218,17 +216,6 @@ class Live:
     def page(self, url: str) -> str:
         """A story's page: one try, since many sites block readers."""
         return self(url, tries=1)
-
-
-def online(connect=socket.create_connection) -> bool:
-    """Whether any of three unrelated sites can be reached. Quick, so an offline morning doesn't spend BUDGET."""
-    for host in ("export.arxiv.org", "github.com", "huggingface.co"):
-        try:
-            connect((host, 443), timeout=5).close()
-            return True
-        except OSError:
-            continue
-    return False
 
 
 def new_papers(day: date, fetch=get_text, missed: list[str] | None = None) -> dict[str, list[dict]]:

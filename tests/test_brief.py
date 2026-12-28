@@ -265,6 +265,34 @@ def test_an_outage_costs_robotics_not_the_brief(tmp_path, monkeypatch):
     assert brief.main(DAY, log=said.append).read_text() == good
 
 
+def test_a_lost_connection_is_not_blamed_on_arxiv(tmp_path, monkeypatch):
+    _sandbox(tmp_path, monkeypatch)
+    tries, waits, up = [], [], [False]
+
+    def update(log):
+        tries.append(1)
+        if not up[0]:
+            raise urllib.error.URLError("no route")
+    monkeypatch.setattr(brief.arxiv_bulk, "update", update)
+    monkeypatch.setattr(brief, "online", lambda: up[0])
+    monkeypatch.setattr(brief, "wait_online", lambda log: waits.append(1) or (len(waits) > 1 and up.__setitem__(0, True)))
+    monkeypatch.setattr(brief.github, "dates", lambda phrases, start, end: [DAY - timedelta(days=j + 1) for j in range(12)])
+    assert "Not checked this week" not in brief.main(DAY, log=lambda *_: None).read_text() and len(tries) == 2
+
+
+def test_waiting_for_the_internet_ends(monkeypatch):
+    from bleedingedge import http
+    slept, said, answers = [], [], iter([False, False, True])
+    monkeypatch.setattr(http.time, "sleep", slept.append)
+    monkeypatch.setattr(http, "online", lambda: next(answers))
+    http.wait_online(said.append)
+    assert slept == [60, 60] and len(said) == 1
+    monkeypatch.setattr(http, "online", lambda: False)
+    with pytest.raises(SystemExit) as stop:
+        http.wait_online(said.append)
+    assert stop.value.code == http.OFFLINE and len(slept) == 32 and "OFFLINE" in said[-1]
+
+
 def test_the_weekly_top_up_gives_up_in_minutes_and_keeps_its_place(tmp_path, monkeypatch):
     from bleedingedge.sources import arxiv_bulk as ab
     monkeypatch.setattr(ab, "DIR", tmp_path)

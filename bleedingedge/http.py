@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import time
 import urllib.error
@@ -20,8 +21,32 @@ CACHE = ROOT / "data" / "cache"
 
 # Seconds between calls to each host: arXiv asks for 3 s; GitHub search allows 30 a minute.
 DELAYS = {"export.arxiv.org": 3.5, "api.github.com": 2.2, "hn.algolia.com": 0.3}
+OFFLINE = 75      # exit code for "no internet"; scripts/morning.py waits and tries again on it
 _last_call: dict[str, float] = {}
 _github_token: str | None = None
+
+
+def online(connect=socket.create_connection) -> bool:
+    """Whether any of three unrelated sites can be reached. Quick, so an offline morning is noticed at once."""
+    for host in ("export.arxiv.org", "github.com", "huggingface.co"):
+        try:
+            connect((host, 443), timeout=5).close()
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def wait_online(log=print, looks: int = 30, gap: float = 60) -> None:
+    """For the Monday commands: wait up to about half an hour for the internet, then stop with OFFLINE."""
+    for k in range(looks):
+        if online():
+            return
+        if k == 0:
+            log(f"no internet: looking again every {gap:.0f} s, up to {looks} times")
+        time.sleep(gap)
+    log("OFFLINE: this Mac has no internet connection, so nothing was read or written. Run this again once it's back.")
+    raise SystemExit(OFFLINE)
 
 
 def _load_env() -> dict[str, str]:

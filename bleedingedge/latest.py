@@ -36,7 +36,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
-from .http import CACHE, ROOT, get_text
+from .http import CACHE, ROOT, get_text, wait_online
 
 PROFILE = ROOT / "data" / "Profile.json"
 SOURCES = ROOT / "data" / "Sources.csv"
@@ -59,8 +59,9 @@ DATED = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def fetch(url: str) -> str:
-    """Feeds keep one URL while their content changes, so cached copies expire after FRESH."""
-    return get_text(url, max_age=FRESH)
+    """Feeds keep one URL while their content changes, so cached copies expire after FRESH.
+    3 tries: with the usual 6, a lost connection cost 2.5 minutes per source, 88 in all."""
+    return get_text(url, retries=3, max_age=FRESH)
 
 
 def profile() -> dict:
@@ -296,8 +297,18 @@ def ranked(got: list[dict], prof: dict) -> list[dict]:
 
 
 def save(day: date, days: int = 7, get=fetch, log=print) -> Path:
-    """The Monday pool: every item of the past week, for the moves and the brief's latest section."""
+    """The Monday pool: every item of the past week, for the moves and the brief's latest section. When
+    most sources fail, that's the connection: it's read once more, and an all but empty pool is never saved,
+    since the brief would call it a week with nothing to do."""
+    n = sum(s["kind"] in KIND_ORDER for s in sources())
+    wait_online(log)
     got, errors = items(day, days, get, log)
+    if len(errors) > n / 2:
+        log(f"{len(errors)} of {n} sources failed, so reading them once more")
+        wait_online(log)
+        got, errors = items(day, days, get, log)
+    if len(errors) > n / 2:
+        raise SystemExit(f"FEED NOT READ: {len(errors)} of {n} sources failed twice, so no pool was written")
     POOL.mkdir(parents=True, exist_ok=True)
     path = POOL / f"{day}.json"
     path.write_text(json.dumps({"date": day.isoformat(), "days": days, "errors": errors, "items": got},

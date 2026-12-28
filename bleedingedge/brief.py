@@ -29,6 +29,7 @@ from urllib.parse import urlencode
 from . import backtest as bt
 from . import mining as mn
 from . import scoring as sc
+from .http import online, wait_online
 from .sources import arxiv_bulk, github
 from .windows import WINDOW_DAYS, counts
 
@@ -432,18 +433,26 @@ def week_number(day: date) -> int:
 OUTAGE = (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, ET.ParseError)
 
 
-def main(day: date, update: bool = True, log=print) -> Path:
+def main(day: date, update: bool = True, log=print, again: bool = True) -> Path:
+    if update:
+        wait_online(log)
     try:
         if update:
             arxiv_bulk.update(log)
     except OUTAGE as e:
         log(f"arXiv top-up failed: {e!r}")
+        if again and not online():               # the Mac's connection, not arXiv: wait, then start over once
+            wait_online(log)
+            return main(day, update, log, again=False)
         return without_robotics(day, "arXiv", log)
     papers = arxiv_bulk.papers()
     try:
         recs, start, wins = score_topics(papers, day, log)
     except OUTAGE as e:
         log(f"GitHub search failed: {e!r}")
+        if again and not online():
+            wait_online(log)
+            return main(day, update, log, again=False)
         return without_robotics(day, "GitHub", log)
     recs.sort(key=lambda r: -(r.get("score") or -99))
     picks = recent_picks(day)
