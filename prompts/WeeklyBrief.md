@@ -30,7 +30,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    ```bash
    uv run python -m bleedingedge.latest --days 7 --save
    ```
-   - It writes `data/latest/YYYY-MM-DD.json`: every item from the sources in `data/Sources.csv` in the past 7 days that matches the profile. It prints a line per source that failed; name those in your report.
+   - It writes `data/latest/YYYY-MM-DD.json`: every item from the sources in `data/Sources.csv` since the last brief's feed that matches the profile (at least the past 7 days). It prints a line per source that failed; name those in your report.
    - Then follow `prompts/Moves.md`: write `data/moves/YYYY-MM-DD.json` and run `uv run python -m bleedingedge.moves YYYY-MM-DD`. It writes the brief's **Start doing now** and **Tools and labs this week** sections between their markers and logs the kept moves in `data/Moves.csv`.
    - If the feed fails entirely (it prints `FEED NOT READ` and writes no file), write "No moves this week: the feed couldn't be read." as the draft's `none` and still run the check, so the brief says why.
 3. **Write the robotics study pick.** Replace the text between `<!-- pick:start -->` and `<!-- pick:end -->`, and keep the markers.
