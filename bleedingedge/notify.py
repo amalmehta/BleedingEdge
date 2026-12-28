@@ -6,6 +6,7 @@ brief is expected every Monday; with KEPT off, only the opportunities file until
 
     uv run python -m bleedingedge.notify                    # end of the weekly task, even after a failure
     uv run python -m bleedingedge.notify --only-if-missing  # the later check: silent if the brief finished
+                                                            # prints NOT STARTED first if no file was saved
     uv run python -m bleedingedge.notify --dry-run          # print the message, send nothing
 
 Reads files only. Nothing about applications is read or shown.
@@ -20,6 +21,9 @@ from . import brief as br
 
 OPPORTUNITIES = br.ROOT / "data" / "Opportunities.csv"
 REVIEW = br.ROOT / "docs" / "TrialReview.md"
+FEED = br.ROOT / "data" / "latest"           # the weekly task's first files (bleedingedge/latest.py, moves.py)
+MOVES = br.ROOT / "data" / "moves"
+NOT_STARTED = "NOT STARTED"
 OPPS_ONLY = br.BRIEFS / "opportunities"     # the task's output once the trial's 4 briefs are done
 OPPS_END = date(2026, 12, 28)               # the opportunities review date
 TRIAL_BRIEFS = 4
@@ -40,6 +44,22 @@ def finished(path) -> bool:
         return False
     text = path.read_text()
     return "_Not written yet." not in text and all(d not in text for d in (br.OPPS_DRAFT, br.STORIES_DRAFT, br.MOVES_DRAFT, br.LATEST_DRAFT))
+
+
+def started(day: date) -> bool:
+    """Whether the weekly task got as far as saving any file for `day`. The feed is its first, so a run with
+    none never got going: on 28 Dec 2026 all three tries failed because Claude itself had no internet."""
+    return any(p.exists() for p in (br.BRIEFS / f"{day}.md", OPPS_ONLY / f"{day}.md", br.DATA / f"{day}.json",
+                                    FEED / f"{day}.json", MOVES / f"{day}.json"))
+
+
+def missing(day: date) -> str:
+    """What's wrong with the brief and what to do about it."""
+    if started(day):
+        return (f"The brief for {day:%-d %b} isn't finished. It may still be working: "
+                "open the weekly brief task's latest run to see.")
+    return (f"The brief for {day:%-d %b} never started, most likely because there was no internet. "
+            "Open the weekly brief task and press Run now.")
 
 
 def deep_dive(day: date) -> str:
@@ -118,8 +138,7 @@ def message(day: date) -> str | None:
     if path is None:
         return review or None
     if not finished(path):
-        missing = f"No finished brief for {day:%-d %b} yet. Open the weekly brief task's latest run to see why."
-        return " ".join(p for p in (missing, review) if p)
+        return " ".join(p for p in (missing(day), review) if p)
     opps = sum(r["date"] == day.isoformat() for r in _rows(OPPORTUNITIES))
     listed = f"{opps} new {'opportunity' if opps == 1 else 'opportunities'}."
     if path.parent == OPPS_ONLY:
@@ -144,6 +163,8 @@ def main(day: date, only_if_missing: bool = False, dry_run: bool = False) -> Non
     text = message(day)
     if text is None:
         return
+    if only_if_missing and not started(day):
+        print(NOT_STARTED)                        # the check task's cue that a restart can't clash with a live run
     print(text)
     if not dry_run:
         send(text)

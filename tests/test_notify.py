@@ -17,6 +17,9 @@ def paths(tmp_path, monkeypatch):
     monkeypatch.setattr(notify, "REVIEW", tmp_path / "TrialReview.md")
     monkeypatch.setattr(notify, "OPPS_ONLY", tmp_path / "briefs" / "opportunities")
     monkeypatch.setattr(moves, "LEDGER", tmp_path / "Moves.csv")
+    monkeypatch.setattr(brief, "DATA", tmp_path / "data")
+    monkeypatch.setattr(notify, "FEED", tmp_path / "latest")
+    monkeypatch.setattr(notify, "MOVES", tmp_path / "moves")
     (tmp_path / "briefs").mkdir()
     (tmp_path / "Picks.csv").write_text("date,topic,first_step\n2026-10-27,robot foundation,https://x\n")
     (tmp_path / "TrialReview.md").write_text(
@@ -35,14 +38,14 @@ def _sent(monkeypatch):
 def test_missing_brief_alerts_even_with_only_if_missing(paths, monkeypatch):
     sent = _sent(monkeypatch)
     notify.main(DAY, only_if_missing=True)
-    assert len(sent) == 1 and "No finished brief for 2 Nov" in sent[0]
+    assert len(sent) == 1 and "The brief for 2 Nov never started" in sent[0] and "press Run now" in sent[0]
 
 
 def test_unwritten_draft_counts_as_missing(paths, monkeypatch):
     sent = _sent(monkeypatch)
     (paths / "briefs" / f"{DAY}.md").write_text(f"{brief.PICK_START}\n_Not written yet._\n{brief.PICK_END}\n")
     notify.main(DAY, only_if_missing=True)
-    assert "No finished brief" in sent[0]
+    assert "isn't finished" in sent[0]
     (paths / "briefs" / f"{DAY}.md").write_text(f"{WRITTEN}{brief.OPPS_DRAFT}\n")
     assert not notify.finished(paths / "briefs" / f"{DAY}.md")
 
@@ -81,7 +84,7 @@ def test_after_the_trial_a_kept_brief_is_expected_every_monday(paths):
         (paths / "briefs" / f"{d}.md").write_text(WRITTEN)
     later = date(2026, 11, 30)
     assert notify.expected(later) == paths / "briefs" / f"{later}.md"
-    assert "No finished brief" in notify.message(later)
+    assert "never started" in notify.message(later)
     assert notify.expected(date(2027, 1, 4)) == paths / "briefs" / "2027-01-04.md"
 
 
@@ -91,7 +94,7 @@ def test_after_the_trial_it_expects_the_opportunities_file_then_nothing(paths, m
         (paths / "briefs" / f"{d}.md").write_text(WRITTEN)
     later = date(2026, 11, 23)
     assert notify.expected(later) == paths / "briefs" / "opportunities" / f"{later}.md"
-    assert "No finished brief" in notify.message(later)
+    assert "never started" in notify.message(later)
     (paths / "briefs" / "opportunities").mkdir()
     (paths / "briefs" / "opportunities" / f"{later}.md").write_text("None this week\n")
     assert notify.message(later).startswith("Weekly opportunities are ready")
@@ -130,7 +133,7 @@ def test_trial_over_says_the_review_is_due_with_the_opportunities(not_kept, path
 
 def test_review_reminder_also_rides_on_a_missing_alert_and_outlasts_the_opportunities(not_kept, paths):
     _trial_over(paths)
-    assert "Trial over" in notify.message(date(2026, 11, 23)) and "No finished brief" in notify.message(date(2026, 11, 23))
+    assert "Trial over" in notify.message(date(2026, 11, 23)) and "never started" in notify.message(date(2026, 11, 23))
     assert notify.message(date(2027, 1, 4)).startswith("Trial over: 1 of 4")
 
 
@@ -182,4 +185,23 @@ def test_moves_lead_the_message_and_a_due_check_is_named(paths):
 
 def test_unwritten_moves_count_as_an_unfinished_brief(paths):
     (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN + brief.MOVES_DRAFT)
-    assert "No finished brief" in notify.message(DAY)
+    assert "isn't finished" in notify.message(DAY)
+
+
+@pytest.mark.parametrize("first", ["latest", "moves", "data"])
+def test_only_a_brief_with_no_files_at_all_is_called_not_started(paths, monkeypatch, capsys, first):
+    """The check task may restart the brief on NOT STARTED, so a run that has saved anything must never say it."""
+    _sent(monkeypatch)
+    notify.main(DAY, only_if_missing=True)
+    assert capsys.readouterr().out.startswith("NOT STARTED\n")
+    (paths / first).mkdir()
+    (paths / first / f"{DAY}.json").write_text("{}")
+    notify.main(DAY, only_if_missing=True)
+    out = capsys.readouterr().out
+    assert "NOT STARTED" not in out and "may still be working" in out
+
+
+def test_the_weekly_tasks_own_alert_doesnt_ask_for_a_restart(paths, monkeypatch, capsys):
+    _sent(monkeypatch)
+    notify.main(DAY)                               # its step 10, run even after a failure
+    assert "NOT STARTED" not in capsys.readouterr().out
