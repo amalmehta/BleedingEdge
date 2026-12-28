@@ -43,7 +43,7 @@ def finished(path) -> bool:
     if not path.exists():
         return False
     text = path.read_text()
-    return "_Not written yet." not in text and all(d not in text for d in (br.OPPS_DRAFT, br.STORIES_DRAFT, br.MOVES_DRAFT, br.LATEST_DRAFT))
+    return "_Not written yet." not in text and all(d not in text for d in (br.OPPS_DRAFT, br.STORIES_DRAFT, br.MOVES_DRAFT, br.LATEST_DRAFT, br.GLANCE_DRAFT))
 
 
 def started(day: date) -> bool:
