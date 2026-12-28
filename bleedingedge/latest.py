@@ -55,6 +55,8 @@ VERSION = re.compile(r"(?<![\d.])v?(\d+)\.(\d+)(?:\.(\d+))?(?![\d.])")
 # trend piece has neither. Invented lists, checked against the five feeds of 26 Dec 2026.
 DEAL = re.compile(r"\b(raises?|raised|bags|lands|secures|nabs|funding|acquir\w+|acquisition|buys|bought|merg\w+|valuation|valued|IPO|goes public)\b", re.I)
 LAUNCH = re.compile(r"\b(launch\w*|releas\w+|unveil\w*|debut\w*|introduc\w+|announc\w+|open[- ]sourc\w+|brings|ships|rolls out|starts|now works with|is available)\b", re.I)
+# A thread or a personal story rather than a thing to use or know: ranked after the rest, never dropped.
+TALK = re.compile(r"^(?:ask|tell|warn) hn\b|\b(?:I|my|me)\b", re.I)
 DATED = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -283,9 +285,10 @@ def news(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict],
 
 def ranked(got: list[dict], prof: dict) -> list[dict]:
     """One item from each kind in turn (lab, release, Hacker News, person), so a busy lab blog can't
-    push a 2,000-point story off the list. Within a kind: most points, then best focus rank, then newest."""
+    push a 2,000-point story off the list. Within a kind: threads and
+    personal stories (TALK) last, since complaints earn the most points; then most points, best focus rank, newest."""
     rank = {g["key"]: g["rank"] for g in [prof["models"]] + prof["focus"]}
-    key = lambda i: (-i.get("points", 0), min((rank.get(k, 9) for k in i["focus"]), default=9),
+    key = lambda i: (i["kind"] == "forum" and bool(TALK.search(i["title"])), -i.get("points", 0), min((rank.get(k, 9) for k in i["focus"]), default=9),
                      -date.fromisoformat(i["published"]).toordinal())
     queues = [sorted((i for i in got if i["kind"] == k), key=key) for k in sorted(KIND_ORDER, key=KIND_ORDER.get)]
     out = []

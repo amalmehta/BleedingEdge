@@ -94,7 +94,8 @@ MIN_TEXT = 600                                # a page with fewer (blocked, or d
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
 RELEASES = 3                                  # items from labs, tools and people shown per email (invented; 5 until 2026-12-26)
 NEWS = 3                                      # news stories shown per email (invented)
-OFFER = 10                                    # of those, how many the task may choose from
+OFFER = 20                                    # of those, how many the task may choose from (10 hid about half the useful ones, 21-27 Dec 2026)
+OFFER_NEWS = 10
 TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "forum": "Know"}   # a kind's tag unless the task picks one
 SOURCE_TEXT = 12000                           # characters of a move's source kept for the story
 MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a link
@@ -949,7 +950,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     next_step = todays_step(day + timedelta(days=1)) if step else ""
     due = deadlines(day)
     offered = releases[:OFFER]
-    offered_news = news[:OFFER]
+    offered_news = news[:OFFER_NEWS]
     n = sum(len(v) for v in papers.values())
     send = bool(n or step or due or releases or news)
     # What a story may be about: the step's paper on step days (when its first step is an arXiv paper),

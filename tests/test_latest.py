@@ -123,6 +123,13 @@ def test_save_writes_the_monday_pool(sources):
     assert data["days"] == 7 and data["errors"] and "https://lab.example/gpt" in latest.pool(DAY)
 
 
+def test_threads_and_personal_stories_rank_after_things_to_use():
+    post = lambda title, points, kind="forum": {"title": title, "points": points, "kind": kind, "focus": ["models"], "published": "2026-12-15"}
+    got = latest.ranked([post("Tell HN: Claude is stopping my everything", 1649), post("Ask HN: Are you going to stop using Claude?", 537),
+                         post("Kimi K3.2 Flash", 937), post("An LLM engine in Rust and Metal", 338), post("My year in AI", 0, "person")], latest.profile())
+    assert [i["points"] for i in got if i["kind"] == "forum"] == [937, 338, 1649, 537] and len(got) == 5      # last, never dropped
+
+
 def test_a_lost_connection_never_saves_an_empty_week(sources, monkeypatch):
     waits, up = [], [False]
     def flaky(url):
