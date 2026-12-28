@@ -93,11 +93,14 @@ def acted_cells() -> dict[str, str]:
 
 
 def last_pick_question(day: date) -> str:
-    """Ask about the oldest earlier pick not marked yet, since its window closes first."""
+    """Ask about the oldest earlier pick not marked yet whose window is still open, since it closes first. One
+    past its window isn't asked about: on 28 Dec 2026 that asked about a window closed two weeks before."""
     acted = acted_cells()
     for r in _rows(br.PICKS):
         if r["date"] < day.isoformat() and not acted.get(r["date"]):
             by = date.fromisoformat(r["date"]) + timedelta(days=ACT_DAYS)
+            if by < day:
+                continue
             return f"Did you spend 2 hours on {r['topic']}? Mark it in TrialReview (window ends {by:%-d %b})."
     return ""
 
