@@ -104,18 +104,18 @@ SOURCE_TEXT = 12000                           # characters of a move's source ke
 MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a link
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
 # Hook limits (invented): headline and teaser in characters (the subject and inbox preview), the rest in words.
-LIMITS = {"headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25,
+LIMITS = {"insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
-MAX_NUMBERS = {"headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1,
+MAX_NUMBERS = {"insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1,
                "question": 1, "choice": 1, "how": 3, "next": 1, "why": 2, "sketch": 0}
 MAX_PARAGRAPHS = 3
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
 # they're dropped and the task rewrites them. Stories that week ran at grade 12 to 16; the explainers'
 # limit is 10, so this is a first step toward it, not the end.
 EMAIL_GRADE = 12.0
-GRADED = ("headline", "paragraph", "question", "why")
+GRADED = ("headline", "paragraph", "question", "why", "insight")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
 # A line that only says a post exists adds nothing to its title (26 Dec: "The title doesn't say more").
@@ -464,7 +464,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     today's updates whose page could be read (`texts`, from story_texts) or one of today's papers. It's
     kept only with a headline and at least one paragraph that pass."""
     from .harness import HYPE, grade
-    figs = figs or {}
+    figs, story_src = figs or {}, ""
     by_id = {p["id"]: p for ps in papers.values() for p in ps}
     kept, dropped = {"lines": {}, "skip": []}, []
 
@@ -499,7 +499,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
                                                           "this week's pick paper" if step and story_paper else "one of today's papers or readable updates"))
         else:
             update = "page" in p                 # an update from labs and tools, not a paper or a move
-            src = f"{p['title']} {p['summary']} {p['page']}" if update else f"{p['title']} {p.get('abstract', '')} {p.get('source', '')} {step}"
+            src = story_src = f"{p['title']} {p['summary']} {p['page']}" if update else f"{p['title']} {p.get('abstract', '')} {p.get('source', '')} {step}"
             story = {"paper": pid, "title": p["title"], "url": p["url"]}
             if update:
                 story |= {"from": p["source"], "also": [i for i in dict.fromkeys(s.get("also") or [])
@@ -577,6 +577,19 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         stories.append({"id": rid, "also": also})
     if "news" in hooks:
         kept["news"] = stories                   # an empty list means the task found none worth showing
+    # The day's insight goes first (2026-12-28: "at first glance, i should gain an important insight about the
+    # day"). It must come from something shown below it, so the reader can follow it up.
+    ins = hooks.get("insight")
+    if ins:
+        about, text = (ins.get("from"), ins.get("text")) if isinstance(ins, dict) else (None, ins)
+        below = {st.get("paper")} | {u["id"] for u in (*ups, *stories)} | {i for i in kept["lines"] if i in by_id}
+        words = lambda t: {w for w in re.findall(r"[a-z]{4,}", str(t).lower())}
+        if not about or about not in below:
+            dropped.append(f"insight: \"from\" must be the story, or an update, news story or paper shown in this email, got {about!r}")
+        elif len(words(text) & words(st.get("headline", ""))) > .6 * max(1, len(words(text))):
+            dropped.append("insight: repeats the headline; say what it means for the reader")
+        elif ok("insight", text, story_src if about == st.get("paper") else lines_src[about], "insight"):
+            kept["insight"] = text.strip()
     for key, source in (("question", step), ("how", step), ("next", next_step)):
         text = hooks.get(key)
         if not text:
@@ -788,7 +801,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     T = [f"BleedingEdge · {day:%A %-d %B}"] + ([f"Today's page: {site}"] if site else [])
     Hh = [f'<div style="{BOX}">',
           # Preheader: the inbox preview line under the subject. Hidden in the email itself.
-          f'<div style="display:none;max-height:0;overflow:hidden">{e((story or {}).get("teaser") or counts.capitalize())}</div>',
+          f'<div style="display:none;max-height:0;overflow:hidden">{e(hooks.get("insight") or (story or {}).get("teaser") or counts.capitalize())}</div>',
           # Masthead: name left, date and the page link right. A table, because mail clients ignore flexbox.
           f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 16px;font-size:13px;color:{MUTED}"><tr>'
           f'<td style="font-family:{SERIF};font-size:15px;font-weight:700;color:{INK}">BleedingEdge</td>'
@@ -806,6 +819,10 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     contents = [x for x, on in (("The story", story), ("Yesterday's bet", hooks.get("answer")), ("Your 30 minutes", step),
                                 (plural(len(due), "deadline"), due), (plural(len(shown), "update") + " from labs and tools", shown),
                                 (f"{len(stories)} in the news", stories), (plural(n_papers, "new paper"), n_papers)) if on]
+    if hooks.get("insight"):
+        T += ["", "TODAY'S INSIGHT", hooks["insight"], ""]
+        Hh += [f'<div style="margin:0 0 20px;padding:2px 0 2px 16px;border-left:4px solid {WARM}"><p style="{LABEL};color:{WARM}">Today\'s insight</p>'
+               f'<p style="margin:0;font-family:{SERIF};font-size:21px;line-height:1.4">{e(hooks["insight"])}</p></div>']
     if len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
         T += ["In this email: " + " · ".join(contents)]
@@ -1139,7 +1156,7 @@ if __name__ == "__main__":
         if hooks:
             k = e["hooks"]
             st = k.get("story")
-            print(f"hooks kept: story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
+            print(f"hooks kept: insight {'yes' if k.get('insight') else 'NO: the email opens without one, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
                   f"{'yes' if st.get('figure') else 'no'})" if st else "") + f", {len(k['lines'])} paper and update lines, "
                   f"question {'yes' if k.get('question') else 'no'}, choices {len(k.get('choices', []))}, "
                   f"{len(k['skip'])} left to today's page, tomorrow {'yes' if k.get('next') else 'no'}")

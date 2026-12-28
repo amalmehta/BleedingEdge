@@ -515,6 +515,28 @@ def many_hn(n):
     return lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY
 
 
+def test_the_days_insight_comes_first_and_rests_on_something_shown(paths):
+    from bleedingedge.latest import item_id
+    i = [item_id(f"https://n.example/{k}") for k in range(3)]
+    page = lambda url: "<article><p>" + "The new model refuses some security requests, its makers say. " * 20 + "</p></article>"
+    good = "If your app does security work, expect the new model to refuse some requests."
+    def run(ins, **kw):
+        return daily.compose(SAT, "https://site", many_hn(3), page=page, hooks={"updates": [{"id": i[0]}], "insight": ins} | kw)
+    e = run({"from": i[0], "text": good})
+    t = e["text"]
+    assert t.index("TODAY'S INSIGHT") < t.index("FROM LABS AND TOOLS") and t.index(good) < t.index("New LLM number 0")
+    assert f'overflow:hidden">{good}</div>' in e["html"]                             # the inbox preview line
+    for bad, why in (({"from": i[1], "text": good}, "shown in this email"), (good, "shown in this email"),
+                     ({"from": i[0], "text": "It refuses 73 requests."}, "numbers not in its source"),
+                     ({"from": i[0], "text": "word " * 31}, "over 30 words")):
+        e = run(bad)
+        assert "INSIGHT" not in e["text"] and any(why in d for d in e["dropped"])
+    story = {"paper": i[0], "headline": "Why the new model says no to some requests", "paragraphs": [{"text": "It refuses some requests."}]}
+    e = run({"from": i[0], "text": "The new model says no to some requests."}, story=story, updates=[])
+    assert e["hooks"].get("story") and any("repeats the headline" in d for d in e["dropped"])
+    assert "INSIGHT" in run({"from": i[0], "text": good + " Plan another route."}, story=story, updates=[])["text"]
+
+
 def test_the_days_biggest_post_is_shown_even_when_the_task_leaves_it_out(paths):
     from bleedingedge.latest import item_id
     def hn(top):
