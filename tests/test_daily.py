@@ -515,6 +515,26 @@ def many_hn(n):
     return lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY
 
 
+def test_the_days_biggest_post_is_shown_even_when_the_task_leaves_it_out(paths):
+    from bleedingedge.latest import item_id
+    def hn(top):
+        hits = [{"objectID": str(k), "title": f"New LLM number {k}", "url": f"https://n.example/{k}", "points": top if k == 4 else 300,
+                 "created_at": "2026-11-28T03:00:00Z"} for k in range(5)]
+        return lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY
+    i = [item_id(f"https://n.example/{k}") for k in range(5)]
+    pick = lambda *ids, **kw: {"updates": [{"id": x} | kw for x in ids]}
+    e = daily.compose(SAT, "https://site", hn(2049), hooks=pick(i[0]))
+    assert e["release_ids"] == [i[0], i[4]] and "[Most discussed] New LLM number 4 (Hacker News · 2049 points)" in e["text"]
+    assert "Discussion: https://news.ycombinator.com/item?id=4" in e["text"] and ">discussion</a>" in e["html"] and "and 3 more" in e["text"]
+    assert e["subject"] == "BleedingEdge: New LLM number 0" and daily.UNREAD in e["text"]
+    page = lambda url: "<article><p>" + "Real words about a model. " * 60 + "</p></article>"
+    read = daily.compose(SAT, "", hn(2049), hooks=pick(i[0]), page=page)["text"]
+    assert "Most discussed" in read and daily.UNREAD not in read
+    for hooks in (pick(i[4]), pick(i[0], also=[i[4]])):                              # already told, alone or merged
+        assert "Most discussed" not in daily.compose(SAT, "", hn(2049), hooks=hooks)["text"]
+    assert "Most discussed" not in daily.compose(SAT, "", hn(999), hooks=pick(i[0]))["text"]
+
+
 def test_a_thin_day_borrows_unsent_updates_from_the_week_and_says_so(paths, monkeypatch):
     from bleedingedge.latest import item_id
     def hn(*posts):

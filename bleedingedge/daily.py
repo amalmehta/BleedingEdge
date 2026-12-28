@@ -93,6 +93,7 @@ OPENING = 1200                                # characters of a linked page offe
 MIN_TEXT = 600                                # a page with fewer (blocked, or drawn by script) can't carry a story
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
 RELEASES = 3                                  # items from labs, tools and people shown per email (invented; 5 until 2026-12-26)
+BIG = 1000                                    # Hacker News points at which the day's top post is always in the email (invented)
 NEWS = 3                                      # news stories shown per email (invented)
 OFFER = 20                                    # of those, how many the task may choose from (10 hid about half the useful ones, 21-27 Dec 2026)
 OFFER_NEWS = 10
@@ -676,6 +677,20 @@ def chosen(releases: list[dict], hooks: dict) -> list[dict]:
     return [by_id[u["id"]] | {"tag": u.get("tag") or TAGS[by_id[u["id"]]["kind"]], "also": u.get("also", [])} for u in picked]
 
 
+UNREAD = "Shown because it had the most points today. Its page couldn't be read, so nothing here checks the headline."
+
+
+def most_discussed(listed: list[dict], shown: list[dict]) -> list[dict]:
+    """The day's top Hacker News post when it's big and the task left it out, chosen by points alone (2026-12-28).
+    The task drops posts whose page it can't read, and on 28 Dec that hid the day's biggest, one about
+    Anthropic. A Claude model picks the updates, so whether you see news about its maker isn't left to it."""
+    told = {i for r in shown for i in (r["id"], *r["also"])}
+    top = max((r for r in listed if not r.get("earlier")), key=lambda r: r.get("points") or 0, default=None)
+    if not top or (top.get("points") or 0) < BIG or top["id"] in told:
+        return []
+    return [top | {"tag": "Most discussed", "also": []}]
+
+
 def short_title(title: str, size: int = 80) -> str:
     """A title that fits a subject line: no "[Series]" prefix, cut at a word."""
     t = re.sub(r"^\[[^\]]*\]\s*", "", title).strip() or title
@@ -881,11 +896,15 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             meta = " · ".join(x for x in (r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "", f"{r['points']} points" if r.get("points") else "",
                                            lt.KIND_LABEL[r["kind"]] if lt.KIND_LABEL[r["kind"]] != r["source"] else "",
                                            f"{plural(len(r['also']), 'more post')} on this" if r["also"] else "") if x)
-            T += [f"- [{r['tag']}] {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}"]
+            if r["tag"] == "Most discussed" and not why and not (r.get("summary") or r.get("opening")):
+                why = UNREAD
+            talk = r["discussion"] if r["tag"] == "Most discussed" and r.get("discussion") not in (None, r["url"]) else ""
+            T += [f"- [{r['tag']}] {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}" + (f"\n  Discussion: {talk}" if talk else "")]
             Hh += [f'<p style="margin:0 0 16px"><span style="{TAG}">{e(r["tag"])}</span>'
                    f'<a href="{ea(r["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(r["title"])}</a>'
                    + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "")
-                   + f'<br><span style="font-size:13px;color:{MUTED}">{e(meta)}</span></p>']
+                   + f'<br><span style="font-size:13px;color:{MUTED}">{e(meta)}'
+                   + (f' · <a href="{ea(talk)}" style="{LINK}">discussion</a>' if talk else "") + "</span></p>"]
         more = len(releases) - len(shown) - sum(len(r["also"]) for r in shown)
         if more > 0:
             T += [f"  and {more} more" + (" on today's page" if site else "")]
@@ -997,6 +1016,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     in_story = [st["paper"], *st["also"]] if "from" in st else []
     listed = [r for r in releases if r["id"] not in in_story]
     shown = chosen(listed + [r for r in older if r["id"] not in in_story], kept)
+    words = {r["id"]: r.get("opening", "") for r in offered}
+    shown += [r | {"opening": words.get(r["id"], "")} for r in most_discussed(listed, shown)]
     from_week = {i for r in shown for i in (r["id"], *r["also"])}
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     listed += from_week
