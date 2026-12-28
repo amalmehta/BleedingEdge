@@ -173,3 +173,21 @@ def test_links_lose_their_tracking_and_nothing_else():
     assert u("https://s.org/a?id=3&utm_source=hn&utm_medium=x&p=2#top") == "https://s.org/a?id=3&p=2#top"
     for same in ("https://s.org/a", "https://s.org/a?id=3&ref=main", "https://s.org/a#b", "https://s.org/?q=a"):
         assert u(same) == same
+
+
+def test_the_next_feed_starts_where_the_last_one_stopped(sources):
+    """A Monday post made after that Monday's brief must reach the next one (21 Dec 2026's never did)."""
+    def feed_on(*posts):
+        return lambda url: get(url) if "lab.example" not in url else '<rss version="2.0"><channel>' + "".join(
+            f"<item><title>{t}</title><link>https://lab.example/{n}</link><pubDate>{d:%a, %d %b %Y} 18:00:00 GMT</pubDate></item>"
+            for n, t, d in posts) + "</channel></rss>"
+    mon, late, new = ("mon", "Introducing GPT-7", date(2026, 12, 14)), ("late", "Introducing Claude 6", date(2026, 12, 14)), ("new", "Introducing Gemini 5", date(2026, 12, 21))
+    quiet = lambda *_: None
+    latest.save(date(2026, 12, 14), 7, feed_on(mon), log=quiet)
+    path = latest.save(date(2026, 12, 21), 7, feed_on(mon, late, new), log=quiet)
+    urls = set(latest.pool(date(2026, 12, 21)))
+    assert json.loads(path.read_text())["days"] == 8
+    assert {"https://lab.example/late", "https://lab.example/new"} <= urls and "https://lab.example/mon" not in urls
+    assert latest.save(date(2026, 12, 21), 7, feed_on(mon, late, new), log=quiet) == path       # a re-run reads the same span
+    assert set(latest.pool(date(2026, 12, 21))) == urls
+    assert json.loads(latest.save(date(2027, 1, 4), 7, feed_on(new), log=quiet).read_text())["days"] == latest.CATCH_UP    # after a missed week

@@ -40,6 +40,7 @@ from .http import CACHE, ROOT, get_text, wait_online
 
 PROFILE = ROOT / "data" / "Profile.json"
 SOURCES = ROOT / "data" / "Sources.csv"
+CATCH_UP = 14                                                 # a feed reaches back to the last one, at most this many days (invented)
 POOL = ROOT / "data" / "latest"                       # the Monday pool, one file per brief (public feeds only)
 FIRST_SEEN = CACHE / "latest" / "first_seen.json"     # sitemap URL -> the day it first appeared
 FRESH = 6 * 3600                                      # feeds are fetched again after 6 hours (seconds)
@@ -299,10 +300,24 @@ def ranked(got: list[dict], prof: dict) -> list[dict]:
     return out
 
 
+def last_pool(day: date) -> date | None:
+    """The date of the newest saved feed before `day`."""
+    seen = [p.stem for p in POOL.glob("20*.json") if p.stem < day.isoformat()] if POOL.exists() else []
+    return date.fromisoformat(max(seen)) if seen else None
+
+
 def save(day: date, days: int = 7, get=fetch, log=print) -> Path:
     """The Monday pool: every item of the past week, for the moves and the brief's latest section. When
     most sources fail, that's the connection: it's read once more, and an all but empty pool is never saved,
-    since the brief would call it a week with nothing to do."""
+    since the brief would call it a week with nothing to do.
+
+    It reaches back to the day of the last feed, not just `days`, and leaves out what that one had. Seven days
+    counting today skipped whatever came out on a Monday after its brief ran: on 28 Dec 2026 that was 15 items,
+    the week's biggest model release among them. A missed week is caught up the same way."""
+    before = last_pool(day)
+    if before:
+        days = max(days, min((day - before).days + 1, CATCH_UP))
+    had = {i["id"] for i in pool(before).values()} if before else set()
     n = sum(s["kind"] in KIND_ORDER for s in sources())
     wait_online(log)
     got, errors = items(day, days, get, log)
@@ -312,6 +327,7 @@ def save(day: date, days: int = 7, get=fetch, log=print) -> Path:
         got, errors = items(day, days, get, log)
     if len(errors) > n / 2:
         raise SystemExit(f"FEED NOT READ: {len(errors)} of {n} sources failed twice, so no pool was written")
+    got = [i for i in got if i["id"] not in had]
     POOL.mkdir(parents=True, exist_ok=True)
     path = POOL / f"{day}.json"
     path.write_text(json.dumps({"date": day.isoformat(), "days": days, "errors": errors, "items": got},
