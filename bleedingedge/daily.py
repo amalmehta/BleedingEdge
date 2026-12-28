@@ -256,6 +256,20 @@ def week_steps(day: date) -> dict:
     return s | {"date": files[-1].stem}
 
 
+def no_brief(day: date) -> str:
+    """Tuesday to Friday, when Monday's brief was never made: why there's no step, and how to get one. "" if
+    any file of this week's exists, since a week without a move has a brief and no step (2026-12-28: a brief
+    that failed offline would have taken the week's steps with it, and nothing in the email would have said so)."""
+    if day.weekday() not in (1, 2, 3, 4) or not br.KEPT:
+        return ""
+    monday = day - timedelta(days=day.weekday())
+    week = [(monday + timedelta(days=i)).isoformat() for i in range(day.weekday() + 1)]
+    if any((d / f"{w}.json").exists() for d in (STEPS, MOVES, br.DATA) for w in week):
+        return ""
+    return (f"No step today: Monday's brief ({monday:%-d %b}) wasn't made. "
+            "To make it now, open the BleedingEdge weekly brief task and press Run now.")
+
+
 def todays_step(day: date) -> str:
     """Tuesday to Friday only: the piece the Monday task wrote for this date, if any."""
     if day.weekday() not in (1, 2, 3, 4):
@@ -781,7 +795,7 @@ FEEDBACK_TEXT = "Reply in your own words to see more or less of a topic."
 
 
 def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=None,
-           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=()) -> tuple[str, str]:
+           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=(), unmade="") -> tuple[str, str]:
     """Hooks, when given, are already checked. With a story: the kicker, headline, figure and
     paragraphs come first. Without one: a plain headline from the counts. Then the bet card, what
     labs, tools and people published, the deadlines, one line per other paper, tomorrow's question
@@ -982,6 +996,9 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         late = "arXiv didn't answer this morning, so " + ("some" if n_rest else "any") + " new papers will come in a later email."
         T += [late, ""]
         Hh += [f'<p style="margin:24px 0 0;font-size:14px;color:{MUTED}">{e(late)}</p>']
+    if unmade:
+        T += [unmade, ""]
+        Hh += [f'<p style="margin:24px 0 0;font-size:14px;color:{MUTED}">{e(unmade)}</p>']
     T += [""] + ([] if drawn else [caveat]) + [FEEDBACK_TEXT]
     Hh += [f'<p style="margin:36px 0 0;font-size:12px;line-height:1.6;color:{FAINT}">'
            f'{"" if drawn else e(caveat) + " "}{e(FEEDBACK_TEXT)}'
@@ -1050,7 +1067,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         so_far = fb.tally(day)
         ask = ASK + (f" ({so_far}.)" if so_far else "")
     text, html_out = render(day, pick, papers, step, due, site, caveat, parts, kept,
-                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask, missed)
+                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask, missed, no_brief(day))
     # The figure, two ways: a link in "html"; the image itself in "html_figure", which only works sent with
     # "attachments" (Gmail's send tool removes any other image).
     fig = kept.get("story", {}).get("figure")
