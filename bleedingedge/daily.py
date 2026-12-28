@@ -96,6 +96,8 @@ RELEASES = 3                                  # items from labs, tools and peopl
 NEWS = 3                                      # news stories shown per email (invented)
 OFFER = 20                                    # of those, how many the task may choose from (10 hid about half the useful ones, 21-27 Dec 2026)
 OFFER_NEWS = 10
+THIN = 15                                     # with fewer new updates than this, unsent ones from the past week fill up to it
+WEEK = 7                                      # how far back those go, in days
 TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "forum": "Know"}   # a kind's tag unless the task picks one
 SOURCE_TEXT = 12000                           # characters of a move's source kept for the story
 MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a link
@@ -637,6 +639,21 @@ def new_releases(day: date, fetch=get_text) -> list[dict]:
     return [i for i in got if i["id"] not in done]
 
 
+def earlier_releases(day: date, new: list[dict], fetch=get_text) -> list[dict]:
+    """On a thin day, the best updates of the past week that were never emailed, each marked "earlier"
+    (2026-12-28). Only 3 updates go out a day, so a busy week leaves useful ones behind while a quiet day
+    had to fill up with weak ones. Those about a focus area come before those that only name a model, since
+    the week's arguments about models earn the most points. They never make a quiet day worth an email by themselves."""
+    if len(new) >= THIN:
+        return []
+    got, _ = lt.items(day, WEEK, fetch, log=lambda *_: None)
+    skip = seen() | {i["id"] for i in new}
+    recent = (day - timedelta(days=lt.DAYS - 1)).isoformat()
+    old = [i | {"earlier": True} for i in got if i["id"] not in skip and i["published"] < recent]
+    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: not set(i["focus"]) - {"models"})
+    return old[:THIN - len(new)]
+
+
 def new_news(day: date, fetch=get_text) -> list[dict]:
     """News in your fields from the last few days (latest.news), never emailed before."""
     got, _ = lt.news(day, lt.DAYS, fetch, log=lambda *_: None)
@@ -861,7 +878,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         Hh += [f'<p style="{H}">From labs and tools</p>']
         for r in shown:
             why = lines.get(r["id"], "")
-            meta = " · ".join(x for x in (r["source"], f"{r['points']} points" if r.get("points") else "",
+            meta = " · ".join(x for x in (r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "", f"{r['points']} points" if r.get("points") else "",
                                            lt.KIND_LABEL[r["kind"]] if lt.KIND_LABEL[r["kind"]] != r["source"] else "",
                                            f"{plural(len(r['also']), 'more post')} on this" if r["also"] else "") if x)
             T += [f"- [{r['tag']}] {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}"]
@@ -953,6 +970,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     offered_news = news[:OFFER_NEWS]
     n = sum(len(v) for v in papers.values())
     send = bool(n or step or due or releases or news)
+    older = earlier_releases(day, releases, fetch) if send else []
     # What a story may be about: the step's paper on step days (when its first step is an arXiv paper),
     # today's papers otherwise. Figures come from each candidate's arXiv HTML page (cached, so the
     # second compose is free).
@@ -967,9 +985,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         yp = story_paper if story_paper and story_paper["id"] == y["paper"] else paper_by_id(y["paper"], fetch)
         y |= {"title": yp["title"], "source": f"{yp['title']} {yp.get('abstract', '')} {paper_text(yp, fetch)}"}
     # On a day whose step brings no story, an applied AI update can be the story (2026-12-26).
-    pages = page_texts(offered, page or fetch)
+    pages = page_texts(offered + older, page or fetch)
     texts = {} if story_paper else story_texts(offered, pages)
-    offered = with_openings(offered, pages)
+    offered = with_openings(offered + older, pages)
     kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y, offered_news, texts) if hooks else ({"lines": {}}, [])
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
@@ -978,7 +996,10 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     st = kept.get("story", {})
     in_story = [st["paper"], *st["also"]] if "from" in st else []
     listed = [r for r in releases if r["id"] not in in_story]
-    shown = chosen(listed, kept)
+    shown = chosen(listed + [r for r in older if r["id"] not in in_story], kept)
+    from_week = {i for r in shown for i in (r["id"], *r["also"])}
+    from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
+    listed += from_week
     stories = chosen_news(news, kept)
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories, papers)
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
@@ -1007,7 +1028,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              # What the task reads to write site/hooks.json (prompts/DailyHooks.md), and what it kept.
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
-                       "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "opening", "url", "points", "focus")}
+                       "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "opening", "url", "points", "focus", "published", "earlier")}
                                     for r in offered],
                        "news": [{k: r.get(k, "") for k in ("id", "source", "title", "summary", "url", "published", "focus")}
                                 for r in offered_news],
@@ -1020,7 +1041,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        # Yesterday's bet, for the answer: its question, choices, step piece and the paper's text.
                        "yesterday": y or None},
              "hooks": kept, "dropped": dropped, "missed": missed,
-             "day": snapshot(day, pick, papers, step, due, kept, [*releases, *news], steps.get("pick", ""))}
+             "day": snapshot(day, pick, papers, step, due, kept, [*releases, *from_week, *news], steps.get("pick", ""))}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
     return email

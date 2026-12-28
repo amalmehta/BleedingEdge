@@ -515,6 +515,30 @@ def many_hn(n):
     return lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY
 
 
+def test_a_thin_day_borrows_unsent_updates_from_the_week_and_says_so(paths, monkeypatch):
+    from bleedingedge.latest import item_id
+    def hn(*posts):
+        hits = [{"objectID": str(k), "title": f"New LLM number {k}", "url": f"https://n.example/{k}", "points": 900 - k,
+                 "created_at": f"2026-11-{d}T03:00:00Z"} for k, d in posts]
+        return lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY
+    i = [item_id(f"https://n.example/{k}") for k in range(12)]
+    daily.SEEN.write_text(json.dumps([i[2]]))
+    fetch = hn((0, 28), (1, 24), (2, 24), (3, 25), (4, 10))                        # new, unsent, sent, unsent, too old
+    e = daily.compose(SAT, "https://site", fetch, hooks={"updates": [{"id": i[0]}, {"id": i[3]}]})
+    assert [(r["id"], bool(r["earlier"])) for r in e["draft"]["releases"]] == [(i[0], False), (i[1], True), (i[3], True)]
+    assert "number 3 (Hacker News · from 25 Nov" in e["text"] and "number 0 (Hacker News · 900" in e["text"] and "more on" not in e["text"]
+    assert e["release_ids"] == [i[0], i[3]] and [r["title"][-1] for r in e["day"]["releases"]] == ["0", "3"]   # the page lists only what was sent
+    assert not e["draft"]["story_updates"]
+    hits = json.loads(fetch("hn.algolia"))["hits"]
+    hits[3]["title"] = "Sandboxes for coding agents"                                 # a focus area beats a model's name and more points
+    e = daily.compose(SAT, "", lambda url: json.dumps({"hits": hits}) if "hn.algolia" in url else EMPTY)
+    assert [r["id"] for r in e["draft"]["releases"]] == [i[0], i[3], i[1]]
+    assert daily.compose(SAT, "", hn((1, 24), (3, 25)))["send"] is False             # nothing new is still a quiet day
+    monkeypatch.setattr(daily, "THIN", 3)
+    busy = daily.compose(SAT, "", hn((0, 28), (5, 28), (6, 28), (1, 24)))
+    assert [r["id"] for r in busy["draft"]["releases"]] == [i[0], i[5], i[6]]        # enough is new, so nothing is borrowed
+
+
 def test_three_updates_are_chosen_tagged_and_merged_and_the_rest_are_on_the_page(paths):
     from bleedingedge.latest import item_id
     i = [item_id(f"https://n.example/{k}") for k in range(6)]
