@@ -149,6 +149,17 @@ def test_the_later_check_stays_silent_about_the_review(not_kept, paths, monkeypa
     assert sent == []
 
 
+def test_the_notification_opens_with_the_weeks_insight(paths):
+    """Uses the brief's own writer, so a change to how the insight is written can't quietly lose it here."""
+    said = "Tuning a model is no longer just for labs."
+    line = moves.render({"insight": said, "moves": [], "latest": [], "none": "x"}, {"focus": []})["insight"]
+    path = paths / "briefs" / f"{DAY}.md"
+    path.write_text(f"{brief.INSIGHT_START}\n{line}\n{brief.INSIGHT_END}\n{WRITTEN}")
+    assert notify.message(DAY).startswith(f"{said} No move this week.")
+    path.write_text(f"{brief.INSIGHT_START}\n{brief.INSIGHT_DRAFT}\n{brief.INSIGHT_END}\n{WRITTEN}")
+    assert notify.message(DAY).startswith("No move this week.")
+
+
 def test_send_passes_text_as_an_argument(monkeypatch):
     calls = []
     monkeypatch.setattr(notify.subprocess, "run", lambda cmd, check: calls.append(cmd))

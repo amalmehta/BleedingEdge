@@ -1,4 +1,4 @@
-"""The Monday desktop notification: this week's first move, the robotics pick, its deep dive, last week's
+"""The Monday desktop notification: the week's insight, this week's first move, the robotics pick, its deep dive, last week's
 question and any move due for its 90-day check, or an alert that
 the weekly brief didn't finish. Once the trial's 4 briefs are out, it also says the trial review is
 due, every Monday until its result line is filled in. The review kept the brief (brief.KEPT), so a
@@ -102,6 +102,15 @@ def last_pick_question(day: date) -> str:
     return ""
 
 
+def insight(path) -> str:
+    """The brief's opening insight, first here too (2026-12-28), or "" if it has none."""
+    text = path.read_text()
+    if br.INSIGHT_START not in text or br.INSIGHT_END not in text:
+        return ""
+    body = text.split(br.INSIGHT_START, 1)[1].split(br.INSIGHT_END, 1)[0]
+    return body.partition("insight:**")[2].strip()
+
+
 def moves_line(day: date) -> str:
     """This week's first move, and how many there are (data/Moves.csv, written by bleedingedge/moves.py)."""
     from .moves import LEDGER
@@ -144,7 +153,7 @@ def message(day: date) -> str | None:
     if path.parent == OPPS_ONLY:
         return " ".join(p for p in (f"Weekly opportunities are ready: {listed}", review) if p)
     pick = next((r["topic"] for r in _rows(br.PICKS) if r["date"] == day.isoformat()), None)
-    parts = [moves_line(day), f"Robotics pick: {pick}." if pick else "No robotics pick this week.", deep_dive(day),
+    parts = [insight(path), moves_line(day), f"Robotics pick: {pick}." if pick else "No robotics pick this week.", deep_dive(day),
              listed, last_pick_question(day), moves_due(day)]
     return " ".join(p for p in parts if p)
 
