@@ -30,12 +30,22 @@ If nothing passes, write no moves and say why in one line (`none`). Never pad.
 
 Pick up to 5 items from the pool for **Tools and labs this week**, the ones an applied AI engineer would most regret missing. Cover more than one kind (a lab post, a major release, a Hacker News story, a person's post) when the week allows. Write one line each, at most 25 words, saying what changed, using only the item's title and summary, since the check compares numbers against those. When the summary is empty, say only what the title says and who published it; don't add advice like "add it to your next comparison" to fill the line. Every number must be in the item's own title or summary.
 
+## The week's insight (2026-12-28)
+
+You said: "at first glance, i should gain an important insight." So the brief opens with one, above the 30-second box. It must be worth knowing even if you read nothing else. Write it last, once the moves and items are chosen.
+
+- **What it is**: the one thing from this week that most changes what an applied AI engineer should do, expect or believe. Look across every move and item; it's often what two or three of them add up to.
+- **How to write it**: at most 30 words and at most one number, in two or three short sentences (grade 12 or below). Say what is true now and what it means for you. Good: "Don't trust a benchmark score you haven't checked. One audit found that broken graders can swing public scores a lot. Yours may be broken too." Not a topic ("New eval tools came out"), a teaser, a question, or the first move again.
+- **from**: the link it rests on: a source of a move you're writing, or an item in `latest`. If that move or item is dropped, so is the insight. Its number must be in that source's text here.
+- Say whose claim it is when it's a claim, and keep the doubt ("may", "some"). In a thin week, give the most useful small thing plainly. Never inflate it.
+
 ## What to write
 
 Write `data/moves/YYYY-MM-DD.json` (this brief's date):
 
 ```json
 {
+  "insight": {"from": "<a link the brief shows>", "text": "<the week's takeaway, at most 30 words>"},
   "moves": [
     {
       "move": "<a verb and an object, at most 20 words>",
@@ -68,7 +78,7 @@ uv run python -m bleedingedge.moves YYYY-MM-DD
 
 It keeps a move only if it names a profile focus area, has at least 2 sources from 2 sites dated within the 30 days before the brief (one from this week's feed, with the feed's own date), says what it rests on and what would prove it wrong, has a first step with an https link not used in the last 8 weeks, keeps each part within its length, and has no hype words (`HYPE` in `bleedingedge/harness.py`). A plain line that's missing, too long or too hard to read is left out, but the move stays. It keeps a feed line only if the item is in the pool and every number in the line is in the item's title or summary. Then it writes both sections into the brief between their markers and logs the kept moves in `data/Moves.csv`, with a check date 90 days on.
 
-It prints what it dropped and why. Fix and rerun once if a move or its plain line was dropped for a reason you can fix (a date, a length, the reading level). Put what's still dropped in your report.
+It prints what it dropped and why. Fix and rerun once if the insight, a move or its plain line was dropped for a reason you can fix (a date, a length, the reading level). Put what's still dropped in your report.
 
 What the check can't catch: a source that doesn't say what the move claims, a move that's generic but well cited, two moves that are one bet, or a move that isn't early. So reread each kept move against its sources, and ask whether it would still read as specific if you removed the product names. If it wouldn't, cut it, even though it passed. Fewer moves is a fine week.
 

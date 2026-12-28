@@ -100,6 +100,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
 
    **7b. Write the deep dive.** Follow `prompts/DeepDive.md`. It picks the newest flagged topic that has no deep dive yet and isn't this week's pick, writes `briefs/deepdives/YYYY-MM-DD-<slug>.md`, checks it with `uv run python -m bleedingedge.deepdive`, and links it between the brief's `<!-- deepdive:start -->` and `<!-- deepdive:end -->` markers. It's the longest step (about 20–40 minutes). If it fails, the brief says why, and the rest of the brief still goes out.
 8. **Fill the 30-second box, then check the brief.** Run `uv run python -m bleedingedge.brief glance YYYY-MM-DD`. It copies the first move, tool, opportunity and the pick from the sections you wrote into the box at the top. Never write the box by hand; if a section changes later, run it again.
+   - It opens with the week's insight (step 2b, `insight` in prompts/Moves.md), and that still fits the finished brief. If not, fix it in data/moves/YYYY-MM-DD.json and run `bleedingedge.moves` again, or say in your report why there's none.
    - It's under 1,500 words, not counting anything folded (the tables and each move's evidence). If it's over, shorten the robotics pick and the stories first; never cut a move's sources or its "Wrong if".
    - Start doing now and Tools and labs this week are filled (by step 2b's check), or say why not.
    - The track-record paragraph is intact.

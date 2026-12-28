@@ -17,7 +17,9 @@ email's hooks:
   - no hype words, and each part within its length (invented limits);
   - a move's plain line reads at grade 10 or below, with only numbers the move itself has. A bad one is
     left out and reported, but never costs the move (2026-12-26);
-  - a pool line's numbers must all appear in the item's own title or summary.
+  - a pool line's numbers must all appear in the item's own title or summary;
+  - the week's insight, the brief's first line (2026-12-28), rests on a kept item or a kept move's source,
+    says more than the first move, and is short and plain. Without one the brief opens with its box.
 Kept moves are logged in data/Moves.csv with a check date 90 days on, where you mark whether you did it
 and whether it held. The model never grades a move. Moves are judgement from evidence, not a backtested
 forecast, and the brief says so.
@@ -34,7 +36,7 @@ from urllib.parse import urlparse
 
 from . import brief as br
 from . import latest
-from .daily import numbers
+from .daily import EMAIL_GRADE, NAMES, NUM, REFS, numbers
 from .harness import HYPE, grade
 from .http import ROOT
 
@@ -47,9 +49,9 @@ FRESH_DAYS = 30                                 # evidence older than this isn't
 CHECK_DAYS = 90                                 # when a move is checked
 NO_REPEAT_DAYS = 56                             # a first step can't come back within 8 weeks
 PLAIN_GRADE = 10                                # the plain line's reading level, the same limit as the explainers
-WORDS = {"move": 20, "plain": 45, "why": 60, "what": 25, "rests_on": 30, "wrong_if": 30, "first_step": 50, "line": 25}
-START = {"moves": br.MOVES_START, "latest": br.LATEST_START}     # markers in the brief (bleedingedge/brief.py)
-END = {"moves": br.MOVES_END, "latest": br.LATEST_END}
+WORDS = {"insight": 30, "move": 20, "plain": 45, "why": 60, "what": 25, "rests_on": 30, "wrong_if": 30, "first_step": 50, "line": 25}
+START = {"insight": br.INSIGHT_START, "moves": br.MOVES_START, "latest": br.LATEST_START}     # markers in the brief (bleedingedge/brief.py)
+END = {"insight": br.INSIGHT_END, "moves": br.MOVES_END, "latest": br.LATEST_END}
 CAVEAT = ("Judgement from this week's dated sources, aimed at your profile (data/Profile.json). "
           "Not backtested: each move is checked on its date in data/Moves.csv, where you mark whether it held.")
 
@@ -71,7 +73,7 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
     by_link = pool | {i["discussion"]: i for i in pool.values() if i.get("discussion")}
     recent = {r["first_step"] for r in ledger()
               if r["date"] != day.isoformat() and (day - date.fromisoformat(r["date"])).days <= NO_REPEAT_DAYS}
-    kept, dropped = {"moves": [], "latest": [], "none": ""}, []
+    kept, dropped = {"insight": "", "moves": [], "latest": [], "none": ""}, []
 
     def text_ok(name: str, value, key: str, out: list[str]) -> bool:
         if not isinstance(value, str) or not value.strip():
@@ -158,6 +160,27 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
             dropped += bad
         else:
             kept["latest"].append(src | {"line": line.strip()})
+    # Everything the insight may rest on: link -> the text its numbers must come from.
+    below = {u: f"{i['title']} {i.get('summary', '')} {i['line']}" for i in kept["latest"] for u in (i["url"], i.get("discussion")) if u}
+    for m in kept["moves"]:
+        own = " ".join([m["move"], m["why"], *(e["what"] for e in m["evidence"])])
+        below |= {e["url"]: f"{below.get(e['url'], '')} {own}" for e in m["evidence"]}
+    ins, bad = draft.get("insight"), []
+    about, text = (ins.get("from"), ins.get("text")) if isinstance(ins, dict) else (None, ins)
+    words = lambda t: set(re.findall(r"[a-z]{4,}", t.lower()))
+    if text_ok("insight", text, "insight", bad):
+        if about not in below:
+            bad.append(f'insight: "from" must be a link the brief shows (a kept move\'s source or feed item), got {about!r}')
+        elif numbers(text) - numbers(below[about]):
+            bad.append(f"insight: numbers not in its source: {', '.join(sorted(numbers(text) - numbers(below[about])))}")
+        if len(NUM.findall(REFS.sub("", NAMES.sub("", text)))) > 1:
+            bad.append("insight: more than one number")
+        if grade(text) > EMAIL_GRADE:
+            bad.append(f"insight: reads at grade {grade(text):.1f} (at most {EMAIL_GRADE:.0f}): shorter sentences, plainer words")
+        if kept["moves"] and len(words(text) & words(kept["moves"][0]["move"])) > .6 * len(words(text)):
+            bad.append("insight: repeats the first move; say what the week changed")
+    dropped += [f"{b} (the brief opens without one)" for b in bad]
+    kept["insight"] = "" if bad else text.strip()
     return kept, dropped
 
 
@@ -184,11 +207,14 @@ def render(kept: dict, prof: dict) -> dict[str, str]:
         L.append(f"- [{it['title']}]({it['url']}) ({meta}). {it['line']}")
     if not L:
         L = ["Nothing from the week's feed was picked."]
-    return {"moves": "\n".join(M).rstrip(), "latest": "\n".join(L)}
+    insight = f"> **This week's insight:** {kept['insight']}" if kept.get("insight") else br.INSIGHT_DRAFT
+    return {"insight": insight, "moves": "\n".join(M).rstrip(), "latest": "\n".join(L)}
 
 
 def fill(text: str, sections: dict[str, str]) -> str:
     for k, body in sections.items():
+        if k == "insight" and START[k] not in text:
+            continue                              # a brief made before 28 Dec 2026 has no place for one
         if START[k] not in text or END[k] not in text:
             raise ValueError(f"the brief has no {START[k]} markers; regenerate it with bleedingedge.brief")
         head, rest = text.split(START[k], 1)
