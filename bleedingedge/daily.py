@@ -89,6 +89,7 @@ BUDGET = 80                                   # seconds of fetching per compose:
 PAPERS = 3                                    # papers listed per email, over all topics (invented; 3 per topic until 2026-12-26)
 STORIES = 4                                   # updates offered as a story on a day without a step: the first whose page can be read
 STORY_TEXT = 8000                             # characters kept of each of those pages
+OPENING = 1200                                # characters of a linked page offered for an update with no summary
 MIN_TEXT = 600                                # a page with fewer (blocked, or drawn by script) can't carry a story
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
 RELEASES = 3                                  # items from labs, tools and people shown per email (invented; 5 until 2026-12-26)
@@ -302,9 +303,8 @@ def article_text(doc: str, size: int) -> str:
     return page_text(re.sub(r"<(nav|header|footer|form|button)\b.*?</\1>", " ", doc, flags=re.S | re.I), size)
 
 
-def story_texts(offered: list[dict], fetch=get_text) -> dict[str, dict]:
-    """The updates a story may be about on a day without its own story, by id, each with its page's words as
-    "page". Only https pages with enough text count, so a story always has a source to be checked against."""
+def page_texts(offered: list[dict], fetch=get_text) -> dict[str, str]:
+    """The words of each update's web page, by id; "" when it can't be read. Only https pages are tried."""
     def read(r: dict) -> str:
         try:
             return article_text(fetch(r["url"]), STORY_TEXT)
@@ -314,9 +314,21 @@ def story_texts(offered: list[dict], fetch=get_text) -> dict[str, dict]:
     if not tried:
         return {}
     with ThreadPoolExecutor(len(tried)) as pool:
-        pages = list(pool.map(read, tried))
-    good = [r | {"page": t} for r, t in zip(tried, pages) if len(t) >= MIN_TEXT]
+        return {r["id"]: t for r, t in zip(tried, pool.map(read, tried))}
+
+
+def story_texts(offered: list[dict], pages: dict[str, str]) -> dict[str, dict]:
+    """The updates a story may be about on a day without its own story, by id, each with its page's words as
+    "page". Only pages with enough text count, so a story always has a source to be checked against."""
+    good = [r | {"page": pages[r["id"]]} for r in offered if len(pages.get(r["id"], "")) >= MIN_TEXT]
     return {r["id"]: r for r in good[:STORIES]}
+
+
+def with_openings(offered: list[dict], pages: dict[str, str]) -> list[dict]:
+    """Updates with no summary (every Hacker News post) get the start of their page as "opening", so the
+    email can say why each matters instead of repeating its headline (2026-12-27)."""
+    return [r | {"opening": pages[r["id"]][:OPENING]} if not r.get("summary") and len(pages.get(r["id"], "")) >= MIN_TEXT else r
+            for r in offered]
 
 
 def yesterday(day: date) -> dict:
@@ -345,6 +357,7 @@ def paper_text(p: dict, fetch=get_text) -> str:
 
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 # "Table 3", "sections 4.1 to 4.3": pointers into a paper, not results, so they don't count against a line's number budget.
+NAMES = re.compile(r"(?<![\w.-])[A-Za-z][A-Za-z-]*\d[\w.-]*")   # Qwen3-32B, GPT-4: a name, not a statistic
 REFS = re.compile(r"\b(?:sections?|tables?|figures?|figs?\.?|eqs?\.?|equations?|appendix|parts?)\s+[A-Z]?\d+(?:\.\d+)*"
                   r"(?:\s*(?:–|-|to|and)\s*\d+(?:\.\d+)*)?", re.I)
 
@@ -431,7 +444,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
                 releases: list[dict] = (), yesterday: dict | None = None, news: list[dict] = (),
                 texts: dict[str, dict] | None = None) -> tuple[dict, list[str]]:
     """Keep the hook lines that say nothing their source doesn't: every number in a line appears in
-    its source (the paper's title and abstract, a release's title and summary, a figure's caption, or the step piece), it stays within
+    its source (the paper's title and abstract, an update's title, summary and page opening, a figure's caption, or the step piece), it stays within
     its length and its number budget (the headline and teaser have none), and it has no hype words.
     Returns (kept, why each dropped line was dropped). A dropped part falls back to the plain email,
     so a bad hook costs a little pull, never a wrong fact.
@@ -451,7 +464,8 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         chars = key in ("headline", "teaser")
         size = len(text) if chars else len(text.split())
         bad = sorted(numbers(text) - numbers(source))
-        extra = len(NUM.findall(REFS.sub("", text))) - MAX_NUMBERS[key]
+        plain = text if chars else NAMES.sub("", text)       # a headline still has no numbers at all, names included
+        extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
         why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'}"] if size > LIMITS[key] else []) \
             + ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
@@ -509,7 +523,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             else:
                 dropped.append("story: needs a headline and at least one paragraph that pass")
     lines_src = {i: f"{p['title']} {p.get('abstract', '')}" for i, p in by_id.items()} \
-        | {r["id"]: f"{r['title']} {r.get('summary', '')}" for r in (*releases, *news)}
+        | {r["id"]: f"{r['title']} {r.get('summary', '')} {r.get('opening', '')}" for r in (*releases, *news)}
     for pid, text in (hooks.get("lines") or {}).items():
         if pid not in lines_src:
             dropped.append(f"line {pid}: not in today's email")
@@ -945,7 +959,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         yp = story_paper if story_paper and story_paper["id"] == y["paper"] else paper_by_id(y["paper"], fetch)
         y |= {"title": yp["title"], "source": f"{yp['title']} {yp.get('abstract', '')} {paper_text(yp, fetch)}"}
     # On a day whose step brings no story, an applied AI update can be the story (2026-12-26).
-    texts = {} if story_paper else story_texts(offered, page or fetch)
+    pages = page_texts(offered, page or fetch)
+    texts = {} if story_paper else story_texts(offered, pages)
+    offered = with_openings(offered, pages)
     kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y, offered_news, texts) if hooks else ({"lines": {}}, [])
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
@@ -983,7 +999,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              # What the task reads to write site/hooks.json (prompts/DailyHooks.md), and what it kept.
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
-                       "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "url", "points", "focus")}
+                       "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "opening", "url", "points", "focus")}
                                     for r in offered],
                        "news": [{k: r.get(k, "") for k in ("id", "source", "title", "summary", "url", "published", "focus")}
                                 for r in offered_news],

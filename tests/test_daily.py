@@ -529,7 +529,7 @@ def test_a_page_is_read_without_its_menus():
 
 
 def test_a_step_paper_keeps_the_story(paths):
-    e = daily.compose(TUE, "", many_hn(2), page=lambda url: pytest.fail("no page is read when the step has a story"))
+    e = daily.compose(TUE, "", many_hn(2), page=lambda url: "<p>" + "Readable words here. " * 40 + "</p>")
     assert (e["draft"]["story_updates"] == []) == bool(e["draft"]["story_paper"])
 
 
@@ -580,3 +580,28 @@ def test_news_alone_sends_and_the_task_picks_merges_or_drops_it(paths, monkeypat
     assert e["release_ids"] == ["r3", "r4"]
     assert any("news 'gone'" in d for d in e["dropped"]) and any("numbers not in its source: 9" in d for d in e["dropped"])
     assert "IN THE NEWS" not in compose({"news": []})["text"]
+
+
+def test_an_update_without_a_summary_can_be_explained_from_its_page(paths):
+    from bleedingedge.latest import item_id
+    i = [item_id(f"https://n.example/{k}") for k in range(3)]
+    body = "<p>Small models that fit on a laptop took 11 months to catch up. " + "More words follow here. " * 60 + "It cost 77 dollars.</p>"
+    page = lambda url: body if url.endswith("/0") else "<p>Reddit</p>"
+    lines = {i[0]: "Its authors say laptop models trail the best by about 11 months.", i[1]: "It trails by 11 months."}
+    e = daily.compose(SAT, "https://site", many_hn(3), hooks={"lines": lines}, page=page)
+    offered = {r["id"]: r for r in e["draft"]["releases"]}
+    assert offered[i[0]]["opening"].startswith("Small models that fit") and len(offered[i[0]]["opening"]) <= daily.OPENING
+    assert offered[i[1]]["opening"] == ""                                     # too little text to explain anything
+    assert lines[i[0]] in e["text"] and lines[i[1]] not in e["text"]           # its number isn't in anything we read
+    late = daily.compose(SAT, "https://site", many_hn(3), hooks={"lines": {i[0]: "It cost 77 dollars."}}, page=page)
+    assert i[0] not in late["hooks"]["lines"]                                 # only the part the task was shown counts
+
+
+def test_a_models_name_is_not_a_statistic(paths):
+    from bleedingedge.latest import item_id
+    i = item_id("https://n.example/0")
+    page = lambda url: "<p>We looked inside Qwen3-32B and GPT-4.1 and found 56 neurons in 9 layers. " + "More words follow here. " * 60 + "</p>"
+    go = lambda line: daily.compose(SAT, "", many_hn(1), hooks={"lines": {i: line}}, page=page)
+    assert i in go("Inside Qwen3-32B and GPT-4.1, the author found 56 neurons.")["hooks"]["lines"]
+    assert "too many numbers" in go("In Qwen3-32B, 56 neurons sit in 9 layers.")["dropped"][0]
+    assert "not in its source: 5" in go("Inside Qwen5-32B, the author found 56 neurons.")["dropped"][0]    # names are still checked
