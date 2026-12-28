@@ -25,7 +25,8 @@ MOVE = {"move": "Run one small RL fine-tune of an open model on your own task",
         "wrong_if": "By March 2027 none of the main labs or tools document RL fine-tuning for developers.",
         "first_step": {"text": "Fine-tune a small open model with GRPO on 50 of your own examples using TRL's quickstart.",
                        "url": "https://huggingface.co/docs/trl/grpo_trainer"}}
-DRAFT = {"moves": [MOVE], "latest": [{"url": LAB["url"], "line": "A model built for decisions, scoring 71.2 on its benchmark."}]}
+INSIGHT = "Tuning a model is no longer just for labs. Tools for it now come ready to use, so a small team can try."
+DRAFT = {"insight": {"from": ITEM["discussion"], "text": INSIGHT}, "moves": [MOVE], "latest": [{"url": LAB["url"], "line": "A model built for decisions, scoring 71.2 on its benchmark."}]}
 
 
 def check(draft, day=DAY):
@@ -105,6 +106,8 @@ def test_main_writes_the_brief_sections_and_the_ledger_keeping_your_marks(tmp_pa
     assert "**1. Run one small RL fine-tune of an open model on your own task** (Post-training and fine-tuning)" in text
     assert text.index("**In plain words:** Teach a small AI") < text.index("**First step, about 2 hours:**") \
         < text.index("<details><summary>Why now") < text.index("Checked 21 Mar 2027.")
+    assert text.index(f"> **This week's insight:** {INSIGHT}") < text.index(brief.GLANCE_START)     # the first thing you read
+    assert INSIGHT in brief.keep_pick(text, brief.render(DAY, 9, [], {}, DAY, [], [], None))         # and a re-run keeps it
     assert brief.glance(text).split(brief.GLANCE_END)[0].count("Run one small RL fine-tune") == 1
     assert brief.MOVES_DRAFT not in text and brief.LATEST_DRAFT not in text
     assert "[Gemini Decision 2: A frontier decision model](https://deepmind.google/blog/gemini-decision-2) (Google DeepMind, lab, 15 Dec)" in text
@@ -127,3 +130,32 @@ def test_no_moves_says_why_in_the_brief():
     out = moves.render({"moves": [], "latest": [], "none": "Nothing in the feed was new enough."}, PROF)
     assert "No move this week: Nothing in the feed was new enough." in out["moves"]
     assert out["latest"] == "Nothing from the week's feed was picked."
+
+
+@pytest.mark.parametrize("insight,why", [
+    (None, "insight: empty"),
+    ("No link given.", '"from" must be a link the brief shows'),
+    ({"from": "https://elsewhere.example", "text": INSIGHT}, '"from" must be a link the brief shows'),
+    ({"from": LAB["url"], "text": "word " * 31}, "over 30 words"),
+    ({"from": LAB["url"], "text": "It is right 90 times."}, "numbers not in its source: 90"),
+    ({"from": LAB["url"], "text": "It scores 71.2 now. It scores 71.2 again."}, "more than one number"),
+    ({"from": LAB["url"], "text": "Operationalize heterogeneous evaluation infrastructure utilizing sophisticated instrumentation."}, "reads at grade"),
+    ({"from": ITEM["discussion"], "text": "Run one small fine-tune of an open model on your own task."}, "repeats the first move"),
+])
+def test_a_bad_insight_is_left_out_but_costs_nothing_else(insight, why):
+    kept, dropped = check(DRAFT | {"insight": insight})
+    assert kept["insight"] == "" and len(kept["moves"]) == 1 and len(kept["latest"]) == 1
+    assert len(dropped) >= 1 and any(why in d for d in dropped), dropped
+    assert moves.render(kept, PROF)["insight"] == brief.INSIGHT_DRAFT             # an invisible comment
+
+
+def test_an_insight_cant_rest_on_a_move_that_was_dropped():
+    draft = copy.deepcopy(DRAFT)
+    draft["moves"][0]["focus"] = "robots"
+    assert check(draft)[0]["insight"] == ""
+
+
+def test_a_brief_made_before_the_insight_still_fills():
+    old = brief.render(DAY, 9, [], {}, DAY, [], [], None).replace(f"{brief.INSIGHT_START}\n{brief.INSIGHT_DRAFT}\n{brief.INSIGHT_END}\n", "")
+    text = moves.fill(old, moves.render(check(DRAFT)[0], PROF))
+    assert "Run one small RL fine-tune" in text and "insight" not in text.lower()

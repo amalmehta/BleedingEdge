@@ -56,6 +56,8 @@ STORIES_DRAFT = "_No stories written yet. The weekly task writes this section (p
 DEEP_START, DEEP_END = "<!-- deepdive:start -->", "<!-- deepdive:end -->"  # a link to this week's deep dive
 DEEP_DRAFT = "_No deep dive written yet. The weekly task writes it from the topics below (prompts/DeepDive.md)._"
 GLANCE_START, GLANCE_END = "<!-- glance:start -->", "<!-- glance:end -->"   # `brief glance` fills this last
+INSIGHT_START, INSIGHT_END = "<!-- insight:start -->", "<!-- insight:end -->"   # the week's insight (bleedingedge/moves.py)
+INSIGHT_DRAFT = "<!-- no insight yet -->"      # shows nothing: a brief without one opens with the box, as before
 GLANCE_DRAFT = "_The week in 30 seconds goes here once the sections below are written._"
 MOVES_START, MOVES_END = "<!-- moves:start -->", "<!-- moves:end -->"      # bleedingedge/moves.py writes these two
 MOVES_DRAFT = "_No moves written yet. The weekly task writes them (prompts/Moves.md)._"
@@ -318,6 +320,7 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
          (f"Week {week} of {TRIAL_WEEKS} of the trial." if week <= TRIAL_WEEKS else
           f"Week {week}. The {TRIAL_WEEKS}-week trial is over and you chose to keep the brief (docs/TrialReview.md).")
          + " Applied AI first, tailored to data/Profile.json; robotics second, as a shorter track.", "",
+         INSIGHT_START, INSIGHT_DRAFT, INSIGHT_END, "",
          GLANCE_START, GLANCE_DRAFT, GLANCE_END, "",
          "## Start doing now", "", MOVES_START, MOVES_DRAFT, MOVES_END, "",
          "## Tools and labs this week", "",
@@ -388,7 +391,7 @@ def keep_pick(old: str, new: str) -> str:
     for start, end, draft in ((PICK_START, PICK_END, "_Not written yet."), (OPPS_START, OPPS_END, OPPS_DRAFT),
                               (STORIES_START, STORIES_END, STORIES_DRAFT), (DEEP_START, DEEP_END, DEEP_DRAFT),
                               (MOVES_START, MOVES_END, MOVES_DRAFT), (LATEST_START, LATEST_END, LATEST_DRAFT),
-                              (GLANCE_START, GLANCE_END, GLANCE_DRAFT)):
+                              (INSIGHT_START, INSIGHT_END, INSIGHT_DRAFT), (GLANCE_START, GLANCE_END, GLANCE_DRAFT)):
         if start not in old or end not in old or start not in new:
             continue
         kept = old.split(start, 1)[1].split(end, 1)[0]
