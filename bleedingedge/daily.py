@@ -57,6 +57,7 @@ import hashlib
 import html
 import json
 import re
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -85,6 +86,7 @@ FRAGMENTS = br.ROOT / "data" / "Fragments.csv"  # mined phrases that aren't topi
 LOOKBACK = 7                                  # days of submissions to look at
 TOPICS = 4                                    # the pick plus up to 3 other early topics
 PER_TOPIC = 3                                 # papers per topic the task may write about
+OFFLINE = 75                                  # exit code that asks scripts/morning.py to wait for the internet and try again
 BUDGET = 80                                   # seconds of fetching per compose: the runner stops a try at 180 (scripts/morning.py)
 PAPERS = 3                                    # papers listed per email, over all topics (invented; 3 per topic until 2026-12-26)
 STORIES = 4                                   # updates offered as a story on a day without a step: the first whose page can be read
@@ -188,9 +190,11 @@ class Live:
 
     def __init__(self, budget: float = BUDGET, get=get_text, clock=time.monotonic):
         self.end, self.get, self.clock, self.down = clock() + budget, get, clock, set()
+        self.asked, self.silent = set(), set()              # sites tried, and those that gave no answer at all
 
     def __call__(self, url: str, tries: int | None = None) -> str:
         host, arxiv = urlparse(url).netloc, "arxiv.org" in url
+        self.asked.add(host)
         if host in self.down or self.clock() >= self.end:
             tries = 0                                       # the cache, or an error
         elif tries is None:
@@ -204,11 +208,27 @@ class Live:
             raise
         except OSError:                                     # timed out, refused or no network
             self.down.add(host)
+            self.silent.add(host)
             raise
+
+    def cut_off(self) -> bool:
+        """Most sites gave no answer at all: that's this Mac's connection, not the sites."""
+        return len(self.silent) > len(self.asked) / 2
 
     def page(self, url: str) -> str:
         """A story's page: one try, since many sites block readers."""
         return self(url, tries=1)
+
+
+def online(connect=socket.create_connection) -> bool:
+    """Whether any of three unrelated sites can be reached. Quick, so an offline morning doesn't spend BUDGET."""
+    for host in ("export.arxiv.org", "github.com", "huggingface.co"):
+        try:
+            connect((host, 443), timeout=5).close()
+            return True
+        except OSError:
+            continue
+    return False
 
 
 def new_papers(day: date, fetch=get_text, missed: list[str] | None = None) -> dict[str, list[dict]]:
@@ -1071,9 +1091,16 @@ if __name__ == "__main__":
         empty = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
         hooks = json.loads(a.hooks.read_text()) if a.hooks else None
         live = Live()
+        offline = "OFFLINE: this Mac has no internet connection, so nobody knows yet whether there's anything new"
+        if not a.no_fetch and not online():
+            print(offline)
+            raise SystemExit(OFFLINE)
         e = compose(a.date, a.site, (lambda url: empty) if a.no_fetch else live, hooks,
                     (lambda url: None) if a.no_fetch else get_image,
                     (lambda url: "") if a.no_fetch else live.page)
+        if not a.no_fetch and live.cut_off():                # it dropped part-way: never call that a quiet day
+            print(offline)
+            raise SystemExit(OFFLINE)
         print(f"send: {str(e['send']).lower()}" + (f" | subject: {e['subject']}" if e["send"] else " | nothing new today"))
         if e["missed"]:
             print(f"note: arXiv didn't answer for {', '.join(e['missed'])}; those papers will come in a later email")

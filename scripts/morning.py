@@ -34,6 +34,9 @@ MAIN = "origin/main"
 LIMIT = 180          # seconds per try
 TRIES = 3
 GAP = 300            # seconds between tries
+OFFLINE = 75         # a command's exit code for "no internet" (bleedingedge/daily.py)
+WAIT = 60            # seconds between looks for the internet
+WAITS = 15           # looks before giving up
 PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
 LINKS = ("data/cache", "data/private", "site")
 KEPT_DIRS = ("data/steps", "data/briefs", "data/moves")              # one new file per Monday
@@ -165,11 +168,22 @@ def cause(output, cwd):
     return "uv starts, so the command itself is slow or waiting on a site. Its last output: " + last[0][:200]
 
 
-def run(args, cwd, limit=LIMIT, tries=TRIES, gap=GAP, prefix=("uv", "run", "python", "-m")):
-    """Retries only a try that ran out of time. A command that fails says why itself, and would fail again."""
+def run(args, cwd, limit=LIMIT, tries=TRIES, gap=GAP, prefix=("uv", "run", "python", "-m"), wait=WAIT):
+    """Retries a try that ran out of time, and waits for the internet when the command says there is none (a
+    Mac that has just woken). Any other failure says why itself, and would fail again."""
     cmd = [*prefix, "bleedingedge." + args[0], *args[1:]]
+    waits = 0
     for k in range(1, tries + 1):
         code, out = bounded(cmd, cwd, limit)
+        while code == OFFLINE and waits < WAITS:
+            waits += 1
+            time.sleep(wait)
+            code, out = bounded(cmd, cwd, limit)
+        if code == OFFLINE:
+            print("GAVE UP: no internet after %d looks, %ds apart." % (waits + 1, wait), flush=True)
+            return code
+        if code is not None and waits:
+            print("note: waited for the internet (%d looks)" % waits, flush=True)
         if code is not None:
             print(out, end="", flush=True)
             return code

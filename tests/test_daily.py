@@ -482,6 +482,33 @@ def test_a_site_that_is_down_is_asked_once_and_the_budget_ends_fetching():
     assert tried("https://fine.example") == 0
 
 
+def test_no_internet_is_told_apart_from_a_few_sites_being_down():
+    from urllib.error import HTTPError, URLError
+    def reading(dead, refused=()):
+        def get(url, **_):
+            host = url.split("/")[2]
+            if host in dead:
+                raise URLError("nodename nor servname provided")
+            if host in refused:
+                raise HTTPError(url, 403, "no", {}, None)
+            return "ok"
+        live = daily.Live(get=get)
+        for h in "abcdef":
+            try:
+                live(f"https://{h}/x")
+            except OSError:
+                pass
+        return live.cut_off()
+    assert reading("abcdef") and reading("cdef")                          # cached pages don't hide a lost connection
+    assert not reading("ab") and not reading("", "abcdef")                # an outage or a refusal is an answer
+    def nowhere(*_, **__):
+        raise OSError("no route")
+    class Reached:
+        def close(self): pass
+    assert daily.online(lambda addr, timeout: Reached() if addr[0] == "github.com" else nowhere())
+    assert not daily.online(nowhere)
+
+
 def many_hn(n):
     hits = [{"objectID": str(i), "title": f"New LLM number {i}", "url": f"https://n.example/{i}", "points": 900 - i,
              "created_at": "2026-11-28T03:00:00Z"} for i in range(n)]
