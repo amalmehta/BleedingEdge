@@ -167,6 +167,15 @@ def test_news_needs_your_field_and_an_event_and_puts_deals_first(sources):
     assert not any(i["kind"] == "news" for i in pool)             # a move can't rest on a headline
 
 
+def test_deals_cover_last_monday_to_today_and_keep_other_fields_last(sources):
+    latest.SOURCES.write_text(SOURCES + "Paper,news,feed,https://news.example/rss,,\nDown,news,feed,https://broken.example/news,,\n")
+    fetch, said = lambda url: NEWS if "news.example" in url else get(url), []
+    ids = lambda day: [i["url"][-1] for i in latest.deals(day, fetch, log=said.append)]
+    assert ids(date(2026, 12, 21)) == ["2", "1", "4"]            # 14 Dec, the Monday before, still counts
+    assert ids(date(2026, 12, 22)) == ["2", "4"]
+    assert said[0].startswith("source failed: Down")
+
+
 def test_links_lose_their_tracking_and_nothing_else():
     u = latest.untracked
     assert u("https://s.org/a?referrer=https%3A%2F%2Fvix.ing%2F") == "https://s.org/a"
