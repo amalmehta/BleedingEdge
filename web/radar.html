@@ -132,6 +132,10 @@
 .br-navbtn:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 1px; }
 @media (hover: hover) { .br-navbtn:not(:disabled):hover { background: var(--br-wash); } }
 .br-today-lead { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.25; margin: 0; max-width: 34ch; text-wrap: balance; }
+.br-insight { border-left: 4px solid var(--br-clay); padding: 2px 0 2px 14px; display: grid; gap: 4px; max-width: 60ch; }
+.br-insight[hidden] { display: none; }
+.br-insight p { margin: 0; }
+.br-insight-text { font-family: var(--font-anthropic-serif); font-size: 1.3em; line-height: 1.4; }
 .br-today-from { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-today-counts { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); font-variant-numeric: tabular-nums; }
 .br-today-counts b { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
@@ -200,6 +204,10 @@
     </div>
     <p class="br-help" id="td-empty" hidden>No email has gone out in the last 14 days. When there's something new, it shows up here in the morning: new papers, updates from labs and tools, and deadlines.</p>
     <p class="br-help br-bad" id="td-failed" hidden>The day's papers didn't load. Reload the page to try again.</p>
+    <div class="br-insight" id="td-insight" hidden>
+      <p class="br-eyebrow">The day's insight</p>
+      <p class="br-insight-text" data-draw="td-insight" data-source="days" data-field="insight"></p>
+    </div>
     <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
     <p class="br-today-from" id="td-from" data-draw="td-from"></p>
     <p class="br-today-counts" id="td-counts"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new papers · <b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topics · <b data-draw="td-updates-n" data-source="days" data-field="updates">—</b> updates · <b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadlines</p>
@@ -218,7 +226,7 @@
       <ul class="br-today-list" data-draw="td-dl-list" data-source="days"></ul>
     </div>
     <p class="br-today-next" id="td-next"><span class="br-eyebrow">Tomorrow · </span><span data-draw="td-next" data-source="days" data-field="next">—</span></p>
-    <p class="br-help">Papers submitted in the last 7 days whose title or abstract contains the topic's words, each shown on one day only. Open a paper to read its abstract. The headline and the line under a paper are written by Claude from the abstract, and kept only if every number in them appears there. Beside each topic: its papers per 4 weeks over about 3 years, so you can see whether today's papers sit on a rise.</p>
+    <p class="br-help">Papers submitted in the last 7 days whose title or abstract contains the topic's words, each shown on one day only. Open a paper to read its abstract. The insight, the headline and the line under a paper or an update are written by Claude from its source, and kept only if every number in them appears there. Beside each topic: its papers per 4 weeks over about 3 years, so you can see whether today's papers sit on a rise.</p>
   </section>
 
   <section class="br-card" id="pick" aria-labelledby="pick-topic">
@@ -916,6 +924,7 @@
     set('#td-empty', !none);
     set('#td-failed', !failed);
     set('#td-lead, #td-counts, #td-papers', none || failed);
+    set('#td-insight', !(r && r.insight));
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
     set('#td-updates', !(r && num(r.updates) > 0));
@@ -937,6 +946,7 @@
     });
   }
   dayText('td-date', 'date', (v) => long(window.brFmt.parse(v)));
+  dayText('td-insight', 'insight', (v) => v);
   dayText('td-papers', 'papers');
   dayText('td-topics-n', 'topics');
   dayText('td-updates-n', 'updates');
@@ -1153,7 +1163,7 @@
       }
       const m = document.createElement('span');
       m.className = 'br-update-meta';
-      m.textContent = x.source + (num(x.points) ? ` · ${num(x.points)} points` : '');
+      m.textContent = x.source + (x.from_day ? ` · from ${window.brFmt.day(x.from_day)}` : '') + (num(x.points) ? ` · ${num(x.points)} points` : '');
       li.appendChild(m);
       return li;
     };

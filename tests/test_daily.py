@@ -525,6 +525,7 @@ def test_the_days_insight_comes_first_and_rests_on_something_shown(paths):
     e = run({"from": i[0], "text": good})
     t = e["text"]
     assert t.index("TODAY'S INSIGHT") < t.index("FROM LABS AND TOOLS") and t.index(good) < t.index("New LLM number 0")
+    assert e["day"]["insight"] == good                                               # the Today page opens with it too
     assert f'overflow:hidden">{good}</div>' in e["html"]                             # the inbox preview line
     for bad, why in (({"from": i[1], "text": good}, "shown in this email"), (good, "shown in this email"),
                      ({"from": i[0], "text": "It refuses 73 requests."}, "numbers not in its source"),
