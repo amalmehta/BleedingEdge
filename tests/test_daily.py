@@ -699,3 +699,20 @@ def test_a_models_name_is_not_a_statistic(paths):
     assert i in go("Inside Qwen3-32B and GPT-4.1, the author found 56 neurons.")["hooks"]["lines"]
     assert "too many numbers" in go("In Qwen3-32B, 56 neurons sit in 9 layers.")["dropped"][0]
     assert "not in its source: 5" in go("Inside Qwen5-32B, the author found 56 neurons.")["dropped"][0]    # names are still checked
+
+
+def test_a_missed_monday_brief_is_named_on_its_step_days(paths, monkeypatch):
+    note, wed, papers = "Monday's brief (23 Nov) wasn't made", date(2026, 11, 25), fetch_map({"%22flow%20policies%22": feed(("2611.00010", "B0"))})
+    assert daily.no_brief(wed) == ""                                               # it was made; Wednesday just has no piece
+    for d in ("steps", "briefs"):
+        (paths / d / "2026-11-23.json").unlink()
+    e = daily.compose(wed, "", papers)
+    assert e["send"] and note in e["text"] and "press Run now" in e["html"]
+    assert daily.compose(wed, "", lambda url: EMPTY)["send"] is False              # the note alone never sends an email
+    assert note not in daily.compose(SAT, "", papers)["text"]                      # no step was due
+    (paths / "moves").mkdir(exist_ok=True)
+    (paths / "moves" / "2026-11-24.json").write_text("{}")                         # run a day late
+    assert daily.no_brief(wed) == ""
+    (paths / "moves" / "2026-11-24.json").unlink()
+    monkeypatch.setattr(brief, "KEPT", False)                                      # stopped on purpose
+    assert daily.no_brief(wed) == ""
