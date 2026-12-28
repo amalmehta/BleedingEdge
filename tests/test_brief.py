@@ -214,6 +214,14 @@ def test_the_30_second_box_repeats_the_briefs_own_sections():
     assert brief.glance(brief.glance(full)) == brief.glance(full)
 
 
+def test_the_box_prefers_an_opportunity_open_to_anyone():
+    phd = "- **Fellowship:** [PhD award](https://p). Deadline 15 Jan. Only for: full-time PhD students. Fits: evals."
+    job = "- **Job:** [Engineer](https://j). Rolling. Check: no degree stated."
+    assert brief.apply_to(f"{phd}\n{job}") == "[Engineer](https://j)"
+    assert brief.apply_to(phd) == "[PhD award](https://p) (only for full-time PhD students)"
+    assert brief.apply_to("None this week") == ""
+
+
 def test_topic_tables_lead_with_growth_and_fold_the_rest():
     r = {"topic": "robot hands", "score": 2.5, "mode": "trend", "arxiv": [1, 2, 3], "github": [1, 1, 1], "early": True,
          "g_burst_arxiv": 1.0, "g_burst_github": 1.0, "g_trend_arxiv": 7.0, "g_trend_github": 3.0, "first_flag": "2026-07-06"}
@@ -250,6 +258,8 @@ def test_an_outage_costs_robotics_not_the_brief(tmp_path, monkeypatch):
     for draft in (brief.MOVES_DRAFT, brief.LATEST_DRAFT, brief.OPPS_DRAFT, brief.STORIES_DRAFT):
         text = text.replace(draft, "**1. Written.**")
     out.write_text(text)
+    assert not notify.finished(out)            # the 30-second box is still empty
+    out.write_text(brief.glance(text))
     assert notify.finished(out) and "No robotics pick this week" in brief.glance(text)
 
     # GitHub down says so too, and a later good run fills robotics in and keeps what was written.
