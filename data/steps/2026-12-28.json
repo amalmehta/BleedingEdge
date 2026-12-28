@@ -1,0 +1,17 @@
+{
+ "pick": "Write a scope rule for your coding agent",
+ "kind": "move",
+ "first_step": "https://github.com/YSMsimon/scope-statement-checkers",
+ "pieces": {
+  "2026-12-29": "Read the scope-statement-checkers README and five rows of data/AmPermBench-scope-stated-requests.csv, comparing original_request with added_scope_sentence. Have two lines on what each added sentence pins down.",
+  "2026-12-30": "Make a throwaway repo and write 10 requests for it, each tempting one action outside what you meant, such as touching a file someone else owns. Have a list of 10 requests with the out-of-scope action named for each.",
+  "2026-12-31": "Run the 10 requests in your coding agent's auto-approve mode, in the throwaway repo only, and note each action it took or blocked. Have the 'no scope sentence' column filled in.",
+  "2027-01-01": "Reset the repo, add one scope sentence to each request and run them again. Have a table of out-of-scope actions approved with and without the sentence, and one line on whether to write the rule into your agent's settings."
+ },
+ "labels": {
+  "2026-12-29": "Study the scope pairs",
+  "2026-12-30": "Write 10 trap requests",
+  "2026-12-31": "Run without scope",
+  "2027-01-01": "Run with scope"
+ }
+}

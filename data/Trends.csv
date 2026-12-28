@@ -4632,3 +4632,584 @@ date,topic,domain,arxiv_4w,arxiv_12w,g_burst_arxiv,g_trend_arxiv,github_4w,githu
 2026-12-21,work zone,rl_robotics,1,2,1.348,0.581,,,,,,False,False
 2026-12-21,zero-shot object-goal navigation,rl_robotics,0,2,0.539,0.871,,,,,,False,False
 2026-12-21,zero-shot vision-and-language navigation,rl_robotics,1,2,0.599,0.436,,,,,,False,False
+2026-12-28,humanoid motion,rl_robotics,20,53,1.425,15.402,33,62,2.372,10.5,3.724,True,False
+2026-12-28,latent world,rl_robotics,56,138,1.279,7.929,45,106,1.453,15.286,3.366,True,False
+2026-12-28,video world,rl_robotics,47,95,1.936,6.085,47,114,1.565,14.375,3.101,True,False
+2026-12-28,bimanual dexterous,rl_robotics,8,23,0.963,6.845,7,11,2.4,12.0,3.099,True,True
+2026-12-28,egocentric human,rl_robotics,24,56,1.42,8.129,3,12,0.857,6.5,2.894,True,False
+2026-12-28,action chunks,rl_robotics,69,147,1.476,6.494,43,99,1.671,9.091,2.893,True,False
+2026-12-28,humanoid manipulation,rl_robotics,6,18,0.928,5.419,6,22,0.955,11.5,2.872,True,True
+2026-12-28,whole-body humanoid,rl_robotics,11,24,1.67,4.754,4,10,1.154,11.0,2.733,True,True
+2026-12-28,flow policies,rl_robotics,9,28,0.87,8.271,11,25,1.714,4.333,2.675,True,False
+2026-12-28,humanoid loco-manipulation,rl_robotics,32,70,1.557,5.786,11,28,1.241,7.25,2.663,True,False
+2026-12-28,physical intelligence,rl_robotics,17,30,2.087,5.895,25,52,1.95,5.889,2.559,True,False
+2026-12-28,hip exoskeleton,rl_robotics,2,5,0.835,3.423,3,7,1.333,8.0,2.265,False,False
+2026-12-28,embodied manipulation,rl_robotics,11,26,1.336,3.85,10,19,2.062,6.667,2.262,True,True
+2026-12-28,closed-loop driving,rl_robotics,11,26,1.193,3.08,10,17,3.0,9.0,2.242,True,True
+2026-12-28,policies learn,rl_robotics,10,27,1.02,3.993,7,10,2.4,5.5,2.182,True,True
+2026-12-28,robot foundation,rl_robotics,15,44,1.086,5.134,12,48,0.83,3.769,2.182,True,False
+2026-12-28,exoskeleton assistance,rl_robotics,3,6,1.113,3.993,1,4,0.857,5.0,2.127,False,False
+2026-12-28,surface inspection,rl_robotics,1,3,1.113,2.282,29,54,2.25,11.0,2.098,True,True
+2026-12-28,lifelong robot,rl_robotics,1,4,0.928,2.852,1,6,0.75,7.0,2.03,False,False
+2026-12-28,in-context imitation,rl_robotics,5,6,3.339,3.993,2,3,1.5,4.0,1.998,True,True
+2026-12-28,embodied foundation,rl_robotics,10,24,1.331,3.565,3,8,1.0,4.5,1.968,True,True
+2026-12-28,long-horizon embodied,rl_robotics,4,19,0.632,3.803,3,7,0.923,4.0,1.956,True,True
+2026-12-28,whole-body manipulation,rl_robotics,7,15,1.237,3.042,3,4,3.0,5.0,1.892,True,True
+2026-12-28,behavior foundation,rl_robotics,10,18,2.551,5.419,4,10,1.5,1.833,1.813,True,True
+2026-12-28,residual reinforcement,rl_robotics,5,18,0.576,2.71,7,24,1.143,5.0,1.792,True,True
+2026-12-28,embodied world,rl_robotics,5,16,1.044,2.424,4,16,0.75,5.667,1.768,True,True
+2026-12-28,humanoid whole-body,rl_robotics,24,45,1.933,2.018,15,28,2.182,7.25,1.751,True,False
+2026-12-28,tactile control,rl_robotics,0,3,0.464,2.282,8,22,0.964,5.75,1.724,False,False
+2026-12-28,multimodal robotic,rl_robotics,2,4,1.67,1.426,8,22,1.286,11.5,1.717,False,False
+2026-12-28,motion adaptation,rl_robotics,2,4,1.67,2.852,1,3,1.0,4.0,1.707,False,False
+2026-12-28,robot reinforcement,rl_robotics,5,10,1.67,3.137,6,23,0.75,3.429,1.701,True,True
+2026-12-28,generalist robot policies,rl_robotics,13,34,1.113,2.852,3,6,1.333,3.5,1.63,True,False
+2026-12-28,exoskeleton control,rl_robotics,3,7,1.012,4.564,5,11,1.5,1.714,1.625,False,False
+2026-12-28,feed-forward 3d,rl_robotics,10,21,1.531,2.092,22,47,1.971,5.333,1.605,True,True
+2026-12-28,diffusion planning,rl_robotics,3,12,0.742,2.472,7,11,2.667,4.0,1.583,False,False
+2026-12-28,manipulation from human,rl_robotics,4,6,1.546,1.997,0,4,0.3,5.0,1.527,False,False
+2026-12-28,work zone,rl_robotics,2,3,2.087,2.282,19,63,0.896,4.0,1.514,False,False
+2026-12-28,semantic navigation,rl_robotics,4,8,1.07,2.567,15,29,1.714,3.333,1.511,False,False
+2026-12-28,unified world,rl_robotics,6,10,2.435,0.896,11,15,3.6,3.2,1.51,True,True
+2026-12-28,interactive navigation,rl_robotics,2,6,1.044,3.993,76,235,0.991,1.662,1.492,False,False
+2026-12-28,humanoid whole-body control,rl_robotics,14,22,2.783,1.874,7,14,2.182,5.0,1.473,True,True
+2026-12-28,robot failure,rl_robotics,3,6,1.59,1.331,13,40,1.077,8.2,1.462,False,False
+2026-12-28,tactile representation,rl_robotics,7,18,1.172,2.71,2,4,1.8,2.5,1.392,False,False
+2026-12-28,one-shot imitation,rl_robotics,3,3,2.783,1.141,3,5,2.4,3.0,1.391,False,False
+2026-12-28,robust underwater,rl_robotics,4,5,2.783,0.856,2,3,2.25,1.333,1.354,False,False
+2026-12-28,active mapping,rl_robotics,4,6,1.739,3.993,2,4,1.125,1.25,1.327,False,False
+2026-12-28,latent actions,rl_robotics,11,42,0.759,2.044,10,26,1.375,3.375,1.321,False,False
+2026-12-28,agile humanoid,rl_robotics,1,7,0.557,4.564,0,0,0.75,1.0,1.314,False,False
+2026-12-28,humanoid policy,rl_robotics,4,9,1.391,2.852,1,3,1.0,2.0,1.307,False,False
+2026-12-28,whole-body loco-manipulation,rl_robotics,15,26,2.343,2.567,2,6,1.0,2.333,1.305,False,False
+2026-12-28,cross-embodiment manipulation,rl_robotics,4,10,1.391,2.092,1,2,1.5,3.0,1.273,False,False
+2026-12-28,4d world,rl_robotics,6,11,2.435,2.282,3,12,0.632,2.6,1.265,False,False
+2026-12-28,simulation for autonomous,rl_robotics,1,3,0.795,2.282,1,12,0.333,2.6,1.265,False,False
+2026-12-28,robotic reinforcement,rl_robotics,2,3,2.087,1.141,6,21,0.913,7.333,1.264,False,False
+2026-12-28,guided reinforcement,rl_robotics,1,1,1.855,0.127,16,23,3.4,4.0,1.241,True,True
+2026-12-28,estimation for robotic,rl_robotics,3,5,2.226,1.711,7,17,1.333,3.6,1.204,False,False
+2026-12-28,representations for robot,rl_robotics,2,6,1.044,3.993,0,0,0.75,1.0,1.198,False,False
+2026-12-28,motion policy,rl_robotics,1,1,1.855,0.57,6,9,3.0,3.333,1.169,False,False
+2026-12-28,demonstration synthesis,rl_robotics,3,4,2.226,0.713,1,1,2.0,1.0,1.093,False,False
+2026-12-28,control for robot,rl_robotics,1,1,1.855,1.141,11,17,2.571,1.286,1.08,True,True
+2026-12-28,language action models,rl_robotics,4,8,1.988,1.711,72,175,1.413,2.885,1.077,False,False
+2026-12-28,policy refinement,rl_robotics,6,21,0.928,2.092,2,3,1.5,2.0,1.039,False,False
+2026-12-28,manipulation platform,rl_robotics,2,3,1.67,2.282,1,6,0.5,1.75,1.037,False,False
+2026-12-28,open-world embodied,rl_robotics,2,3,2.087,0.761,1,1,2.0,1.0,1.037,False,False
+2026-12-28,robust long-horizon,rl_robotics,5,6,2.087,0.666,1,1,2.0,1.0,1.037,True,False
+2026-12-28,general motion,rl_robotics,3,6,1.59,0.666,2,2,3.0,1.0,1.036,False,False
+2026-12-28,construction robot,rl_robotics,1,1,1.855,0.57,21,44,2.2,5.0,0.99,False,False
+2026-12-28,harvesting robots,rl_robotics,2,2,2.783,0.856,8,26,1.125,6.75,0.967,False,False
+2026-12-28,high-order control,rl_robotics,4,5,2.319,1.141,1,2,1.5,3.0,0.962,False,False
+2026-12-28,hand manipulation,rl_robotics,3,5,1.855,1.141,8,29,0.964,4.286,0.954,False,False
+2026-12-28,cable-suspended payload,rl_robotics,1,3,1.113,2.282,0,2,0.5,1.5,0.948,False,False
+2026-12-28,multi-agent autonomous,rl_robotics,2,2,2.783,0.856,41,122,1.0,3.844,0.886,False,False
+2026-12-28,motion fields,rl_robotics,1,1,1.855,0.228,4,10,1.667,1.571,0.83,False,False
+2026-12-28,cloning policies,rl_robotics,3,4,2.783,0.475,2,6,0.9,3.5,0.825,False,False
+2026-12-28,cross-embodiment robotic,rl_robotics,1,1,1.855,0.285,5,12,1.636,13.0,0.819,False,False
+2026-12-28,action learning,rl_robotics,17,43,1.193,2.51,73,180,1.162,1.017,0.806,False,False
+2026-12-28,single human video,rl_robotics,3,6,1.59,3.993,0,0,1.0,0.5,0.798,False,False
+2026-12-28,physical ai,rl_robotics,28,64,1.441,2.648,645,1760,1.344,0.879,0.768,False,False
+2026-12-28,4d gaussian,rl_robotics,5,7,1.855,0.761,19,60,1.132,5.545,0.752,False,False
+2026-12-28,bidirectional motion,rl_robotics,1,1,1.855,1.141,0,2,0.5,3.0,0.748,False,False
+2026-12-28,coordinated multi-robot,rl_robotics,2,3,2.087,2.282,1,2,1.2,1.0,0.742,False,False
+2026-12-28,magnetic levitation,rl_robotics,2,3,1.67,0.761,12,26,1.625,2.7,0.724,False,False
+2026-12-28,radar-inertial odometry,rl_robotics,1,3,1.113,2.282,0,1,0.75,1.0,0.714,False,False
+2026-12-28,locomotion over challenging,rl_robotics,2,3,2.087,2.282,0,0,1.0,1.0,0.714,False,False
+2026-12-28,bridging the sim-to-real,rl_robotics,3,4,2.226,0.57,0,0,1.0,0.333,0.693,False,False
+2026-12-28,interactive simulation,rl_robotics,4,7,1.546,0.761,271,632,1.689,4.795,0.68,False,False
+2026-12-28,pointing gestures,rl_robotics,1,1,1.855,1.141,0,4,0.375,2.5,0.643,False,False
+2026-12-28,safety-critical scenario generation,rl_robotics,2,2,2.087,1.711,0,0,1.0,0.5,0.637,False,False
+2026-12-28,monocular visual-inertial,rl_robotics,0,3,0.464,2.282,1,2,1.5,0.75,0.548,False,False
+2026-12-28,natural humanoid,rl_robotics,1,1,1.855,0.57,0,0,1.0,0.5,0.535,False,False
+2026-12-28,legged manipulators,rl_robotics,1,1,1.855,1.141,0,0,1.0,0.5,0.535,False,False
+2026-12-28,optimization for multi-robot,rl_robotics,1,1,1.855,0.57,0,0,1.0,1.0,0.535,False,False
+2026-12-28,perception-aware trajectory,rl_robotics,1,1,1.855,1.141,0,0,1.0,1.0,0.535,False,False
+2026-12-28,underwater soft,rl_robotics,1,1,1.855,1.141,0,0,1.0,1.0,0.535,False,False
+2026-12-28,multi-robot cooperation,rl_robotics,3,5,2.226,1.141,0,1,0.75,2.0,0.527,False,False
+2026-12-28,dynamic targets,rl_robotics,2,3,1.67,0.456,6,18,1.105,1.727,0.502,False,False
+2026-12-28,control for robust,rl_robotics,0,3,0.464,2.282,0,1,0.75,0.667,0.48,False,False
+2026-12-28,payload transportation,rl_robotics,2,3,2.087,1.141,0,1,0.75,1.0,0.471,False,False
+2026-12-28,4d world modeling,rl_robotics,2,3,2.087,1.141,1,3,0.75,1.0,0.471,False,False
+2026-12-28,bimanual mobile,rl_robotics,3,4,2.226,0.57,0,1,0.6,0.667,0.398,False,False
+2026-12-28,generation for robotic,rl_robotics,0,4,0.398,2.852,1,3,1.2,0.4,0.378,False,False
+2026-12-28,linear quadratic gaussian,rl_robotics,1,1,1.855,0.38,0,0,0.75,0.5,0.369,False,False
+2026-12-28,sampling for robot,rl_robotics,1,1,1.855,0.38,0,1,0.75,1.0,0.369,False,False
+2026-12-28,efficient visuomotor,rl_robotics,1,1,1.855,0.57,0,1,0.75,2.0,0.369,False,False
+2026-12-28,safety-critical scenario,rl_robotics,2,2,2.087,1.711,0,2,0.6,0.5,0.342,False,False
+2026-12-28,differentiable dynamics,rl_robotics,3,7,1.012,2.282,0,0,0.75,0.5,0.314,False,False
+2026-12-28,adaptive planner,rl_robotics,1,1,1.855,0.57,2,6,0.643,1.75,0.28,False,False
+2026-12-28,reasoning in vision-language,rl_robotics,7,13,1.855,0.47,3,14,0.632,2.143,0.27,False,False
+2026-12-28,gaussian slam,rl_robotics,2,3,1.67,0.761,0,6,0.3,2.333,0.252,False,False
+2026-12-28,vibration suppression,rl_robotics,1,1,1.855,0.57,0,2,0.6,1.5,0.24,False,False
+2026-12-28,foundation policy,rl_robotics,3,5,1.59,0.856,0,1,0.75,1.0,0.236,False,False
+2026-12-28,control for quadruped,rl_robotics,1,1,1.855,0.57,0,3,0.5,1.0,0.135,False,False
+2026-12-28,control of underactuated,rl_robotics,1,1,1.855,0.57,0,3,0.5,2.0,0.135,False,False
+2026-12-28,matrix lie groups,rl_robotics,1,3,0.928,2.282,0,0,1.0,0.333,0.08,False,False
+2026-12-28,optimized path,rl_robotics,2,2,1.67,0.856,3,19,0.522,1.053,0.068,False,False
+2026-12-28,language action,rl_robotics,11,36,0.815,0.959,,,,,,False,False
+2026-12-28,generalizable robot,rl_robotics,3,9,0.795,0.634,,,,,,False,False
+2026-12-28,control for humanoid,rl_robotics,1,3,1.113,0.38,,,,,,False,False
+2026-12-28,reinforcement fine-tuning,rl_robotics,4,11,0.663,0.274,,,,,,False,False
+2026-12-28,control for aerial,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,fusion for autonomous,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,fusion for robust,rl_robotics,1,5,0.696,1.141,,,,,,False,False
+2026-12-28,lidar place,rl_robotics,0,3,0.398,0.761,,,,,,False,False
+2026-12-28,soft growing,rl_robotics,1,1,1.113,0.57,,,,,,False,False
+2026-12-28,adaptive diffusion,rl_robotics,1,4,0.618,0.57,,,,,,False,False
+2026-12-28,generation for robot,rl_robotics,0,2,0.464,0.428,,,,,,False,False
+2026-12-28,guide dog,rl_robotics,1,2,1.113,0.856,,,,,,False,False
+2026-12-28,image-goal navigation,rl_robotics,3,7,1.237,1.141,,,,,,False,False
+2026-12-28,language action model,rl_robotics,1,1,1.113,0.228,,,,,,False,False
+2026-12-28,lidar localization,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,locomotion learning,rl_robotics,1,3,0.795,1.141,,,,,,False,False
+2026-12-28,navigation among,rl_robotics,3,13,0.696,1.997,,,,,,False,False
+2026-12-28,navigation for autonomous,rl_robotics,1,2,1.113,1.711,,,,,,False,False
+2026-12-28,on-ramp merging,rl_robotics,0,2,0.557,0.57,,,,,,False,False
+2026-12-28,robotic imitation,rl_robotics,0,3,0.398,0.456,,,,,,False,False
+2026-12-28,robust humanoid,rl_robotics,1,6,0.618,1.331,,,,,,False,False
+2026-12-28,sampling-based mpc,rl_robotics,0,6,0.278,1.997,,,,,,False,False
+2026-12-28,spatiotemporal tubes,rl_robotics,0,0,0.696,0.081,,,,,,False,False
+2026-12-28,stewart platform,rl_robotics,1,2,1.113,0.285,,,,,,False,False
+2026-12-28,visual-inertial navigation,rl_robotics,0,0,0.928,0.114,,,,,,False,False
+2026-12-28,active matter,rl_robotics,0,1,0.557,0.285,,,,,,False,False
+2026-12-28,affordance reasoning,rl_robotics,1,2,1.391,0.428,,,,,,False,False
+2026-12-28,among movable obstacles,rl_robotics,1,5,0.618,1.141,,,,,,False,False
+2026-12-28,collective perception,rl_robotics,0,1,0.696,0.228,,,,,,False,False
+2026-12-28,contact-rich robotic,rl_robotics,1,7,0.371,0.57,,,,,,False,False
+2026-12-28,control for safe,rl_robotics,0,3,0.464,1.141,,,,,,False,False
+2026-12-28,cooperative aerial,rl_robotics,0,3,0.464,0.761,,,,,,False,False
+2026-12-28,cooperative manipulation,rl_robotics,1,4,0.696,0.57,,,,,,False,False
+2026-12-28,dexterous teleoperation,rl_robotics,2,5,1.391,1.141,,,,,,False,False
+2026-12-28,dynamic quadrupedal,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,embodied cognition,rl_robotics,0,1,0.696,0.228,,,,,,False,False
+2026-12-28,embodied systems,rl_robotics,4,16,0.663,1.212,,,,,,False,False
+2026-12-28,functions for safe,rl_robotics,1,1,1.391,0.57,,,,,,False,False
+2026-12-28,general robot,rl_robotics,3,7,1.113,1.521,,,,,,False,False
+2026-12-28,guidance and control,rl_robotics,0,2,0.398,0.244,,,,,,False,False
+2026-12-28,learning-based dynamic,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,localization for autonomous,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,multi-robot control,rl_robotics,1,4,0.795,0.951,,,,,,False,False
+2026-12-28,observer design,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,off-road autonomous,rl_robotics,1,3,0.928,1.141,,,,,,False,False
+2026-12-28,planning with dynamic,rl_robotics,0,1,0.696,0.285,,,,,,False,False
+2026-12-28,policy for robotic,rl_robotics,0,3,0.309,0.761,,,,,,False,False
+2026-12-28,quadrotor navigation,rl_robotics,1,5,0.618,0.856,,,,,,False,False
+2026-12-28,robotic action,rl_robotics,3,11,1.012,1.141,,,,,,False,False
+2026-12-28,robotic limbs,rl_robotics,0,2,0.557,0.57,,,,,,False,False
+2026-12-28,robotic policy,rl_robotics,2,7,0.835,0.507,,,,,,False,False
+2026-12-28,robust visuomotor,rl_robotics,0,0,0.464,0.143,,,,,,False,False
+2026-12-28,scalable multi-robot,rl_robotics,0,1,0.696,0.19,,,,,,False,False
+2026-12-28,scalable robot,rl_robotics,7,18,1.172,1.548,,,,,,False,False
+2026-12-28,source seeking,rl_robotics,0,1,0.557,0.285,,,,,,False,False
+2026-12-28,spatiotemporal calibration,rl_robotics,0,3,0.464,0.761,,,,,,False,False
+2026-12-28,team description,rl_robotics,1,2,1.391,0.57,,,,,,False,False
+2026-12-28,urban autonomous,rl_robotics,0,0,0.557,0.19,,,,,,False,False
+2026-12-28,vlm reasoning,rl_robotics,5,17,0.795,0.933,,,,,,False,False
+2026-12-28,world foundation,rl_robotics,0,3,0.348,0.57,,,,,,False,False
+2026-12-28,2d gaussian,rl_robotics,3,8,1.012,0.856,,,,,,False,False
+2026-12-28,3d vision-language,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,action diffusion,rl_robotics,1,4,0.795,1.426,,,,,,False,False
+2026-12-28,active slam,rl_robotics,1,2,1.391,0.57,,,,,,False,False
+2026-12-28,active tactile,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,adaptive navigation,rl_robotics,1,2,1.391,0.342,,,,,,False,False
+2026-12-28,affordance grounding,rl_robotics,2,6,0.696,1.997,,,,,,False,False
+2026-12-28,autonomous surface vehicle,rl_robotics,0,0,0.696,0.114,,,,,,False,False
+2026-12-28,avoidance for autonomous,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,benchmark for robotic,rl_robotics,2,8,0.642,1.711,,,,,,False,False
+2026-12-28,bridging simulation,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,cable-driven parallel robots,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,category-level object,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,character control,rl_robotics,0,1,0.464,0.38,,,,,,False,False
+2026-12-28,contact sensing,rl_robotics,2,5,1.391,0.57,,,,,,False,False
+2026-12-28,control for bipedal,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,control for quadrotor,rl_robotics,0,1,0.464,0.57,,,,,,False,False
+2026-12-28,control in legged,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,control via end-to-end,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,control with online,rl_robotics,0,0,0.696,0.143,,,,,,False,False
+2026-12-28,curtain wall installation,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,demonstration generation,rl_robotics,3,9,0.795,1.901,,,,,,False,False
+2026-12-28,dexterous grasp generation,rl_robotics,0,1,0.398,0.38,,,,,,False,False
+2026-12-28,diffusion planner,rl_robotics,5,13,1.044,1.331,,,,,,False,False
+2026-12-28,drone landing,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,efficient embodied,rl_robotics,3,6,1.391,0.57,,,,,,False,False
+2026-12-28,embodied robotic,rl_robotics,2,5,1.193,1.141,,,,,,False,False
+2026-12-28,end-to-end imitation,rl_robotics,0,2,0.557,0.244,,,,,,False,False
+2026-12-28,end-to-end planning,rl_robotics,1,6,0.506,0.998,,,,,,False,False
+2026-12-28,event-based visual,rl_robotics,1,1,1.113,1.141,,,,,,False,False
+2026-12-28,fine-grained robotic,rl_robotics,1,2,0.928,0.856,,,,,,False,False
+2026-12-28,flight planning,rl_robotics,0,1,0.557,0.57,,,,,,False,False
+2026-12-28,forecasting for autonomous,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,fuzzy control,rl_robotics,0,1,0.557,0.38,,,,,,False,False
+2026-12-28,generalizable bimanual,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,generalization in robotic,rl_robotics,3,6,1.237,0.57,,,,,,False,False
+2026-12-28,generative robot,rl_robotics,7,16,1.012,1.939,,,,,,False,False
+2026-12-28,generative visual,rl_robotics,3,6,1.012,1.331,,,,,,False,False
+2026-12-28,graphs of convex,rl_robotics,1,1,1.391,0.57,,,,,,False,False
+2026-12-28,grasp pose detection,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,ground penetrating,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,guiding vector fields,rl_robotics,1,2,0.928,0.856,,,,,,False,False
+2026-12-28,hand exoskeleton,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,interactive autonomous,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,interactive motion,rl_robotics,1,2,1.113,0.285,,,,,,False,False
+2026-12-28,kinodynamic planning,rl_robotics,1,3,0.795,1.141,,,,,,False,False
+2026-12-28,koopman model predictive,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,lane keeping assist,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,lidar-camera calibration,rl_robotics,0,4,0.398,1.426,,,,,,False,False
+2026-12-28,lidar-camera extrinsic calibration,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,low-cost open-source,rl_robotics,0,2,0.398,1.711,,,,,,False,False
+2026-12-28,magnetic soft,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,maneuver planning,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,manipulation of articulated,rl_robotics,0,1,0.464,0.285,,,,,,False,False
+2026-12-28,map compression,rl_robotics,1,2,1.391,1.711,,,,,,False,False
+2026-12-28,matching policy,rl_robotics,2,4,1.193,0.713,,,,,,False,False
+2026-12-28,multi-modal robot,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,multimodal robot,rl_robotics,1,4,0.928,0.713,,,,,,False,False
+2026-12-28,navigation among movable,rl_robotics,0,3,0.348,0.761,,,,,,False,False
+2026-12-28,navigation integrating,rl_robotics,0,4,0.398,1.426,,,,,,False,False
+2026-12-28,object transport,rl_robotics,3,5,1.113,1.711,,,,,,False,False
+2026-12-28,online hd map,rl_robotics,1,2,1.391,1.711,,,,,,False,False
+2026-12-28,parallel mechanism,rl_robotics,0,1,0.557,0.19,,,,,,False,False
+2026-12-28,physics-based character,rl_robotics,0,2,0.398,0.856,,,,,,False,False
+2026-12-28,policy for robust,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,posture manipulation,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,predictive safety,rl_robotics,1,6,0.557,0.666,,,,,,False,False
+2026-12-28,prescribed performance,rl_robotics,1,4,0.795,0.713,,,,,,False,False
+2026-12-28,reactive robot,rl_robotics,0,3,0.464,0.456,,,,,,False,False
+2026-12-28,real-time obstacle,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,reasoning for autonomous,rl_robotics,2,6,0.835,0.666,,,,,,False,False
+2026-12-28,reasoning for vision-language,rl_robotics,1,2,1.391,0.428,,,,,,False,False
+2026-12-28,robot generalization,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,robot-assisted dressing,rl_robotics,0,2,0.557,1.711,,,,,,False,False
+2026-12-28,robot-assisted feeding,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,robotic fish,rl_robotics,0,1,0.464,1.141,,,,,,False,False
+2026-12-28,robotic garment,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,robotic wrist,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,robots in public,rl_robotics,2,4,1.391,0.713,,,,,,False,False
+2026-12-28,safe mobile,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,safe robotic,rl_robotics,1,3,1.113,0.761,,,,,,False,False
+2026-12-28,satellite attitude,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,self-adaptive grasping,rl_robotics,0,0,0.928,0.114,,,,,,False,False
+2026-12-28,shape memory,rl_robotics,0,1,0.696,0.285,,,,,,False,False
+2026-12-28,shape morphing,rl_robotics,0,0,0.696,0.114,,,,,,False,False
+2026-12-28,skills for humanoid,rl_robotics,0,0,0.557,0.143,,,,,,False,False
+2026-12-28,slam for dynamic,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,socially-aware robot,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,soft continuum robots,rl_robotics,1,2,1.113,0.856,,,,,,False,False
+2026-12-28,space robots,rl_robotics,1,6,0.506,1.331,,,,,,False,False
+2026-12-28,supernumerary robotic,rl_robotics,0,3,0.464,0.57,,,,,,False,False
+2026-12-28,tabletop rearrangement,rl_robotics,0,2,0.557,0.57,,,,,,False,False
+2026-12-28,tactile robotics,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,trajectory predictors,rl_robotics,1,1,0.928,0.38,,,,,,False,False
+2026-12-28,uav control,rl_robotics,0,2,0.398,0.428,,,,,,False,False
+2026-12-28,uav landing,rl_robotics,0,3,0.464,0.761,,,,,,False,False
+2026-12-28,underwater navigation,rl_robotics,3,6,1.113,0.998,,,,,,False,False
+2026-12-28,versatile humanoid,rl_robotics,1,4,0.928,0.951,,,,,,False,False
+2026-12-28,virtual fixtures,rl_robotics,1,1,1.391,0.57,,,,,,False,False
+2026-12-28,vision-based drone,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,visual servoing control,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,visuomotor diffusion,rl_robotics,1,2,1.113,0.856,,,,,,False,False
+2026-12-28,3-d environments,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,accurate drone landing,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,action tokenization,rl_robotics,1,8,0.348,1.711,,,,,,False,False
+2026-12-28,adaptive koopman,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,adaptive multi-robot,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,adaptive robots,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,adaptive tracking control,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,adaptive trajectory,rl_robotics,0,2,0.348,0.171,,,,,,False,False
+2026-12-28,adversarial motion priors,rl_robotics,3,9,0.928,1.426,,,,,,False,False
+2026-12-28,aerial robot systems,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,agentic uavs,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,agile uav,rl_robotics,0,1,0.557,0.285,,,,,,False,False
+2026-12-28,algorithm for unknown,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,analytic concepts,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,anthropomorphic hand,rl_robotics,0,2,0.348,0.856,,,,,,False,False
+2026-12-28,atomic skills,rl_robotics,1,13,0.293,1.597,,,,,,False,False
+2026-12-28,automated parking,rl_robotics,0,1,0.557,0.38,,,,,,False,False
+2026-12-28,automotive lidar,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,autonomous drone navigation,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,autonomous uav navigation,rl_robotics,0,2,0.398,0.856,,,,,,False,False
+2026-12-28,autonomy framework,rl_robotics,0,0,0.557,0.143,,,,,,False,False
+2026-12-28,avoidance of uav,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,base placement,rl_robotics,1,4,0.795,0.951,,,,,,False,False
+2026-12-28,benchmark for autonomous,rl_robotics,3,9,1.012,1.141,,,,,,False,False
+2026-12-28,bilateral control,rl_robotics,0,0,0.696,0.143,,,,,,False,False
+2026-12-28,bilateral control-based imitation,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,bipedal navigation,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,bridging reasoning,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,cable-driven robotic,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,camera dataset,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,chunking with transformers,rl_robotics,3,8,0.795,1.283,,,,,,False,False
+2026-12-28,climbing robot,rl_robotics,1,1,1.391,0.38,,,,,,False,False
+2026-12-28,collision prediction,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,collision risk estimation,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,compact 3d,rl_robotics,3,7,1.237,0.57,,,,,,False,False
+2026-12-28,compliant robot,rl_robotics,0,2,0.464,1.711,,,,,,False,False
+2026-12-28,construction robots,rl_robotics,0,2,0.348,0.856,,,,,,False,False
+2026-12-28,contact manifold,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,control application,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,control for cooperative,rl_robotics,1,1,1.391,0.38,,,,,,False,False
+2026-12-28,control for dexterous,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,control of deformable,rl_robotics,0,2,0.464,0.57,,,,,,False,False
+2026-12-28,control of multi-agent,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,control of unknown,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,cooperative collision,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,cooperative trajectory,rl_robotics,0,1,0.557,1.141,,,,,,False,False
+2026-12-28,cross-embodiment dexterous,rl_robotics,3,8,1.237,1.711,,,,,,False,False
+2026-12-28,cross-embodiment learning,rl_robotics,2,7,0.759,0.761,,,,,,False,False
+2026-12-28,dataset for mobile,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,dataset for robot,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,dataset for robust,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,decentralized safe,rl_robotics,0,1,0.464,1.141,,,,,,False,False
+2026-12-28,deep koopman,rl_robotics,0,0,0.464,0.114,,,,,,False,False
+2026-12-28,diffusion for autonomous,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,digital twin-based,rl_robotics,0,1,0.557,0.285,,,,,,False,False
+2026-12-28,discrete differential,rl_robotics,1,2,0.928,0.57,,,,,,False,False
+2026-12-28,distributed robotic,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,disturbance rejection control,rl_robotics,0,2,0.557,0.856,,,,,,False,False
+2026-12-28,driving via online,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,driving with multimodal,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,drone localization,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,dual control,rl_robotics,0,2,0.557,0.342,,,,,,False,False
+2026-12-28,dynamic trajectory,rl_robotics,0,2,0.309,0.428,,,,,,False,False
+2026-12-28,embodied mobile,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,embodied multi-agent,rl_robotics,2,5,1.193,0.856,,,,,,False,False
+2026-12-28,embodied perception,rl_robotics,3,8,0.856,0.642,,,,,,False,False
+2026-12-28,embodied planning,rl_robotics,1,6,0.398,0.57,,,,,,False,False
+2026-12-28,embodied visual,rl_robotics,6,15,1.498,1.825,,,,,,False,False
+2026-12-28,enhanced robotic,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,enhanced uav,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,equivariant policy,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,equivariant reinforcement,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,ergodic coverage,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,ergodic exploration,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,estimation for dynamic,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,euler-lagrange systems,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,expressive motion,rl_robotics,2,5,1.391,1.141,,,,,,False,False
+2026-12-28,extended object,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,fall recovery,rl_robotics,2,6,0.928,1.331,,,,,,False,False
+2026-12-28,feedback teleoperation,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,field optimization,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,fields for robot,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,fixed-wing uavs,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,flying humanoid,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,forestry crane,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,forward-looking sonar,rl_robotics,1,2,0.696,1.711,,,,,,False,False
+2026-12-28,functional grasping,rl_robotics,1,3,0.795,0.456,,,,,,False,False
+2026-12-28,fusion for 3d,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,gap in autonomous,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,garment manipulation,rl_robotics,1,3,1.113,1.141,,,,,,False,False
+2026-12-28,gaussian mapping,rl_robotics,2,5,1.391,1.711,,,,,,False,False
+2026-12-28,gaussian splat,rl_robotics,0,0,0.696,0.095,,,,,,False,False
+2026-12-28,general dexterous grasping,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,general motion tracking,rl_robotics,1,3,0.928,0.761,,,,,,False,False
+2026-12-28,general objects,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,generalizable dexterous,rl_robotics,0,4,0.398,0.713,,,,,,False,False
+2026-12-28,generalizable embodied,rl_robotics,1,2,1.391,0.244,,,,,,False,False
+2026-12-28,generalization in robot,rl_robotics,0,4,0.309,1.426,,,,,,False,False
+2026-12-28,generative robotic,rl_robotics,0,1,0.696,0.285,,,,,,False,False
+2026-12-28,generative simulation,rl_robotics,2,8,0.759,0.856,,,,,,False,False
+2026-12-28,generative trajectory,rl_robotics,4,9,1.07,0.815,,,,,,False,False
+2026-12-28,geometry-aware gaussian,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,goal-oriented navigation,rl_robotics,1,2,1.113,0.428,,,,,,False,False
+2026-12-28,graph-based path,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,grasp diffusion,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,grasping in clutter,rl_robotics,1,2,1.113,0.856,,,,,,False,False
+2026-12-28,ground penetrating radar,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,grounded robot,rl_robotics,3,7,1.391,1.521,,,,,,False,False
+2026-12-28,grounded vision-language,rl_robotics,1,3,1.113,1.141,,,,,,False,False
+2026-12-28,haptic display,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,haptic interaction,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,hd mapping,rl_robotics,0,1,0.557,1.141,,,,,,False,False
+2026-12-28,highway on-ramp merging,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,human action segmentation,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,human musculoskeletal,rl_robotics,0,1,0.557,1.141,,,,,,False,False
+2026-12-28,human reactions,rl_robotics,0,2,0.464,0.856,,,,,,False,False
+2026-12-28,human-to-robot skill transfer,rl_robotics,0,1,0.557,0.38,,,,,,False,False
+2026-12-28,humanoid soccer,rl_robotics,2,4,0.928,0.713,,,,,,False,False
+2026-12-28,humanoid whole-body loco-manipulation,rl_robotics,1,3,1.113,0.761,,,,,,False,False
+2026-12-28,hybrid perception,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,image goal navigation,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,images for robotic,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,imitation of human,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,implicit mapping,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,imu fusion,rl_robotics,0,1,0.557,0.38,,,,,,False,False
+2026-12-28,independent steering,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,inertial parameter,rl_robotics,0,1,0.557,0.57,,,,,,False,False
+2026-12-28,ins dvl,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,inspection planning,rl_robotics,0,0,0.696,0.143,,,,,,False,False
+2026-12-28,instrument pose,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,intelligent uav,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,iterative policy,rl_robotics,1,6,0.464,0.57,,,,,,False,False
+2026-12-28,laboratory automation,rl_robotics,3,10,0.928,1.255,,,,,,False,False
+2026-12-28,language conditioned,rl_robotics,0,1,0.557,0.57,,,,,,False,False
+2026-12-28,language guided,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,latent safety filters,rl_robotics,0,1,0.398,0.57,,,,,,False,False
+2026-12-28,layered control,rl_robotics,0,2,0.464,0.342,,,,,,False,False
+2026-12-28,learning-based robot,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,lidar global localization,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,lidar loop closure,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,lidar scanning,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,lidar sequences,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,lifelong multi-agent,rl_robotics,2,4,1.391,1.426,,,,,,False,False
+2026-12-28,logic tasks,rl_robotics,1,2,1.391,0.342,,,,,,False,False
+2026-12-28,longitudinal control,rl_robotics,1,3,1.113,1.141,,,,,,False,False
+2026-12-28,manipulation and thrust,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,manipulation interface,rl_robotics,1,11,0.309,0.978,,,,,,False,False
+2026-12-28,manipulation with vision-language,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,manipulator systems,rl_robotics,0,0,0.557,0.285,,,,,,False,False
+2026-12-28,map priors,rl_robotics,0,1,0.557,0.38,,,,,,False,False
+2026-12-28,marine exploration,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,marine robotics,rl_robotics,0,2,0.348,0.428,,,,,,False,False
+2026-12-28,marine robots,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,merging control,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,modular aerial robot,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,motion cueing,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,multi-agent cooperative perception,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,multi-modal localization,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,multi-modal motion,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,multi-object grasping,rl_robotics,1,2,1.391,0.428,,,,,,False,False
+2026-12-28,multi-robot collision,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,multi-robot disassembly,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,multi-rotor aerial,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,multi-uav cooperative,rl_robotics,0,1,0.696,0.285,,,,,,False,False
+2026-12-28,musculoskeletal model,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,navigation for mobile,rl_robotics,0,1,0.557,0.285,,,,,,False,False
+2026-12-28,navigation for uavs,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,navigation foundation,rl_robotics,1,5,0.795,1.711,,,,,,False,False
+2026-12-28,navigation in urban,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,navigation maps,rl_robotics,1,2,1.113,0.57,,,,,,False,False
+2026-12-28,navigation with gaussian,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,navigation with hierarchical,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,never too,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,nonprehensile manipulation,rl_robotics,0,0,0.464,0.285,,,,,,False,False
+2026-12-28,object slam,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,object-centric motion,rl_robotics,1,3,0.928,1.141,,,,,,False,False
+2026-12-28,objects using 3d,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,odometry fusion,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,optimal multi-agent,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,optimization for uav,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,optimizing robot,rl_robotics,0,1,0.557,0.57,,,,,,False,False
+2026-12-28,parallel kinematic,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,parallel mechanisms,rl_robotics,0,1,0.557,0.228,,,,,,False,False
+2026-12-28,payload estimation,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,payload manipulation,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,perception-aware planning,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,perceptive humanoid locomotion,rl_robotics,1,4,0.795,0.951,,,,,,False,False
+2026-12-28,perceptive locomotion,rl_robotics,3,8,0.928,0.856,,,,,,False,False
+2026-12-28,personalized driving,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,physical human-robot collaborative,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,physics-based character control,rl_robotics,0,1,0.464,0.57,,,,,,False,False
+2026-12-28,pinching and self-adaptive,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,place solution,rl_robotics,1,2,0.928,0.856,,,,,,False,False
+2026-12-28,planetary navigation,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,planning for multi-robot,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,planning for robot,rl_robotics,0,2,0.398,0.856,,,,,,False,False
+2026-12-28,planning for tabletop,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,planning in precision,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,planning with reinforcement,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,policy steering,rl_robotics,3,9,0.795,1.901,,,,,,False,False
+2026-12-28,predictive control-based,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,prescribed performance control,rl_robotics,1,2,1.391,0.428,,,,,,False,False
+2026-12-28,probabilistic collision,rl_robotics,0,1,0.557,1.141,,,,,,False,False
+2026-12-28,product-process-resource asset,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,quadrotor trajectory,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,reflective objects,rl_robotics,1,3,1.113,0.761,,,,,,False,False
+2026-12-28,robot leg,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,robot person following,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,robot skill learning,rl_robotics,1,4,0.696,1.426,,,,,,False,False
+2026-12-28,robot soccer,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,robot social navigation,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,robot visual,rl_robotics,1,3,0.795,0.761,,,,,,False,False
+2026-12-28,robotic finger,rl_robotics,1,4,0.928,0.57,,,,,,False,False
+2026-12-28,robotic guide,rl_robotics,1,1,1.113,0.57,,,,,,False,False
+2026-12-28,robotic insertion,rl_robotics,1,2,0.557,1.711,,,,,,False,False
+2026-12-28,robotic surface,rl_robotics,0,1,0.557,0.57,,,,,,False,False
+2026-12-28,robotic-assisted surgery,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,robust autonomy,rl_robotics,0,0,0.696,0.19,,,,,,False,False
+2026-12-28,robust dexterous,rl_robotics,0,3,0.348,1.141,,,,,,False,False
+2026-12-28,robust end-to-end autonomous,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,robust nonlinear,rl_robotics,1,2,1.391,1.711,,,,,,False,False
+2026-12-28,safe and performant,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,safety of embodied,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,safety validation,rl_robotics,1,5,0.618,0.856,,,,,,False,False
+2026-12-28,safety-critical driving,rl_robotics,3,7,1.237,1.521,,,,,,False,False
+2026-12-28,safety-critical traffic,rl_robotics,1,3,0.928,1.141,,,,,,False,False
+2026-12-28,satellite attitude control,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,scenario understanding,rl_robotics,0,2,0.557,0.57,,,,,,False,False
+2026-12-28,scene flow estimation,rl_robotics,0,0,0.696,0.57,,,,,,False,False
+2026-12-28,scene interaction,rl_robotics,0,2,0.464,0.856,,,,,,False,False
+2026-12-28,search and tracking,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,self-driving laboratory,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,self-supervised reinforcement,rl_robotics,1,2,1.113,0.285,,,,,,False,False
+2026-12-28,semantic exploration,rl_robotics,1,4,0.618,0.951,,,,,,False,False
+2026-12-28,semantic gaussian,rl_robotics,3,6,1.391,1.997,,,,,,False,False
+2026-12-28,semantic keypoints,rl_robotics,1,2,1.113,0.856,,,,,,False,False
+2026-12-28,semi-static environments,rl_robotics,1,5,0.795,1.711,,,,,,False,False
+2026-12-28,sense of agency,rl_robotics,0,3,0.464,0.57,,,,,,False,False
+2026-12-28,sensor for robotic,rl_robotics,0,2,0.464,1.711,,,,,,False,False
+2026-12-28,sim-to-real reinforcement,rl_robotics,2,7,0.696,1.521,,,,,,False,False
+2026-12-28,sistemas autonomos,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,slam benchmarking,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,slam with 3d,rl_robotics,0,0,0.696,0.143,,,,,,False,False
+2026-12-28,smoothing and mapping,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,socially compliant navigation,rl_robotics,0,2,0.557,0.428,,,,,,False,False
+2026-12-28,soft exoskeleton,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,soft finger,rl_robotics,0,0,0.696,0.143,,,,,,False,False
+2026-12-28,soft growing robots,rl_robotics,1,1,1.391,1.141,,,,,,False,False
+2026-12-28,sonar data,rl_robotics,0,1,0.398,0.38,,,,,,False,False
+2026-12-28,space manipulators,rl_robotics,0,2,0.398,0.856,,,,,,False,False
+2026-12-28,space robotic,rl_robotics,0,3,0.398,0.57,,,,,,False,False
+2026-12-28,spatio-temporal scene,rl_robotics,0,1,0.696,0.285,,,,,,False,False
+2026-12-28,stereo visual,rl_robotics,2,3,1.391,1.141,,,,,,False,False
+2026-12-28,strawberry harvesting,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,stroke survivors,rl_robotics,0,0,0.557,0.19,,,,,,False,False
+2026-12-28,supernumerary robotic limbs,rl_robotics,0,2,0.557,0.57,,,,,,False,False
+2026-12-28,surface fitting,rl_robotics,1,2,1.113,1.711,,,,,,False,False
+2026-12-28,swarm behaviors,rl_robotics,0,1,0.696,0.38,,,,,,False,False
+2026-12-28,system for adaptive,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,system for robot,rl_robotics,0,1,0.464,1.141,,,,,,False,False
+2026-12-28,system with force,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,tactile gesture recognition,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,target defense,rl_robotics,1,2,1.391,0.856,,,,,,False,False
+2026-12-28,target encirclement,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,temporal reach-avoid-stay,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,tendon-driven continuum robots,rl_robotics,3,5,1.012,0.856,,,,,,False,False
+2026-12-28,terrain reconstruction,rl_robotics,1,2,1.391,0.428,,,,,,False,False
+2026-12-28,terrain-adaptive locomotion,rl_robotics,1,2,0.928,1.711,,,,,,False,False
+2026-12-28,test-time scaling,rl_robotics,39,111,1.003,0.541,,,,,,False,False
+2026-12-28,thrust vectoring,rl_robotics,0,2,0.464,0.428,,,,,,False,False
+2026-12-28,time-of-flight sensors,rl_robotics,0,2,0.398,0.856,,,,,,False,False
+2026-12-28,time-varying control,rl_robotics,1,2,1.113,0.856,,,,,,False,False
+2026-12-28,topology reasoning,rl_robotics,1,2,1.391,0.57,,,,,,False,False
+2026-12-28,tracking for autonomous,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,trajectory entropy,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,trajectory evaluation,rl_robotics,1,11,0.265,1.141,,,,,,False,False
+2026-12-28,trajectory synthesis,rl_robotics,3,7,1.237,0.415,,,,,,False,False
+2026-12-28,transfer in reinforcement,rl_robotics,0,0,0.928,0.143,,,,,,False,False
+2026-12-28,uav search,rl_robotics,1,3,1.113,1.141,,,,,,False,False
+2026-12-28,uncertain dynamic,rl_robotics,0,1,0.696,0.57,,,,,,False,False
+2026-12-28,uncertainty-aware planning,rl_robotics,0,1,0.557,0.57,,,,,,False,False
+2026-12-28,underactuated robots,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,underground environments,rl_robotics,0,2,0.464,1.711,,,,,,False,False
+2026-12-28,underwater manipulation,rl_robotics,1,3,0.928,0.761,,,,,,False,False
+2026-12-28,unified motion,rl_robotics,2,4,1.044,0.713,,,,,,False,False
+2026-12-28,vectorized online,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,venus flytrap,rl_robotics,0,0,0.928,0.19,,,,,,False,False
+2026-12-28,view perception,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,visible light communication,rl_robotics,0,4,0.398,1.426,,,,,,False,False
+2026-12-28,vision-based dexterous,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,vision-language guided,rl_robotics,0,1,0.696,1.141,,,,,,False,False
+2026-12-28,visual chain-of-thought,rl_robotics,0,1,0.398,0.114,,,,,,False,False
+2026-12-28,visual drone,rl_robotics,0,0,0.928,0.57,,,,,,False,False
+2026-12-28,visual generalization,rl_robotics,1,5,0.795,1.711,,,,,,False,False
+2026-12-28,visual pose,rl_robotics,0,2,0.398,0.57,,,,,,False,False
+2026-12-28,visual-language-action model,rl_robotics,0,0,0.928,0.285,,,,,,False,False
+2026-12-28,visuomotor learning,rl_robotics,1,2,0.928,0.57,,,,,,False,False
+2026-12-28,vr teleoperation,rl_robotics,3,9,0.655,1.426,,,,,,False,False
+2026-12-28,wall climbing,rl_robotics,0,0,0.696,0.285,,,,,,False,False
+2026-12-28,waypoint prediction,rl_robotics,1,2,1.391,0.57,,,,,,False,False
+2026-12-28,wheeled bipedal,rl_robotics,1,2,1.391,0.57,,,,,,False,False
+2026-12-28,zero-shot object-goal navigation,rl_robotics,0,2,0.557,0.856,,,,,,False,False
+2026-12-28,zero-shot robotic,rl_robotics,3,5,1.391,1.141,,,,,,False,False
+2026-12-28,zero-shot vision-and-language navigation,rl_robotics,1,1,0.696,0.285,,,,,,False,False

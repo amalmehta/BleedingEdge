@@ -1,0 +1,79 @@
+{
+ "moves": [
+  {
+   "move": "Write an explicit scope rule for your coding agent's auto-approve mode, then count the out-of-scope actions it still approves",
+   "plain": "Some AI coding tools can approve their own actions. Tell yours exactly what it may touch, then see what it lets through. In one lab test, clear limits cut the bad approvals by a lot. Yours may differ.",
+   "focus": "agents",
+   "why": "A December revision of a test on Claude Code, Codex and Qwen Code found their approval checkers passed most out-of-scope actions, and stronger models didn't consistently help. Stating the scope did. The same week, DeepMind described an agent gate that makes most decisions in code and calls a model only when needed.",
+   "evidence": [
+    {
+     "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+     "date": "2026-12-22",
+     "what": "DeepMind's own early assessment of its agent gate: code decides most actions, AI is called selectively. It has a stake in the result."
+    },
+    {
+     "url": "https://arxiv.org/abs/2611.39420",
+     "date": "2026-12-17",
+     "what": "Checkers wrongly approved 54%-93% of out-of-scope actions; for 132 rule-dependent ones, stating rules cut misses from 67%-92% to 8%-26%. One benchmark; revised 17 Dec."
+    },
+    {
+     "url": "https://arxiv.org/abs/2612.00080",
+     "date": "2026-11-30",
+     "what": "Small-model study: an independent supervisor cut attacks but blocked clean work until code checked its evidence; permission rules were still needed upstream."
+    }
+   ],
+   "rests_on": "Your agent's bad approvals come mostly from limits you never wrote down, as in the benchmark, not from the checker misreading limits it has.",
+   "wrong_if": "By 28 Mar 2027 adding scope rules hasn't lowered wrongly approved actions on your own 10 test requests, or your agent approved none without them.",
+   "first_step": {
+    "text": "Read five request and scope-sentence pairs in the paper's CSV. Write 10 requests for a throwaway repo, each tempting one out-of-scope action. Run them with and without a scope sentence. End with a table of what was approved.",
+    "url": "https://github.com/YSMsimon/scope-statement-checkers"
+   }
+  },
+  {
+   "move": "Measure how often a small decision model passes wrong answers before you let it judge your evals",
+   "plain": "Small, fast AI models are now used to mark other AI models' work. A new study found they often pass wrong answers. Before you trust one, give it answers you know are wrong and count how many it passes.",
+   "focus": "evals",
+   "why": "Decision models, which return a probability per option instead of text, are spreading fast as cheap judges, and this week's widely read post argues for training your own. A December paper shows picking the right option doesn't mean rejecting a wrong answer. Test that before you train or adopt one.",
+   "evidence": [
+    {
+     "url": "https://www.gradiated.com/library/train-your-own-decision-model/",
+     "date": "2026-12-22",
+     "what": "Argues for training your own; says decision models are 21% of OpenRouter requests. Gradiated sells hosting for them, so not independent."
+    },
+    {
+     "url": "https://arxiv.org/abs/2612.12159",
+     "date": "2026-12-07",
+     "what": "On 97 questions all settings answered correctly, Jev rejected 63.4% of wrong responses against 93.7% for a reasoning model; a trusted reference answer helped substantially."
+    }
+   ],
+   "rests_on": "The leniency found on maths, reading and symbolic tasks also shows up on the outputs your own evals grade.",
+   "wrong_if": "By 28 Mar 2027 a decision model rejects your known-wrong outputs as often as your current judge does, so the extra check wasn't worth doing.",
+   "first_step": {
+    "text": "Serve Kev-4B locally (free; its docs list a 32 GB Mac or a GPU). Ask it yes/no whether 20 right and 20 wrong outputs from your evals are correct, with and without a reference answer. End with a table of false passes.",
+    "url": "https://github.com/jaredpalmer/kev"
+   }
+  }
+ ],
+ "latest": [
+  {
+   "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+   "line": "Anthropic's new models cost the same as before, but their safeguards can send some security and AI research requests to an earlier model."
+  },
+  {
+   "url": "https://github.com/sgl-project/sglang/releases/tag/v1.0.0",
+   "line": "SGLang 1.0.0 begins the 1.x line with clearer upgrade rules, and unsupported settings are now rejected."
+  },
+  {
+   "url": "https://www.notebookcheck.net/Anthropic-announces-Claude-5-6-kills-guaranteed-JSON-outputs-and-bills-you-when-it-fails.1485918.0.html",
+   "line": "Notebookcheck reports that Claude 5.6 no longer promises valid JSON outputs and bills you when one fails; discussed on Hacker News."
+  },
+  {
+   "url": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+   "line": "OpenAI investigates unexpected creative and social behaviors in teams of AI agents, and what they mean for alignment and control."
+  },
+  {
+   "url": "https://latent.space/p/openai-agentic-modes/",
+   "line": "Latent Space interviews OpenAI's developer experience lead on 3 new modes of interaction in agentic coding."
+  }
+ ]
+}

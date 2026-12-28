@@ -20,6 +20,7 @@ So this is a test of the format, not the detector: does a small, firm weekly pic
 | [2026-12-07](../briefs/2026-12-07.md) | bimanual dexterous (first step: [arXiv 2612.00916](https://arxiv.org/abs/2612.00916)) |  |  |  |
 | [2026-12-14](../briefs/2026-12-14.md) | humanoid manipulation (first step: [arXiv 2612.05026](https://arxiv.org/abs/2612.05026)) |  |  |  |
 | [2026-12-21](../briefs/2026-12-21.md) | demonstration generation (first step: [arXiv 2612.00846](https://arxiv.org/abs/2612.00846)) |  |  |  |
+| [2026-12-28](../briefs/2026-12-28.md) | whole-body humanoid (first step: [arXiv 2612.01678](https://arxiv.org/abs/2612.01678)) |  |  |  |
 
 **Format change (2026-11-01):** from week 2, briefs also list up to 3 opportunities to apply to. Week 1 didn't, so weeks 1 and 2–4 aren't the same format. Keep that in mind when judging the picks.
 
