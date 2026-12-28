@@ -93,6 +93,7 @@ You said the email should be easy to read. The headline, every story paragraph, 
 ### The updates from labs and tools
 
 - **updates**: choose at most 3, the most useful to an applied AI engineer first. The first one is the subject line on days with no story, step or deadline, so make it the day's real news, not a year-in-review post or a complaint thread. The rest go to today's page.
+  - **The day's most discussed post** (2026-12-28): if you leave out the Hacker News post with the most points and it has 1,000 or more, the script adds it at the end by itself, with a link to the discussion. Don't choose a post only because it's popular, or avoid one because it's about Anthropic. If it has an `opening`, you can write its line too.
   - **Earlier ones** (`earlier`, 2026-12-28): choose one over a new update when it's plainly more useful to you: something to run, a new model, a finding. The email shows its date, so don't write the line as if it happened today. The first update should be new when a good one is.
   - **tag**: `Try` (something to run or upgrade), `Read` (worth the time to read), `Know` (news to be aware of).
   - **also**: ids of other posts about the same news, so one launch never takes two places.
