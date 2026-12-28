@@ -34,6 +34,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
 
 ```json
 {
+  "insight": {"from": "<the story's, or a shown item's, id>", "text": "<the day's takeaway, in short plain sentences>"},
   "story": {
     "paper": "<arXiv id, \"move\", or an update's id>",
     "headline": "<the idea, in plain words, no numbers>",
@@ -54,6 +55,16 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "skip": ["<arXiv id of a paper that isn't about RL or robot learning>"]
 }
 ```
+
+### Today's insight (every day, 2026-12-28)
+
+You said: "at first glance, i should gain an important insight about the day." So the insight is the first thing in the email, and the preview line in the inbox. It must be worth knowing even if you read nothing else.
+
+- **What it is**: the one thing from today that most changes what an applied AI engineer should do, expect or believe. Look across the story, updates and news, and pick the most important, not always the story.
+- **How to write it**: at most 30 words and at most one number, in two or three short sentences: one long one fails the reading check. Say what is true now and what it means for you: "Using Gemini for security work? Test your prompts again. Google has begun to block requests that could help break common encryption, and says some fair ones may be refused too." Not a topic ("Google published new guardrails"), not a teaser, not a question, and not the headline again.
+- **from**: the id of what it rests on: the story's `paper`, or an update, news story or paper with a line that's shown in this email. Use only that item's own text. For an update that's its title, summary and `opening`.
+- Say whose claim it is when it's a claim, and keep qualifiers ("some", "early tests"). If the day is thin, give the most useful small thing plainly. Never inflate it.
+- With an insight, the story's `teaser` is only a fallback.
 
 ### The story
 
@@ -130,7 +141,7 @@ It keeps a part only if:
 - the headline, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the story, the question or a chosen update's line was dropped, fix it and rerun once. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. Otherwise send what's kept. Put the dropped parts in your report.
 
 What the check can't catch: a number written as a word ("two"), a claim whose numbers are right but whose meaning isn't, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 
