@@ -97,7 +97,7 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
             continue
         d = json.loads(path.read_text())
         n = sum(len(t["papers"]) for t in d["topics"])
-        rows.append({"kind": "day", "date": d["date"], "pick": d["pick"], "lead": d["lead"],
+        rows.append({"kind": "day", "date": d["date"], "pick": d["pick"], "insight": d.get("insight", ""), "lead": d["lead"],
                      "lead_paper": d["lead_paper"], "step": d["step"], "question": d["question"],
                      "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"]),
                      "updates": len(d.get("releases", [])),
@@ -111,7 +111,9 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
             rows.append({"kind": "deadline", "date": d["date"], **r})
         for r in d.get("releases", []):                  # "from" is lab, tool, person, forum or news; "kind" is the row's
             rows.append({"kind": "update", "date": d["date"], "from": r["kind"],
-                         **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line")}})
+                         **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line")},
+                         # Its date, only when it came out before that day's email window (daily.earlier_releases).
+                         "from_day": r.get("published", "") if r.get("earlier") else ""})
     return rows
 
 

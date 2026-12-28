@@ -1093,7 +1093,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="") -> dict
     the step. Each topic's "is_pick" still marks the robotics pick."""
     story = hooks.get("story") or {}
     return {"date": day.isoformat(), "pick": (step and label) or (pick["topic"] if pick else ""),
-            "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
+            "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
             "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
             "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),
                         "papers": [{"id": p["id"], "title": p["title"], "line": hooks.get("lines", {}).get(p["id"], ""),
@@ -1102,7 +1102,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="") -> dict
                        for t, ps in papers.items()],
             "deadlines": [{"name": r["name"], "url": r["url"], "deadline": r["deadline"], "days": r["days"]} for r in due],
             # Every update, not only the few in the email: "and N more" links here.
-            "releases": [{k: r.get(k, "") for k in ("kind", "source", "title", "url", "points", "published")}
+            "releases": [{k: r.get(k, "") for k in ("kind", "source", "title", "url", "points", "published", "earlier")}
                          | {"line": hooks.get("lines", {}).get(r["id"], "")} for r in releases]}
 
 
