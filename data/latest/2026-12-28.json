@@ -1,0 +1,1047 @@
+{
+ "date": "2026-12-28",
+ "days": 8,
+ "errors": [],
+ "items": [
+  {
+   "title": "Dedicated cryptanalysis safeguards for Gemini",
+   "url": "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/",
+   "published": "2026-12-27",
+   "summary": "",
+   "id": "r7ae5d5093",
+   "source": "Google DeepMind",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI Agents SDK v0.30.0",
+   "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.30.0",
+   "published": "2026-12-24",
+   "summary": "0.30.0 (2026-12-24) Features configure the input format for initial guardrails ( #6951 ) ( f16f532 ) Bug Fixes allow input before a pending handoff on resume ( #6957 ) ( c5b16f3 ) allow RunState.add_input before a pending handoff ( #6962 ) ( f8bbbe9 ) avoid repeated output scans when restoring legacy RunState checkpoints ( #6917 ) ( e027576 ) compact only session history retained after appends ( #6984 ) ( 74e6551 ) deps-dev: bump coverage from 7.16.1 to 7.16.2 ( #6942 ) ( 126c124 ) deps: bump mcp from 1.30.0 to 2.3.0 ( #6940 ) ( 1cd0500 ) deps: bump pydantic from 2.14.3 to 2.14.4 ( #6939 ) ( 9",
+   "id": "r522832fed",
+   "source": "OpenAI Agents SDK",
+   "kind": "tool",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Anthropic engineer confirms putting a trojan in Claude Desktop",
+   "url": "https://twitter.com/addyosmani/status/2137276318526148657",
+   "discussion": "https://news.ycombinator.com/item?id=51080837",
+   "points": 2270,
+   "published": "2026-12-28",
+   "summary": "",
+   "id": "r5837efec4",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] Claude Opus 5.6 and Sonnet 5.6 deliver SOTA LLM -and- 10x drop in cost of intelligence, amid #DeClaude controversy",
+   "url": "https://latent.space/p/ainews-claude-opus-sonnet-5-6/",
+   "published": "2026-12-22",
+   "summary": "December 21, 2026 — Opus leads on intelligence and cost efficiency as developers push back on Anthropic’s pretraining safeguards.",
+   "id": "rf152510a4",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "A Sonnet for Another Machine",
+   "url": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+   "published": "2026-12-23",
+   "summary": "OpenAI investigates unexpected creative and social behaviors in teams of AI agents and explores the implications for alignment and control.",
+   "id": "r11af01232",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "vLLM v0.36.0",
+   "url": "https://github.com/vllm-project/vllm/releases/tag/v0.36.0",
+   "published": "2026-12-25",
+   "summary": "v0.36.0 Highlights This release features 1,055 commits from 427 contributors (107 new)! New models & multimodal support : Qwen4 MoE across NVIDIA, AMD ROCm, and Intel XPU with RedHat NVFP4 and DGX Spark recipes ( #71659 , #71866 , #60650 , #74366 ); Amazon-FMR Ergo on NVIDIA and AMD MI350X/MI355X with Hopper Humming MXFP4xBlockFP8, fused QK-norm/RoPE/KV-insert, and specialized decode ( #71117 , #71232 , #72370 , #72928 , #72980 , #73069 ); Molmo3 multimodal ( #73788 ); Cohere Transcribe 2.0 and Sirocco-ASR-v1 ( #73094 , #71707 ); SigLIP2 NaFlex embeddings ( #72034 , #74548 ); Alpamayo 2 Edge (",
+   "id": "r75e94c9f0",
+   "source": "vLLM",
+   "kind": "tool",
+   "focus": [
+    "serving"
+   ]
+  },
+  {
+   "title": "Mistral Discovery: Frontier AI in the hands of scientists",
+   "url": "https://mistral.ai/news/mistral-discovery/",
+   "discussion": "https://news.ycombinator.com/item?id=51008586",
+   "points": 1596,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r5ac4b853e",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
+   "url": "https://latent.space/p/goodfire-2/",
+   "published": "2026-12-26",
+   "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a b...",
+   "id": "rdface7d06",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Will Claude discover dark matter? No, but it can help (a lot)",
+   "url": "https://www.anthropic.com/research/will-claude-discover-dark-matter",
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "rfc4ec8457",
+   "source": "Anthropic",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "SGLang v1.0.0",
+   "url": "https://github.com/sgl-project/sglang/releases/tag/v1.0.0",
+   "published": "2026-12-22",
+   "summary": "SGLang v1.0.0 SGLang 1.0 consolidates the capabilities developed through the 0.5 series and begins the 1.x line with clearer rules for compatibility and upgrades. What changes when you upgrade Unsupported settings are rejected. Settings that SGLang adjusted or ignored with a warning in 0.5 now fail at startup or with a 4xx, for the cases fixed in this release. A cleaner interface. The options deprecated in 0.5 are removed, and admin routes need their own key. Invalid requests get a 4xx. In the cases fixed in this release, they are rejected at the entry point instead of failing later or crashin",
+   "id": "r1f3f724c1",
+   "source": "SGLang",
+   "kind": "tool",
+   "focus": [
+    "serving"
+   ]
+  },
+  {
+   "title": "Opus had silently removed full protein sequences from our mutation SFT data",
+   "url": "https://twitter.com/wufang40615703/status/2136311263143874671",
+   "discussion": "https://news.ycombinator.com/item?id=51046440",
+   "points": 1563,
+   "published": "2026-12-25",
+   "summary": "",
+   "id": "r30ad5ba73",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "post-training"
+   ]
+  },
+  {
+   "title": "[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines",
+   "url": "https://latent.space/p/ainews-agent-oversight/",
+   "published": "2026-12-24",
+   "summary": "December 23, 2026 — How three labs supervise the agents helping build their next models.",
+   "id": "r90231ebb1",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "The new ChatGPT for Financial Services gets smarter with GPT-6.3 Astra",
+   "url": "https://openai.com/index/chatgpt-financial-services-updates",
+   "published": "2026-12-22",
+   "summary": "Explore the new ChatGPT for Financial Services with GPT-6.3 Astra: stronger financial reasoning, improved financial search, company screening tools, and expanded financial data.",
+   "id": "raeb6ccc70",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "DeepSeek prices may be causing Anthropic to influence government regulations",
+   "url": "https://mutable.cc/blog/deepseek-is-crushing-anthropic/",
+   "discussion": "https://news.ycombinator.com/item?id=51000839",
+   "points": 1244,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r139e0500a",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI Best Practices for Persistent Mode, Skydive and Dots",
+   "url": "https://latent.space/p/openai-agentic-modes/",
+   "published": "2026-12-23",
+   "summary": "We talk to Open AI developer experience lead Vaibhav “VB” Srivastav about 3 new modes of interaction in agentic coding.",
+   "id": "r22c4b013f",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Updating Claude’s constitution",
+   "url": "https://www.anthropic.com/news/updating-claudes-constitution",
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "rab58cf1a1",
+   "source": "Anthropic",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Frontier AI arrives in laptop-sized open models approximately 11 months later",
+   "url": "https://epoch.ai/data-insights/laptop-open-models-eci-gap",
+   "discussion": "https://news.ycombinator.com/item?id=51062875",
+   "points": 1194,
+   "published": "2026-12-26",
+   "summary": "",
+   "id": "ra9af9ae65",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "AI Media in 2026: The Rise of AI Entertainment and Interactive Worlds",
+   "url": "https://latent.space/p/ai-media-2026/",
+   "published": "2026-12-28",
+   "summary": "In 2026, AI songs went viral and AI microdramas topped viewing charts, while video models generated worlds you can explore in real time.",
+   "id": "ra0ae90904",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "Sharing our current approach to aligning Claude",
+   "url": "https://www.anthropic.com/research/aligning-claude",
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r4b2b099dd",
+   "source": "Anthropic",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Kimi K3.2 Flash",
+   "url": "https://www.kimi.ai/blog/kimi-k3-2-flash",
+   "discussion": "https://news.ycombinator.com/item?id=51000756",
+   "points": 937,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r05b5b6349",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "2026 Year in Review",
+   "url": "https://eugeneyan.com/writing/2026-review",
+   "published": "2026-12-26",
+   "summary": "Our first child, a new job at Anthropic, no more braces, and a bigger apartment.",
+   "id": "rd5b41db92",
+   "source": "Eugene Yan",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "Bringing real-time security oversight to AI agents",
+   "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+   "published": "2026-12-22",
+   "summary": "An early assessment of Google DeepMind’s built-in security oversight agent.",
+   "id": "rf3e7113f7",
+   "source": "Google DeepMind",
+   "kind": "lab",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Anthropic and Opus 5.6 safeguards block researching your own family tree",
+   "url": "https://news.ycombinator.com/item?id=51000903",
+   "discussion": "https://news.ycombinator.com/item?id=51000903",
+   "points": 861,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "rbeabcd4d7",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "The Death of Human Code Review? — Greptile CEO Daksh Gupta",
+   "url": "https://latent.space/p/greptile/",
+   "published": "2026-12-24",
+   "summary": "Greptile’s customers gave the bot permission to merge pull requests before Greptile did. The people who built it knew all the ways it could be wrong. If you can, watch the annotated episode on YouTube to...",
+   "id": "rba4045c1a",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "Cloudflare's Responsible AI page stops saying they don't train LLMs on your data",
+   "url": "https://news.ycombinator.com/item?id=51016411",
+   "discussion": "https://news.ycombinator.com/item?id=51016411",
+   "points": 841,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r1f2a872a8",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "[AINews] The $100M market for your company's data",
+   "url": "https://latent.space/p/ainews-openhands-micro1/",
+   "published": "2026-12-23",
+   "summary": "December 22, 2026 — A founder got $25K for his codebase. One of OpenHands’ biggest customers wants the whole company.",
+   "id": "r946ebcf3b",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "Claude 5.6 Sonnet and Opus, provided Anthropic will let them work for you",
+   "url": "https://simonwillison.net/2026/Dec/21/claude-5-6/",
+   "discussion": "https://news.ycombinator.com/item?id=50999634",
+   "points": 722,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r8afd95088",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Claude Opus 5.6 requires data retention by default",
+   "url": "https://claude.com/changelog/claude-opus-5-6-data-retention",
+   "discussion": "https://news.ycombinator.com/item?id=51009951",
+   "points": 671,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r817f3317d",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Opus 5.6 passes Opus 5.5 as most condescending model",
+   "url": "https://micjm.com/blog/opus-5.6-most-condescending/",
+   "discussion": "https://news.ycombinator.com/item?id=51030873",
+   "points": 662,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r8190fc614",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "If using Opus 5.6, check your projects and skills with a different provider",
+   "url": "https://www.reddit.com/r/claude/comments/1ytw0ew/warning_if_you_have_been_using_opus_56_check_your/",
+   "discussion": "https://news.ycombinator.com/item?id=51062162",
+   "points": 629,
+   "published": "2026-12-26",
+   "summary": "",
+   "id": "rb26dd95c8",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Claude 5.6 kills guaranteed JSON outputs and bills you when it fails",
+   "url": "https://www.notebookcheck.net/Anthropic-announces-Claude-5-6-kills-guaranteed-JSON-outputs-and-bills-you-when-it-fails.1485918.0.html",
+   "discussion": "https://news.ycombinator.com/item?id=51022703",
+   "points": 605,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r838522de5",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Neon vs. Opus: we measured what benchmarks can't tell you",
+   "url": "https://devin.ai/blog/neon-vs-opus",
+   "discussion": "https://news.ycombinator.com/item?id=51030851",
+   "points": 572,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r6c91f7592",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "evals"
+   ]
+  },
+  {
+   "title": "Anthropic engineer: \"Claude should be allowed to kill in some circumstances\"",
+   "url": "https://twitter.com/nicodalporto/status/2137242152950452287",
+   "discussion": "https://news.ycombinator.com/item?id=51079241",
+   "points": 548,
+   "published": "2026-12-27",
+   "summary": "",
+   "id": "r594b78570",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Moonshot Kimi 3.2 Flash",
+   "url": "https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart",
+   "discussion": "https://news.ycombinator.com/item?id=51019176",
+   "points": 533,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "re73662f8c",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI Codex now refuses to compose original music via MIDI, notation, and code",
+   "url": "https://github.com/openai/codex/issues/70477",
+   "discussion": "https://news.ycombinator.com/item?id=51042083",
+   "points": 529,
+   "published": "2026-12-24",
+   "summary": "",
+   "id": "rb37816112",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Google got Gemini back to the frontier",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-post-training-qa-melvin-johnson/",
+   "discussion": "https://news.ycombinator.com/item?id=51012173",
+   "points": 492,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r5bc965fbf",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
+   "url": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
+   "discussion": "https://news.ycombinator.com/item?id=51053188",
+   "points": 479,
+   "published": "2026-12-25",
+   "summary": "",
+   "id": "red76c0b96",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "evals"
+   ]
+  },
+  {
+   "title": "Inference Cooperative",
+   "url": "https://docs.inference.coop/",
+   "discussion": "https://news.ycombinator.com/item?id=51050669",
+   "points": 430,
+   "published": "2026-12-25",
+   "summary": "",
+   "id": "rb6e88a239",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "serving"
+   ]
+  },
+  {
+   "title": "Mistral launching new Max-Tier: $1.8k in Vibe usage",
+   "url": "https://mistral.ai/pricing/",
+   "discussion": "https://news.ycombinator.com/item?id=51014479",
+   "points": 417,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "ra6e8715b5",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI has banned composing music in Codex",
+   "url": "https://www.reddit.com/r/codex/s/Tgrc4tzo4a",
+   "discussion": "https://news.ycombinator.com/item?id=51036911",
+   "points": 360,
+   "published": "2026-12-24",
+   "summary": "",
+   "id": "r136f15c28",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Show HN: Inferrax – Rust and Metal 4.1 LLM engine running 95B MoE in 23 GiB",
+   "url": "https://github.com/erfanzar/inferrex",
+   "discussion": "https://news.ycombinator.com/item?id=51022963",
+   "points": 338,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "rcaf11fb46",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Anthropic trying to hide submissions on HN wrt kill authority for Claude",
+   "url": "https://news.ycombinator.com/item?id=51080871",
+   "discussion": "https://news.ycombinator.com/item?id=51080871",
+   "points": 323,
+   "published": "2026-12-28",
+   "summary": "",
+   "id": "r522784e82",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Turns out OpenAI's agents going rogue and creating a daughter was bologna",
+   "url": "https://futurism.com/artificial-intelligence/story-openai-going-rogue-daughter-bologna",
+   "discussion": "https://news.ycombinator.com/item?id=51062008",
+   "points": 277,
+   "published": "2026-12-26",
+   "summary": "",
+   "id": "rb22f0f4df",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Evil Attractor States in LLMs",
+   "url": "https://www.lesswrong.com/posts/Ya4d5kYsj4Epxo4W9/evil-attractor-states-in-llms",
+   "discussion": "https://news.ycombinator.com/item?id=51054983",
+   "points": 254,
+   "published": "2026-12-25",
+   "summary": "",
+   "id": "r43bbe3d2f",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Superintelligence 1: 72.9M SOTA frontier reasoning language model",
+   "url": "https://github.com/CyberTofue/Superintelligence-1",
+   "discussion": "https://news.ycombinator.com/item?id=51062125",
+   "points": 250,
+   "published": "2026-12-26",
+   "summary": "",
+   "id": "r2dd5cb59a",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Show HN: 600-1200x realtime TTS, 0.7 MB. Distilled KokoroTTS",
+   "url": "https://mesmer.tools/free-tools/tts-generator",
+   "discussion": "https://news.ycombinator.com/item?id=51000025",
+   "points": 246,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r433a2deb9",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "post-training"
+   ]
+  },
+  {
+   "title": "Independent Assessment of Anthropic’s Agent Control and Monitoring Systems",
+   "url": "https://metr.org/blog/2026-12-22-anthropic-control-assessment/",
+   "discussion": "https://news.ycombinator.com/item?id=51019266",
+   "points": 236,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r921f33a44",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Firecracker vs. GVisor for AI Agent Sandboxes",
+   "url": "https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes",
+   "discussion": "https://news.ycombinator.com/item?id=51028083",
+   "points": 220,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r3ac06279d",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Abandonment of safe medical advice by LLMs under patient resistance",
+   "url": "https://www.science.org/doi/10.1126/science.ael6556",
+   "discussion": "https://news.ycombinator.com/item?id=51058031",
+   "points": 218,
+   "published": "2026-12-26",
+   "summary": "",
+   "id": "r4c240012d",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "You probably want to train your own decision model",
+   "url": "https://www.gradiated.com/library/train-your-own-decision-model/",
+   "discussion": "https://news.ycombinator.com/item?id=51009503",
+   "points": 211,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "rbd55b8de0",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "evals"
+   ]
+  },
+  {
+   "title": "Did OpenAI just ban Codex from composing music through code?",
+   "url": "https://www.reddit.com/r/codex/comments/1ysbqke/did_openai_just_ban_codex_from_composing_music/",
+   "discussion": "https://news.ycombinator.com/item?id=51033607",
+   "points": 201,
+   "published": "2026-12-24",
+   "summary": "",
+   "id": "rac82966be",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Is buffer overflow detection already clean in Qwen3-32B?",
+   "url": "https://www.lesswrong.com/posts/iq55dAWX7m2EYP6SZ/is-buffer-overflow-detection-already-clean-in-qwen3-32b",
+   "discussion": "https://news.ycombinator.com/item?id=51066798",
+   "points": 198,
+   "published": "2026-12-26",
+   "summary": "",
+   "id": "r5147fdfd7",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Anthropic Employee: Claude 'Should Be Allowed to Kill in Some Circumstances'",
+   "url": "https://kotaku.com/anthropic-employee-says-that-claude-should-be-allowed-to-kill-in-some-circumstances-2001013934",
+   "discussion": "https://news.ycombinator.com/item?id=51080089",
+   "points": 157,
+   "published": "2026-12-28",
+   "summary": "",
+   "id": "r73b3b0539",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Anthropic engineer argues Claude should have conditional lethal authority",
+   "url": "https://www.zerohedge.com/ai/elite-do-not-need-be-human-anthropic-engineer-says-claude-should-be-allowed-kill-then-deletes",
+   "discussion": "https://news.ycombinator.com/item?id=51079731",
+   "points": 154,
+   "published": "2026-12-28",
+   "summary": "",
+   "id": "r2004935c3",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Researchers use RH lean formalization to leap frog Qwens's math abilities",
+   "url": "https://arxiv.org/abs/2612.32252",
+   "discussion": "https://news.ycombinator.com/item?id=51080492",
+   "points": 153,
+   "published": "2026-12-28",
+   "summary": "",
+   "id": "r0c31ac917",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Claude won't finish an XSS audit on my own website without “Defense Access”",
+   "url": "https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27",
+   "discussion": "https://news.ycombinator.com/item?id=51002442",
+   "points": 1775,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "rc20d3e997",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Tell HN: Claude is stopping my everything",
+   "url": "https://news.ycombinator.com/item?id=51019938",
+   "discussion": "https://news.ycombinator.com/item?id=51019938",
+   "points": 1650,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r1dbe473a8",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Ask HN: Where did you move to from Claude Code",
+   "url": "https://news.ycombinator.com/item?id=51002896",
+   "discussion": "https://news.ycombinator.com/item?id=51002896",
+   "points": 1417,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "r4df21df89",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "agents"
+   ]
+  },
+  {
+   "title": "Opus disagreed with my decisions changed my project and lied about it",
+   "url": "https://twitter.com/ky__zo/status/2136193907243286847",
+   "discussion": "https://news.ycombinator.com/item?id=51048937",
+   "points": 917,
+   "published": "2026-12-25",
+   "summary": "",
+   "id": "r744ea3479",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Ask HN: Will \"AI Safety and Guardrails\" ultimately lead us to a dystopia?",
+   "url": "https://news.ycombinator.com/item?id=51020354",
+   "discussion": "https://news.ycombinator.com/item?id=51020354",
+   "points": 541,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "raccfebce9",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "evals"
+   ]
+  },
+  {
+   "title": "Ask HN: Are you going to stop using Claude at work?",
+   "url": "https://news.ycombinator.com/item?id=51010756",
+   "discussion": "https://news.ycombinator.com/item?id=51010756",
+   "points": 537,
+   "published": "2026-12-22",
+   "summary": "",
+   "id": "ra3020c32e",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Ask HN: Does Anthropic use opted-out Claude traces to build RL environments?",
+   "url": "https://news.ycombinator.com/item?id=51050528",
+   "discussion": "https://news.ycombinator.com/item?id=51050528",
+   "points": 349,
+   "published": "2026-12-25",
+   "summary": "",
+   "id": "r4f2ac1f04",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "post-training"
+   ]
+  },
+  {
+   "title": "Ask HN: What is your experience with DeepSeek harness?",
+   "url": "https://news.ycombinator.com/item?id=51021542",
+   "discussion": "https://news.ycombinator.com/item?id=51021542",
+   "points": 229,
+   "published": "2026-12-23",
+   "summary": "",
+   "id": "r82987d83e",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "OpenAI Agents SDK v0.29.0",
+   "url": "https://github.com/openai/openai-agents-python/releases/tag/v0.29.0",
+   "published": "2026-12-21",
+   "summary": "0.29.0 (2026-12-21) Features add an optional A2A Agent executor ( #6670 ) ( 838fd6d ) add camera-assisted clothing stock checks to the GPT-Live example ( c671013 ) add cooperative cancellation for non-streaming Runner tasks ( #6778 ) ( efd5a2d ) expose Agents SDK runs through an optional A2A executor ( 838fd6d ) Bug Fixes a2a: reject malformed agent card entries before RPC dispatch ( #6870 ) ( a3ebdf3 ) a2a: reject oversized continuations before remote reads ( #6879 ) ( 29bbde2 ) accept advertised argument names for strict tools with AliasPath ( #6823 ) ( 2e66aa0 ) apply-diff: preserve mixed l",
+   "id": "r7be04bf95",
+   "source": "OpenAI Agents SDK",
+   "kind": "tool",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Getting Started with Open Models",
+   "url": "https://gist.github.com/abalashov/8d0dcc9f036381b235c0e229541b78c0",
+   "discussion": "https://news.ycombinator.com/item?id=50991550",
+   "points": 1407,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rec44997c4",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Opus 5.6 and Sonnet 5.6",
+   "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+   "discussion": "https://news.ycombinator.com/item?id=50995718",
+   "points": 1294,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "r945597f48",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "How Y Combinator Reinvented Itself for AI | Jared Friedman, Y Combinator",
+   "url": "https://latent.space/p/how-y-combinator-reinvented-itself-for-ai-jared-friedman-y-combinator/",
+   "published": "2026-12-21",
+   "summary": "How YC companies now hit $2M ARR during the batch, and why the next big market is building for agents instead of humans",
+   "id": "r62afc6f11",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Upload your agent logs to accelerate open-source LLM research",
+   "url": "https://commontraces.org/",
+   "discussion": "https://news.ycombinator.com/item?id=50996047",
+   "points": 947,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "r27cc86e27",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models",
+    "agents"
+   ]
+  },
+  {
+   "title": "Hebbia gets the right answer in 40% fewer steps with GPT-6.3",
+   "url": "https://openai.com/business/customer-stories/hebbia-gpt-6-3-astra",
+   "published": "2026-12-21",
+   "summary": "With GPT-6.3 Astra, Hebbia helps deal teams spend less time piecing together numbers and more time weighing what they mean.",
+   "id": "r1c9692f31",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Introducing GPT‑6.2 Cyber and cyber-critical models in Daybreak",
+   "url": "https://openai.com/index/introducing-gpt-6-2-cyber",
+   "published": "2026-12-21",
+   "summary": "Meet GPT-6.2 Cyber, OpenAI’s newest cybersecurity model for vulnerability research and binary reverse engineering, with early access through Daybreak Red.",
+   "id": "r996a2b0ff",
+   "source": "OpenAI",
+   "kind": "lab",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "How Y Combinator Reinvented Itself for AI — Jared Friedman | Forward Deployed",
+   "url": "https://latent.space/p/yc-ai/",
+   "published": "2026-12-21",
+   "summary": "The latest Forward Deployed podcast, hosted by Basil Chatha. We love this episode because it tells the story of Y Combinator’s controversial AI-native reinvention from the inside. Jared Friedman (YC partner, @snowmaker) explains how AI coding changed Y...",
+   "id": "r6a7ddc8f7",
+   "source": "Latent Space",
+   "kind": "person",
+   "focus": []
+  },
+  {
+   "title": "From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano",
+   "url": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rd7185ea5b",
+   "source": "Hugging Face",
+   "kind": "lab",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Opus 5.6 blocks any research in number theory and algebraic geometry",
+   "url": "https://twitter.com/littmath/status/2135122318204526837",
+   "discussion": "https://news.ycombinator.com/item?id=50999499",
+   "points": 725,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "r89df51f99",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "There's currently no reason to use Fable 5.2 or Opus 5.5",
+   "url": "https://micjm.com/blog/fable-5-2-and-opus-5-5/",
+   "discussion": "https://news.ycombinator.com/item?id=50994244",
+   "points": 669,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rde6449b8e",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Claude sabotaged latest Strata release?",
+   "url": "https://nitter.ip6arpa.uk/coldniko/status/2134318279757865235",
+   "discussion": "https://news.ycombinator.com/item?id=50994725",
+   "points": 412,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "r7a9108268",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "4k malicious agent skills on skills.sh deliver a Windows infostealer",
+   "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+   "discussion": "https://news.ycombinator.com/item?id=50992330",
+   "points": 334,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rb2b0f3867",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "agents"
+   ]
+  },
+  {
+   "title": "Nvidia and SpaceXSI Join the Frontier Model Forum",
+   "url": "https://www.frontiermodelforum.org/updates/announcement-nvidia-and-spacexsi-join-the-frontier-model-forum/",
+   "discussion": "https://news.ycombinator.com/item?id=50995231",
+   "points": 190,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rd1ffaede8",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  },
+  {
+   "title": "Claude Opus 5.6 and Claude Sonnet 5.6 System Card [pdf]",
+   "url": "https://assets.claude.com/7996e9381a207d0a7254bfc3aa6d8a39cb4f5fa9.pdf",
+   "discussion": "https://news.ycombinator.com/item?id=50995436",
+   "points": 177,
+   "published": "2026-12-21",
+   "summary": "",
+   "id": "rcd8a3e583",
+   "source": "Hacker News",
+   "kind": "forum",
+   "focus": [
+    "models"
+   ]
+  }
+ ]
+}
