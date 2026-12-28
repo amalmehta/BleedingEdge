@@ -249,11 +249,16 @@ def chart(path: Path, recs: list[dict], wins: list, span: int = 26) -> None:
     plt.close(fig)
 
 
+def openings(body: str) -> list[tuple[str, str]]:
+    """Each opportunity line's [name](link), with who it's limited to ("Only for: full-time PhD students.") or ""."""
+    return [(m[1], only[1].strip() if (only := re.search(r"\bOnly for: ([^.\n]+)", line)) else "")
+            for line in body.splitlines() if (m := re.match(r"- (?:\*\*.+?\*\*\s*)?(\[.+?\]\(\S+?\))", line))]
+
+
 def apply_to(body: str) -> str:
-    """The opportunity for the 30-second box: the first one open to anyone, else the first with who it's for
-    ("Only for: full-time PhD students."). On 28 Dec 2026 the box said to apply to one only PhD students can take."""
-    found = [(m[1], only[1].strip() if (only := re.search(r"\bOnly for: ([^.\n]+)", line)) else "")
-             for line in body.splitlines() if (m := re.match(r"- (?:\*\*.+?\*\*\s*)?(\[.+?\]\(\S+?\))", line))]
+    """The opportunity for the 30-second box: the first one open to anyone, else the first with who it's
+    for. On 28 Dec 2026 the box said to apply to one only PhD students can take."""
+    found = openings(body)
     link, who = next((f for f in found if not f[1]), found[0] if found else ("", ""))
     return f"{link} (only for {who})" if who else link
 

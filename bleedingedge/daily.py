@@ -643,7 +643,18 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     return kept, dropped
 
 
+def limited_to(r: dict) -> str:
+    """Who an opportunity is limited to, from the brief that listed it; "" when it's open to anyone or unknown."""
+    try:
+        text = (br.BRIEFS / f"{r['date']}.md").read_text()
+    except OSError:
+        return ""
+    return next((who for link, who in br.openings(text) if link.endswith(f"]({r['url']})")), "")
+
+
 def deadlines(day: date) -> list[dict]:
+    """The deadlines due a reminder today. One limited to a group says so in its name, so the email, its
+    subject and the Today page all do."""
     if not OPPORTUNITIES.exists():
         return []
     out = []
@@ -654,7 +665,8 @@ def deadlines(day: date) -> list[dict]:
             except ValueError:
                 continue                       # "rolling" and the like never earn a reminder
             if (due - day).days in REMIND:
-                out.append(r | {"days": (due - day).days})
+                who = limited_to(r)
+                out.append(r | {"days": (due - day).days, "name": r["name"] + (f" (only for {who})" if who else "")})
     return out
 
 

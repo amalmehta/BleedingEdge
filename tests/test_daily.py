@@ -79,6 +79,18 @@ def test_deadline_reminders_only_on_14_7_3_1_days(paths):
     assert daily.deadlines(date(2026, 11, 30))[0]["days"] == 1
 
 
+def test_a_reminder_says_who_can_apply(paths, monkeypatch):
+    monkeypatch.setattr(daily.br, "BRIEFS", paths)
+    brief = paths / "2026-11-23.md"
+    brief.write_text("- **Fellowship:** [Soon](https://a). Deadline 1 Dec. Only for: full-time PhD students. Fits: x.\n")
+    assert daily.deadlines(TUE)[0]["name"] == "Soon (only for full-time PhD students)"
+    e = daily.compose(TUE, "", lambda url: EMPTY)
+    assert "Soon (only for full-time PhD students): closes 1 Dec" in e["text"]
+    assert e["day"]["deadlines"][0]["name"] == "Soon (only for full-time PhD students)"
+    brief.write_text("- **Fellowship:** [Other](https://z). Only for: someone else.\n- **Fellowship:** [Soon](https://a). Fits: x.\n")
+    assert daily.deadlines(TUE)[0]["name"] == "Soon"
+
+
 def test_new_papers_once_and_only_after_a_send(paths):
     f = fetch_map({"flow policies": feed(("2611.00001", "A flow paper"), ("2611.00002", "Another"))})
     e = daily.compose(SAT, "", f)
