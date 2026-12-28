@@ -291,7 +291,8 @@ nothing said so. Three things now guard against that:
 - **A time limit and retries** ([`scripts/morning.py`](../scripts/morning.py)). The 7:30 task runs its
   commands through it. A try is stopped after 3 minutes, with up to 3 tries 5 minutes apart, and the
   report names the cause: the Mac is stuck (restart it), or the command is slow. A command that fails
-  with an error isn't retried.
+  with an error isn't retried. With no internet (a Mac that has just woken), it looks again every
+  minute for about 15 minutes, then says so.
 - **Its own checkout**, the folder `BleedingEdge-daily` beside this one. Each morning it moves to
   GitHub's `main`, so the branch open in this folder doesn't matter. Don't edit files there: they're
   overwritten. The Monday files that aren't merged yet (steps, brief data, picks, opportunities) are

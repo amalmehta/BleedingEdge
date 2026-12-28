@@ -41,6 +41,17 @@ def test_only_a_timeout_is_retried_and_the_cause_is_named(tmp_path, monkeypatch,
     assert m.run(["daily", "compose"], tmp_path, gap=0) == 124 and "GAVE UP" in capsys.readouterr().out
 
 
+def test_no_internet_is_waited_out_and_never_forever(tmp_path, monkeypatch, capsys):
+    calls = []
+    answers = [(m.OFFLINE, "OFFLINE\n")] * 4 + [(0, "send: true\n")]
+    monkeypatch.setattr(m, "bounded", lambda *a: calls.append(a) or answers[min(len(calls), len(answers)) - 1])
+    assert m.run(["daily", "compose"], tmp_path, gap=0, wait=0) == 0 and len(calls) == 5   # more looks than TRIES
+    assert "note: waited for the internet" in (o := capsys.readouterr().out) and "send: true" in o
+    calls.clear(); answers[:] = [(m.OFFLINE, "OFFLINE\n")]
+    assert m.run(["daily", "compose"], tmp_path, gap=0, wait=0) == m.OFFLINE and len(calls) == m.WAITS + 1
+    assert "GAVE UP: no internet" in capsys.readouterr().out
+
+
 def test_the_cause_tells_a_stuck_mac_from_a_slow_command(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "bounded", lambda *a: (None, ""))
     assert "Restarting the Mac" in m.cause("", tmp_path)
