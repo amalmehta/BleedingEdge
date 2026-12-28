@@ -74,6 +74,14 @@ def test_a_marked_pick_isnt_asked_about_again(paths):
     assert notify.last_pick_question(DAY) == ""
 
 
+def test_a_pick_past_its_window_isnt_asked_about(paths):
+    with (paths / "Picks.csv").open("a", newline="") as f:
+        csv.writer(f).writerow(["2026-11-02", "flow policies", "https://y"])
+    assert "robot foundation" in notify.last_pick_question(date(2026, 11, 10))        # its last day still counts
+    assert "flow policies" in notify.last_pick_question(date(2026, 11, 11))           # then the next one is asked about
+    assert notify.last_pick_question(date(2026, 11, 17)) == ""
+
+
 def test_no_pick_week_says_so(paths):
     (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN)
     assert notify.message(DAY).startswith("No move this week. No robotics pick this week. 0 new opportunities.")
