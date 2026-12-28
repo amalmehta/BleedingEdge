@@ -1,6 +1,7 @@
 """The latest feed: what labs, tools and people published in the last few days, tailored to a profile.
 
     uv run python -m bleedingedge.latest                       # last 2 days, printed
+    uv run python -m bleedingedge.latest --deals               # the week's funding and acquisition headlines
     uv run python -m bleedingedge.latest --days 7 --save       # the Monday pool: data/latest/YYYY-MM-DD.json
 
 Added 2026-12-15, when the brief turned to applied AI first. The topic detector counts arXiv phrases
@@ -284,6 +285,25 @@ def news(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict],
     return out, errors
 
 
+def deals(day: date, get=fetch, log=print) -> list[dict]:
+    """Every funding or acquisition headline in the news feeds from last Monday to today, those in your fields
+    first, for the brief's company stories. The rest are kept, since a headline often doesn't name its field.
+    On 28 Dec 2026 web search alone missed a $22.5M round these feeds had."""
+    prof, since, out = profile(), day - timedelta(days=7), {}
+    extra = _pattern(prof["news"]["keywords"])
+    for src in (s for s in sources() if s["kind"] == "news"):
+        try:
+            got = parse_feed(get(src["url"]))
+        except Exception as e:
+            log(f"source failed: {src['name']}: {type(e).__name__}: {str(e)[:120]}")
+            continue
+        for it in got:
+            if it["published"] and since <= it["published"] <= day and DEAL.search(it["title"]):
+                field = bool(tags(it["title"], prof) or extra.search(it["title"]))
+                out.setdefault(it["url"], it | {"source": src["name"], "field": field})
+    return sorted(out.values(), key=lambda i: (not i["field"], -i["published"].toordinal()))
+
+
 def ranked(got: list[dict], prof: dict) -> list[dict]:
     """One item from each kind in turn (lab, release, Hacker News, person), so a busy lab blog can't
     push a 2,000-point story off the list. Within a kind: threads and
@@ -346,8 +366,14 @@ if __name__ == "__main__":
     ap.add_argument("--date", type=date.fromisoformat, default=date.today())
     ap.add_argument("--days", type=int, default=DAYS)
     ap.add_argument("--save", action="store_true", help="write data/latest/YYYY-MM-DD.json (the Monday pool)")
+    ap.add_argument("--deals", action="store_true", help="print the week's funding and acquisition headlines, for the brief's company stories")
     a = ap.parse_args()
-    if a.save:
+    if a.deals:
+        found = deals(a.date)
+        for i in found:
+            print(f"{i['published']}  {'your field' if i['field'] else 'check field'}  {i['source']}: {i['title']}\n    {i['url']}\n    {(i.get('summary') or '')[:200]}")
+        print(f"{len(found)} deal headlines in the week to {a.date}")
+    elif a.save:
         p = save(a.date, a.days)
         print(f"wrote {p.relative_to(ROOT)}: {len(json.loads(p.read_text())['items'])} items")
     else:
