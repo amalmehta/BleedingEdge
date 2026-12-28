@@ -131,5 +131,62 @@
       }
     ],
     "written": "2026-12-23"
+  },
+  "embodied foundation": {
+    "what": "\"Embodied\" means having a body. A foundation model is one big AI program trained on lots of examples, then given extra practice for each job. Here, the body is a robot or a drone. The program takes in camera pictures and an instruction, then picks the next move. Researchers train such programs on recordings of robots at work. One team recorded robots changing course, stopping, and carrying on once a person's hand was out of the way, so that programs could learn safer habits.",
+    "why": "The hope is that one program can learn many skills. Results so far are mixed. One team's surgical robot carried out gallbladder removal on a few live pigs, mostly on its own, and asked a surgeon to take over when it was unsure. That was an animal study, not surgery on people. Another team tested such programs at filming with a drone in simulation. They managed simple camera moves but struggled to keep a moving subject where it was wanted in the shot.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.35137",
+        "title": "SafeRobo: Real-World Data for Training Generalist Robots in Safe Manipulation"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.09684",
+        "title": "Fully autonomous long-horizon robotic in vivo surgery enabled by structural priors and embodied foundation model"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.39384",
+        "title": "UAV-CinePilot: Can Embodied Foundation Models Master Autonomous Aerial Cinematography?"
+      }
+    ],
+    "written": "2026-12-28"
+  },
+  "action tokenization": {
+    "what": "Chatbots write by picking one small piece of text at a time, called a token. Some robot programs work the same way, but each token stands for a bit of movement. Action tokenization is the step that turns smooth robot motion into these pieces and back again. The pieces are rounded, like measuring with a ruler that has only a few marks, so small errors creep in. Often a computer works out the pieces from recorded movements. Researchers want pieces that are accurate and easy for the program to choose.",
+    "why": "Small rounding errors can add up. One team chose each piece to make up for errors in the ones before it. A real robot then plugged in a charger more often than without this fix, though it still failed more than half the time. In another team's tests, pieces worked out only from human hand motion did almost as well as pieces worked out from robots. A third found that copying a motion closely is not enough: the program must also pick the right pieces when it sees something new.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2611.35389",
+        "title": "CarryQ: Temporal Error Compensation for Robot Action Tokenization"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.28873",
+        "title": "NAT: Scaling Causal Neural Action Tokenizers Across Embodiments"
+      },
+      {
+        "url": "https://arxiv.org/abs/2610.09170",
+        "title": "Beyond Reconstruction: What Matters in Action Tokenization for Robot Policies?"
+      }
+    ],
+    "written": "2026-12-28"
+  },
+  "behavior foundation": {
+    "what": "This is one control program that covers many body movements for a humanoid, a robot shaped roughly like a person. It first practices on a large collection of movements. Later, people can ask it for a pose to hold, a motion to copy or a direction to walk, without training it again for each one. It works out how to move the whole body. Researchers are now trying to add what it lacks, such as sensing the ground ahead or handling objects.",
+    "why": "With a shared starting point, robots might not have to learn each new skill from nothing. One team found that building on such a program made it faster to learn tasks with objects or different ground than starting fresh. But in another team's simulated test, an earlier program never made it up the stairs. An updated version that was given the height of the ground made it about half the time. In a separate test, it worked out the height from pictures that show distance, and fell more often.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.39159",
+        "title": "LatentBFM: A Latent-Predictive Behavioral Foundation Model for Zero-Shot Humanoid Whole-Body Control"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.31863",
+        "title": "Ada-BFM: Adapting Behavior Foundation Models for Humanoid Scene Interaction"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.20633",
+        "title": "SeeBFM: Behavior Foundation Model That Sees"
+      }
+    ],
+    "written": "2026-12-28"
   }
 }
