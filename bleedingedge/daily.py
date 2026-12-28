@@ -287,7 +287,8 @@ def thread(day: date) -> str:
 
 
 def page_text(doc: str, size: int) -> str:
-    """A web page's words, scripts and tags removed."""
+    """A web page's words, scripts, comments and tags removed."""
+    doc = re.sub(r"<!--.*?-->", " ", doc, flags=re.S)
     doc = re.sub(r"<(script|style|math)\b.*?</\1>", " ", doc, flags=re.S | re.I)
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", doc)).split())[:size]
 
@@ -306,13 +307,17 @@ def move_story(steps: dict, part: tuple[int, int] | None, fetch=get_text) -> dic
         last = k == n and n > 1
         ev = m["evidence"][0 if last else min(k, len(m["evidence"])) - 1]
         out = {"id": "move", "title": m["move"], "url": ev["url"], "version": "", "submitted": ev["date"],
-               "abstract": f"{m.get('plain') or ''} {m['why']} Rests on: {m['rests_on']} Wrong if: {m['wrong_if']} Source: {ev['what']}".strip(),
+               "abstract": f"{m.get('plain') or ''} {m['why']} Rests on: {m['rests_on']} Wrong if: {m['wrong_if']} Today's source: {ev['what']}"
+                           .strip() + "".join(f" Another source: {e['what']}" for e in m["evidence"] if e is not ev),
                "angle": "what would prove this move wrong" if last else "why start this now" if k == 1
                         else "what this source adds: " + ev["what"]}
     except (OSError, ValueError, KeyError, IndexError, TypeError, StopIteration):
         return {}
     try:
-        out["source"] = page_text(fetch(ev["url"]), SOURCE_TEXT)
+        doc = fetch(ev["url"])
+        out["source"] = article_text(doc, SOURCE_TEXT)                 # without the menus...
+        if len(out["source"]) < STORY_TEXT / 2:
+            out["source"] = page_text(doc, SOURCE_TEXT)                # ...unless that leaves too little of the page
     except Exception:                          # the move's own words are source enough
         out["source"] = ""
     return out
@@ -492,7 +497,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         plain = text if chars else NAMES.sub("", text)       # a headline still has no numbers at all, names included
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
-        why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'}"] if size > LIMITS[key] else []) \
+        why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] else []) \
             + ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
             + ([f"too many numbers (at most {MAX_NUMBERS[key]})"] if extra > 0 else []) \
             + ([f"hype: {', '.join(hype)}"] if hype else []) \

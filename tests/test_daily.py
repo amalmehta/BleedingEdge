@@ -405,7 +405,21 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
     long = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["one two three four five six", "b"]}})
-    assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words"]
+    assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
+
+
+def test_a_moves_story_gets_every_source_and_a_page_without_its_menus(paths):
+    with_move(paths)
+    menu, body = "<nav>Careers</nav>", "Audit of 41 graders. " * 300
+    page = f"<html><!-- <b>old</b> note -->{menu}<article>{body}</article></html>"
+    f = lambda url: page if "s1.example" in url else fetch_map(HOOKED)(url)
+    s = daily.compose(TUE, "", f)["draft"]["story_paper"]
+    assert "Today's source: Source 1 says so. Another source: Source 2 says so." in s["abstract"]
+    assert s["source"].startswith("Audit of 41") and "Careers" not in s["source"]
+    short = f"<html>{menu}<article>{'Short intro. ' * 60}</article><p>The rest of the page.</p></html>"
+    s = daily.compose(TUE, "", lambda url: short if "s1.example" in url else fetch_map(HOOKED)(url))["draft"]["story_paper"]
+    assert "The rest of the page." in s["source"]              # a short <article> isn't the whole story
+    assert daily.page_text("a <!-- <b>x</b> --> b", 99) == "a b"
 
 
 def test_the_week_strip_ticks_only_days_that_were_sent(paths):

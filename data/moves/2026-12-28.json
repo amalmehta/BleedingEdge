@@ -7,14 +7,14 @@
    "why": "A December revision of a test on Claude Code, Codex and Qwen Code found their approval checkers passed most out-of-scope actions, and stronger models didn't consistently help. Stating the scope did. The same week, DeepMind described an agent gate that makes most decisions in code and calls a model only when needed.",
    "evidence": [
     {
-     "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
-     "date": "2026-12-22",
-     "what": "DeepMind's own early assessment of its agent gate: code decides most actions, AI is called selectively. It has a stake in the result."
-    },
-    {
      "url": "https://arxiv.org/abs/2611.39420",
      "date": "2026-12-17",
      "what": "Checkers wrongly approved 54%-93% of out-of-scope actions; for 132 rule-dependent ones, stating rules cut misses from 67%-92% to 8%-26%. One benchmark; revised 17 Dec."
+    },
+    {
+     "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+     "date": "2026-12-22",
+     "what": "DeepMind's own early assessment of its agent gate: code decides most actions, AI is called selectively. It has a stake in the result."
     },
     {
      "url": "https://arxiv.org/abs/2612.00080",
