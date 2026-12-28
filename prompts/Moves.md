@@ -67,6 +67,7 @@ Write `data/moves/YYYY-MM-DD.json` (this brief's date):
 ```
 
 - **plain** (2026-12-26) comes first in the brief, above the first step; the rest is folded under it. In two or three short sentences, say what you'd do and why it's worth two hours. It must read at grade 10 or below (Flesch-Kincaid, `grade` in `bleedingedge/harness.py`). No product names, acronyms or field words ("verifier", "LoRA", "harness") unless you say what they mean. Any number must also be in the move. Keep the doubt: "may", "in their own tests". Good, for a move about cheating your own eval's verifiers: "Before you trust a test score for your AI agent, try to fool the test. Write a wrong answer on purpose and see if it still passes. If it does, your scores may be hiding mistakes."
+- **Order the evidence**: first the source the move rests on most, the one that shows the thing the move tells you to do. Tuesday's and Friday's emails tell the story from it, so a post that only sets the scene goes later.
 - `date` for a pool item is the pool's `published` date, exactly. For a Hacker News item you may cite either the story's link or its `discussion` link.
 - The first step should end with something you can see: a passing eval, a running endpoint, a fine-tuned checkpoint, a short write-up of what you measured. Link the official doc or repo, not a blog summary.
 
