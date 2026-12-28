@@ -3,6 +3,7 @@
 Every response is cached under data/cache/ keyed by URL, so a re-run makes no
 network calls and gives the same numbers. Delete the folder to refetch.
 """
+import gzip
 import hashlib
 import json
 import os
@@ -81,7 +82,10 @@ def get_text(url: str, retries: int = 6, max_age: float | None = None, timeout: 
         try:
             req = urllib.request.Request(url, headers=_headers(host))
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read().decode("utf-8")
+                raw = resp.read()
+            if raw[:2] == b"\x1f\x8b":                       # some sites compress without being asked
+                raw = gzip.decompress(raw)
+            body = raw.decode("utf-8")
             if _incomplete(host, body):
                 if attempt == retries - 1:
                     return body  # the best GitHub gave; not cached, so the next run tries again

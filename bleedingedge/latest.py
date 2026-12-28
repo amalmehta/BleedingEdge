@@ -181,6 +181,9 @@ def from_sitemap(src: dict, day: date, since: date, get=fetch) -> list[dict]:
     return out
 
 
+TRACKING = re.compile(r"(utm_\w+|referrer|fbclid|gclid)=", re.I)
+
+
 def hn_url(day: date, since: date) -> str:
     ts = lambda d: int(datetime.combine(d, time(), tzinfo=timezone.utc).timestamp())
     return "https://hn.algolia.com/api/v1/search_by_date?" + urlencode({
@@ -195,6 +198,14 @@ def from_hn(day: date, since: date, get=fetch) -> list[dict]:
         out.append({"title": _text(h.get("title")), "url": h.get("url") or disc, "discussion": disc,
                     "points": h.get("points", 0), "published": _day(h.get("created_at")), "summary": ""})
     return out
+
+
+def untracked(url: str) -> str:
+    """The link without the parts that only say where a click came from (utm_..., referrer)."""
+    head, q, rest = url.partition("?")
+    query, h, anchor = rest.partition("#")
+    keep = [p for p in query.split("&") if p and not TRACKING.match(p)]
+    return url if len(keep) == len(query.split("&")) else head + ("?" + "&".join(keep) if keep else "") + h + anchor
 
 
 def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict], list[str]]:
@@ -234,7 +245,7 @@ def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict]
                 continue                                             # the same post on two Google blogs
             urls.add(it["url"])
             titles.add(key)
-            out.append(it | {"id": item_id(it["url"]), "source": src["name"], "kind": src["kind"], "focus": t,
+            out.append(it | {"id": item_id(it["url"]), "url": untracked(it["url"]), "source": src["name"], "kind": src["kind"], "focus": t,
                              "published": it["published"].isoformat()})
     for e in errors:
         log(f"source failed: {e}")

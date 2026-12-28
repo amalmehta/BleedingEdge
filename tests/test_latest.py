@@ -142,3 +142,11 @@ def test_news_needs_your_field_and_an_event_and_puts_deals_first(sources):
     assert got[0]["kind"] == "news" and got[0]["focus"] == ["agents"] and errors == ["Down: OSError: connection refused"]
     pool, _ = latest.items(DAY, 2, fetch, log=lambda *_: None)
     assert not any(i["kind"] == "news" for i in pool)             # a move can't rest on a headline
+
+
+def test_links_lose_their_tracking_and_nothing_else():
+    u = latest.untracked
+    assert u("https://s.org/a?referrer=https%3A%2F%2Fvix.ing%2F") == "https://s.org/a"
+    assert u("https://s.org/a?id=3&utm_source=hn&utm_medium=x&p=2#top") == "https://s.org/a?id=3&p=2#top"
+    for same in ("https://s.org/a", "https://s.org/a?id=3&ref=main", "https://s.org/a#b", "https://s.org/?q=a"):
+        assert u(same) == same

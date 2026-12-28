@@ -111,3 +111,12 @@ def test_incomplete_github_results_are_retried_and_never_cached(tmp_path, monkey
     bodies[:] = [partial] * 2
     assert http.get_text(url, retries=2) == partial
     assert not http._cache_path(url).exists()
+
+
+def test_a_page_sent_compressed_is_still_read(tmp_path, monkeypatch):
+    import gzip
+    import io
+    from bleedingedge import http
+    monkeypatch.setattr(http, "CACHE", tmp_path)
+    monkeypatch.setattr(http.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(gzip.compress("Café".encode())))
+    assert http.get_text("https://zip.example/a") == "Café"
