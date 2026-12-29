@@ -142,7 +142,10 @@
 .br-today-step { border-left: 3px solid var(--br-bar); padding: 2px 0 2px 14px; display: grid; gap: 4px; max-width: 65ch; }
 .br-today-step p { margin: 0; }
 .br-step-q { font-size: 1.08em; font-weight: var(--cds-font-weight-medium); }
-.br-step-q:empty { display: none; }
+.br-step-q:empty, .br-step-choices:empty { display: none; }
+.br-step-choices { white-space: pre-line; }
+.br-today-step a { overflow-wrap: anywhere; }
+.br-step-first { color: var(--br-soft); font-size: var(--cds-font-size-caption); }
 .br-today-topics { display: grid; gap: var(--cds-gap-lg); min-height: 3rem; }
 .br-ttopic { display: grid; gap: 4px; }
 .br-ttopic-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); padding-bottom: 4px; border-bottom: 1px solid var(--br-line); }
@@ -211,10 +214,18 @@
     <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
     <p class="br-today-from" id="td-from" data-draw="td-from"></p>
     <p class="br-today-counts" id="td-counts"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new papers · <b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topics · <b data-draw="td-updates-n" data-source="days" data-field="updates">—</b> updates · <b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadlines</p>
+    <div class="br-today-step" id="td-bet" hidden>
+      <p class="br-eyebrow">Yesterday's bet</p>
+      <p class="br-step-q" data-draw="td-bet" data-source="days" data-field="bet"></p>
+      <p class="br-step-choices" data-draw="td-answer" data-source="days" data-field="answer"></p>
+      <p class="br-step-first" id="td-first" hidden>Not done yet? Start with this piece: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
+    </div>
     <div class="br-today-step" id="td-step">
       <p class="br-eyebrow">Today's step · about 30 minutes · <span data-draw="td-step-topic" data-source="days" data-field="pick">—</span></p>
       <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
+      <p class="br-step-choices" data-draw="td-choices" data-source="days" data-field="choices"></p>
       <p data-draw="td-step" data-source="days" data-field="step">—</p>
+      <p id="td-step-link" data-draw="td-step-link" hidden></p>
     </div>
     <div id="td-updates">
       <p class="br-eyebrow">Labs, tools and news</p>
@@ -927,6 +938,9 @@
     set('#td-insight', !(r && r.insight));
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
+    set('#td-step-link', !(r && r.step && safe(r.step_url)));
+    set('#td-bet', !(r && r.answer));
+    set('#td-first', !(r && r.first));
     set('#td-updates', !(r && num(r.updates) > 0));
     set('#td-dl', !(r && num(r.deadlines) > 0));
     set('#td-next', !(r && r.next));
@@ -953,7 +967,29 @@
   dayText('td-deadlines-n', 'deadlines');
   dayText('td-step-topic', 'pick');
   dayText('td-question', 'question', (v) => v);
-  dayText('td-step', 'step');
+  dayText('td-choices', 'choices', (v) => v);
+  dayText('td-bet', 'bet', (v) => v);
+  dayText('td-answer', 'answer', (v) => v);
+  dayText('td-first', 'first', (v) => v);
+  // The short version when the day has one, as in the email; otherwise the whole piece.
+  dash.draw('td-step', (el) => {
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    if (!r) { el.textContent = '—'; return; }
+    el.dataset.where = 'kind=day&date=' + enc(r.date);
+    el.dataset.field = r.how ? 'how' : 'step';
+    el.textContent = r.how || r.step || '—';
+  });
+  dash.draw('td-step-link', (el) => {
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    const url = r && safe(r.step_url);
+    el.replaceChildren();
+    if (!url) return;
+    const u = new URL(url);
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Open ' + u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '') + ' →';
+    el.append(a);
+  });
   dayText('td-next', 'next');
 
   // The headline: the day's checked lead fact, or what the email held when it had none.
@@ -1164,6 +1200,13 @@
       const m = document.createElement('span');
       m.className = 'br-update-meta';
       m.textContent = x.source + (x.from_day ? ` · from ${window.brFmt.day(x.from_day)}` : '') + (num(x.points) ? ` · ${num(x.points)} points` : '');
+      const talk = safe(x.discussion);
+      if (talk && talk !== url) {
+        const t = document.createElement('a');
+        t.href = talk; t.target = '_blank'; t.rel = 'noopener';
+        t.textContent = 'discussion';
+        m.append(' · ', t);
+      }
       li.appendChild(m);
       return li;
     };

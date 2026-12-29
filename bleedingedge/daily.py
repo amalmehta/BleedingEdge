@@ -1229,23 +1229,30 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        # Yesterday's bet, for the answer: its question, choices, step piece and the paper's text.
                        "yesterday": y or None},
              "hooks": kept, "dropped": dropped, "missed": missed,
-             "day": snapshot(day, pick, papers, step, due, kept, [*releases, *from_week, *news], steps.get("pick", ""))}
+             "day": snapshot(day, pick, papers, step, due, kept, [*releases, *from_week, *news], steps.get("pick", ""),
+                             step_url=(steps.get("first_step") or "") if step else "", unread=unread)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     email["late"] = arrived_late(day, papers, kept["lines"]) if hooks else []
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
     return email
 
 
-def snapshot(day, pick, papers, step, due, hooks, releases=(), label="") -> dict:
+def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_url="", unread=()) -> dict:
     """What the website's Today section shows for this email: the same papers, step, deadlines and
     checked hook lines, plus every paper's abstract (the email only has room for titles). The
     story's headline is the day's lead, so the page's headline matches the email's. On step days "pick"
     is the step's label, which is a move's name when the step comes from one; the page shows it beside
     the step. Each topic's "is_pick" still marks the robotics pick."""
     story = hooks.get("story") or {}
+    ans = hooks.get("answer") or {}
+    said = f"{CIRCLED[ans['choice'] - 1]} {ans['label']}\n{ans['why']}" if ans.get("choice") else ans.get("why", "")
+    lines = {i: x + (f" {HEARSAY}" if i in unread else "") for i, x in hooks.get("lines", {}).items()}
     return {"date": day.isoformat(), "pick": (step and label) or (pick["topic"] if pick else ""),
             "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
             "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
+            # The rest of the email's step, so it can be done from the page too (2026-12-29).
+            "choices": hooks.get("choices", []), "how": hooks.get("how", ""), "step_url": step_url,
+            "answer": {"question": ans["question"], "text": said, "first": ans.get("first", "")} if ans else {},
             "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),
                         "papers": [{"id": p["id"], "title": p["title"], "line": hooks.get("lines", {}).get(p["id"], ""),
                                     "abstract": p.get("abstract", ""), "url": p["url"], "submitted": p["submitted"]}
@@ -1253,8 +1260,8 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="") -> dict
                        for t, ps in papers.items()],
             "deadlines": [{"name": r["name"], "url": r["url"], "deadline": r["deadline"], "days": r["days"]} for r in due],
             # Every update, not only the few in the email: "and N more" links here.
-            "releases": [{k: r.get(k, "") for k in ("kind", "source", "title", "url", "points", "published", "earlier")}
-                         | {"line": hooks.get("lines", {}).get(r["id"], "")} for r in releases]}
+            "releases": [{k: r.get(k, "") for k in ("kind", "source", "title", "url", "points", "published", "earlier", "discussion")}
+                         | {"line": lines.get(r["id"], "")} for r in releases]}
 
 
 def already_sent(day: date) -> bool:
