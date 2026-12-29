@@ -431,6 +431,29 @@ def test_the_short_step_must_name_the_file_to_open(paths):
     assert good["dropped"] == [] and "five rows of my-pairs.csv." in good["text"] and piece not in good["text"]
 
 
+def test_a_bet_comes_from_the_steps_own_files_and_so_does_its_answer(paths, monkeypatch):
+    repo = "https://github.com/a/pairs"
+    raw = "https://raw.githubusercontent.com/a/pairs/HEAD/"
+    files = {raw + "README.md": "# Pairs\nEach row adds a rule.", raw + "data/pairs.csv": "id,rule\n1,only 12 files"}
+    def f(url):
+        if "a/pairs" in url and url not in files:
+            raise OSError("404")
+        return files.get(url, EMPTY)
+    assert daily.step_material(repo, "Read data/pairs.csv, write out/mine.md.", f) == "[README.md] # Pairs Each row adds a rule.\n\n[data/pairs.csv] id,rule 1,only 12 files"
+    assert daily.step_material("https://arxiv.org/abs/2611.00001", "Read it.", f) == ""        # a paper has its own source
+    assert "../x.md" not in daily.step_material(repo, "Read ../x.md", f)
+    with_move(paths, first_step=repo, pieces={"2026-11-24": "Read data/pairs.csv.", "2026-11-25": "Write one."})
+    move = json.loads(json.dumps(MOVE)) | {"first_step": {"text": "x", "url": repo}}
+    (paths / "moves" / "2026-11-23.json").write_text(json.dumps({"moves": [move]}))
+    e = daily.compose(TUE, "", f, hooks={"question": "What do the rules limit?", "choices": ["Files", "People"], "how": "Open pairs.csv."})
+    assert "only 12 files" in e["draft"]["step_source"] and e["hooks"]["question"]
+    daily.mark_sent()
+    wed = lambda why: daily.compose(date(2026, 11, 25), "", f, hooks={"answer": {"choice": 1, "why": why}})
+    assert "only 12 files" in wed("The rule allows 12 files.")["draft"]["yesterday"]["source"]
+    assert "Answer: ① Files" in wed("The rule allows 12 files.")["text"]
+    assert any("numbers not in its source: 40" in d for d in wed("The rule allows 40 files.")["dropped"])
+
+
 def test_the_step_links_to_its_material_once(paths):
     with_move(paths)
     f = lambda url: EMPTY
@@ -600,8 +623,10 @@ def test_the_days_biggest_post_is_shown_even_when_the_task_leaves_it_out(paths):
     page = lambda url: "<article><p>" + "Real words about a model. " * 60 + "</p></article>"
     read = daily.compose(SAT, "", hn(2049), hooks=pick(i[0]), page=page)["text"]
     assert "Most discussed" in read and daily.UNREAD not in read
-    for hooks in (pick(i[4]), pick(i[0], also=[i[4]])):                              # already told, alone or merged
-        assert "Most discussed" not in daily.compose(SAT, "", hn(2049), hooks=hooks)["text"]
+    assert "Most discussed" not in daily.compose(SAT, "", hn(2049), hooks=pick(i[4]))["text"]        # already told
+    merged = daily.compose(SAT, "", hn(2049), hooks=pick(i[0], also=[i[4], i[1]]))                    # merged away: it comes back
+    assert "[Most discussed] New LLM number 4" in merged["text"] and "1 more post on this" in merged["text"]
+    assert sorted(merged["release_ids"]) == sorted([i[0], i[1], i[4]])
     assert "Most discussed" not in daily.compose(SAT, "", hn(999), hooks=pick(i[0]))["text"]
 
 

@@ -93,6 +93,7 @@ HN_ITEM = "https://hn.algolia.com/api/v1/items/"
 COMMENTS, COMMENT = 8, 500                    # comments offered for a post whose page can't be read, and characters of each
 DOUBT = re.compile(r"\b(?:headline|title)\b.{0,60}\b(?:editoriali[sz]ed|misleading|wrong|clickbait|inaccurate|exaggerat\w+|overstat\w+|not what)\b"
                    r"|\b(?:editoriali[sz]ed|misleading|clickbait|inaccurate)\b.{0,60}\b(?:headline|title)\b", re.I)
+MATERIAL, MATERIALS = 9000, 3                 # characters kept of each thing a step has you open, and how many
 OPENING = 1200                                # characters of a linked page offered for an update with no summary
 MIN_TEXT = 600                                # a page with fewer (blocked, or drawn by script) can't carry a story
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
@@ -327,6 +328,28 @@ def move_story(steps: dict, part: tuple[int, int] | None, fetch=get_text) -> dic
     return out
 
 
+def step_material(url: str, step: str, fetch=get_text) -> str:
+    """What today's piece has you open: its web page, or for a GitHub project its README and the start of each
+    file the piece names by path. The bet comes from it, and tomorrow's answer (2026-12-28: a rehearsal had to
+    make up a bet's choices, and nothing could have answered it). "" for a paper, which has its own source."""
+    if not url.startswith("https://") or paper_id(url):
+        return ""
+    repo = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+?)/?", url)
+    if not repo:
+        parts = [("", url, article_text)]
+    else:
+        raw = f"https://raw.githubusercontent.com/{repo[1]}/HEAD/"
+        parts = [(f"[{f}] ", raw + f, lambda doc, size: " ".join(doc.split())[:size])
+                 for f in dict.fromkeys(["README.md", *(f for f in FILE.findall(step) if "/" in f and not f.startswith("/") and ".." not in f)])]
+    out = []
+    for name, at, text in parts[:MATERIALS]:
+        try:
+            out.append(name + text(fetch(at), MATERIAL))
+        except Exception:                      # a file you're meant to create, or a page that can't be read
+            continue
+    return "\n\n".join(out)
+
+
 def article_text(doc: str, size: int) -> str:
     """A page's main part without its menus: the longest <article>, else <main>, else the whole page."""
     for tag in ("article", "main"):
@@ -395,7 +418,7 @@ def yesterday(day: date) -> dict:
         return {}
     if t.get("date") != (day - timedelta(days=1)).isoformat() or not t.get("question"):
         return {}
-    return {k: t.get(k, d) for k, d in (("question", ""), ("choices", []), ("step", ""), ("paper", ""))}
+    return {k: t.get(k, d) for k, d in (("question", ""), ("choices", []), ("step", ""), ("paper", ""), ("url", ""))}
 
 
 def paper_text(p: dict, fetch=get_text) -> str:
@@ -775,7 +798,7 @@ def most_discussed(listed: list[dict], shown: list[dict]) -> list[dict]:
     """The day's top Hacker News post when it's big and the task left it out, chosen by points alone (2026-12-28).
     The task drops posts whose page it can't read, and on 28 Dec that hid the day's biggest, one about
     Anthropic. A Claude model picks the updates, so whether you see news about its maker isn't left to it."""
-    told = {i for r in shown for i in (r["id"], *r["also"])}
+    told = {r["id"] for r in shown}                 # merged under another post isn't told: its headline is lost
     top = max((r for r in listed if not r.get("earlier")), key=lambda r: r.get("points") or 0, default=None)
     if not top or (top.get("points") or 0) < BIG or top["id"] in told:
         return []
@@ -1110,6 +1133,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     if y and y["paper"]:
         yp = story_paper if story_paper and story_paper["id"] == y["paper"] else paper_by_id(y["paper"], fetch)
         y |= {"title": yp["title"], "source": f"{yp['title']} {yp.get('abstract', '')} {paper_text(yp, fetch)}"}
+    elif y and y["url"]:
+        y |= {"title": y["step"], "source": step_material(y["url"], y["step"], fetch)}
     # On a day whose step brings no story, an applied AI update can be the story (2026-12-26).
     pages = page_texts(offered + older, page or fetch)
     texts = {} if story_paper else story_texts(offered, pages)
@@ -1124,7 +1149,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     listed = [r for r in releases if r["id"] not in in_story]
     shown = chosen(listed + [r for r in older if r["id"] not in in_story], kept)
     words = {r["id"]: r.get("opening", "") for r in offered}
-    shown += [r | {"opening": words.get(r["id"], "")} for r in most_discussed(listed, shown)]
+    top = most_discussed([r for r in releases if r["id"] != st.get("paper")], shown)
+    shown = [r | {"also": [i for i in r["also"] if i not in {t["id"] for t in top}]} for r in shown] \
+        + [r | {"opening": words.get(r["id"], "")} for r in top]
     unread = {r["id"] for r in offered if r.get("comments")}
     shown = [r | {"hearsay": True} if r["id"] in unread else r for r in shown]
     from_week = {i for r in shown for i in (r["id"], *r["also"])}
@@ -1154,7 +1181,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              "html": html_out, "html_figure": html_figure, "attachments": [img | {"inline": True}] if img else [],
              "paper_ids": [p["id"] for ps in papers.values() for p in ps],
              # Only the shown items count as emailed, so the rest can show tomorrow while still new.
-             "release_ids": in_story + [i for r in (*shown, *stories) for i in (r["id"], *r["also"])],
+             "release_ids": list(dict.fromkeys(in_story + [i for r in (*shown, *stories) for i in (r["id"], *r["also"])])),
              # What the task reads to write site/hooks.json (prompts/DailyHooks.md), and what it kept.
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
@@ -1165,6 +1192,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                                 for r in offered_news],
                        "pick": steps.get("pick", ""), "step_kind": steps.get("kind", "pick") if steps else "",
                        "step": step, "next_step": next_step,
+                       "step_url": (steps.get("first_step") or "") if step else "",
+                       "step_source": step_material(steps.get("first_step") or "", step, fetch) if send and step else "",
                        "story_paper": ({k: story_paper[k] for k in ("id", "title", "abstract", "url", "angle", "source") if k in story_paper} if story_paper else None),
                        # Updates a story may be about instead of a paper, each with its page's words.
                        "story_updates": [{k: r[k] for k in ("id", "title", "source", "url", "summary", "page")} for r in texts.values()],
@@ -1212,7 +1241,8 @@ def mark_sent() -> int:
     about = (d.get("story_paper") or {}).get("id", "")
     THREAD.write_text(json.dumps({"date": email["date"], "next": k.get("next", ""), "question": k.get("question", ""),
                                   "choices": k.get("choices", []), "step": d.get("step", ""),
-                                  "paper": "" if about == "move" else about}))   # a move isn't on arXiv
+                                  "paper": "" if about == "move" else about,     # a move isn't on arXiv
+                                  "url": d.get("step_url", "")}))
     return len(email["paper_ids"]) + len(email.get("release_ids", []))
 
 
