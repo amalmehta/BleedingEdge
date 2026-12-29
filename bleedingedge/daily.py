@@ -739,6 +739,24 @@ def deadlines(day: date) -> list[dict]:
     return out
 
 
+def step_reads(day: date) -> str:
+    """Today's piece, then the week's earlier ones: "write 10 requests" on Wednesday still needs the file that
+    Tuesday's piece had you open, as a model and for the bet (2026-12-28)."""
+    pieces = week_steps(day).get("pieces", {})
+    return " ".join([pieces.get(day.isoformat(), "")] + [pieces[d] for d in sorted(pieces, reverse=True) if d < day.isoformat()])
+
+
+def arrived_late(day: date, papers: dict[str, list[dict]], lines: dict) -> list[str]:
+    """Papers without a line that the task's draft didn't have: arXiv refused the first compose and answered the
+    second, so they'd go out as bare titles (2026-12-28). `OUT` still holds that draft when this runs."""
+    try:
+        old = json.loads(OUT.read_text())
+        had = {p["id"] for p in old["draft"]["papers"]} if old["date"] == day.isoformat() else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    return [] if had is None else [p["id"] for ps in papers.values() for p in ps[:PER_TOPIC] if p["id"] not in had and p["id"] not in lines]
+
+
 def step_part(day: date) -> tuple[int, int] | None:
     """(k, n): today's piece is part k of the step's n pieces."""
     keys = sorted(week_steps(day).get("pieces", {}))
@@ -1134,7 +1152,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         yp = story_paper if story_paper and story_paper["id"] == y["paper"] else paper_by_id(y["paper"], fetch)
         y |= {"title": yp["title"], "source": f"{yp['title']} {yp.get('abstract', '')} {paper_text(yp, fetch)}"}
     elif y and y["url"]:
-        y |= {"title": y["step"], "source": step_material(y["url"], y["step"], fetch)}
+        y |= {"title": y["step"], "source": step_material(y["url"], f"{y['step']} {step_reads(day - timedelta(days=1))}", fetch)}
     # On a day whose step brings no story, an applied AI update can be the story (2026-12-26).
     pages = page_texts(offered + older, page or fetch)
     texts = {} if story_paper else story_texts(offered, pages)
@@ -1193,7 +1211,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        "pick": steps.get("pick", ""), "step_kind": steps.get("kind", "pick") if steps else "",
                        "step": step, "next_step": next_step,
                        "step_url": (steps.get("first_step") or "") if step else "",
-                       "step_source": step_material(steps.get("first_step") or "", step, fetch) if send and step else "",
+                       "step_source": step_material(steps.get("first_step") or "", step_reads(day), fetch) if send and step else "",
                        "story_paper": ({k: story_paper[k] for k in ("id", "title", "abstract", "url", "angle", "source") if k in story_paper} if story_paper else None),
                        # Updates a story may be about instead of a paper, each with its page's words.
                        "story_updates": [{k: r[k] for k in ("id", "title", "source", "url", "summary", "page")} for r in texts.values()],
@@ -1203,6 +1221,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              "hooks": kept, "dropped": dropped, "missed": missed,
              "day": snapshot(day, pick, papers, step, due, kept, [*releases, *from_week, *news], steps.get("pick", ""))}
     OUT.parent.mkdir(parents=True, exist_ok=True)
+    email["late"] = arrived_late(day, papers, kept["lines"]) if hooks else []
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
     return email
 
@@ -1285,3 +1304,5 @@ if __name__ == "__main__":
                   f"{len(k['skip'])} left to today's page, tomorrow {'yes' if k.get('next') else 'no'}")
             for d in e["dropped"]:
                 print(f"dropped {d}")
+            if e["late"]:
+                print(f"note: new since your draft, so no line yet: {', '.join(e['late'])}. Read them under draft.papers, add their lines and rerun")
