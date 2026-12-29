@@ -40,7 +40,7 @@ WAITS = 15           # looks before giving up
 PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
 AWAKE = 1500         # seconds the Mac is asked to stay awake once a morning run starts
 LINKS = ("data/cache", "data/private", "site")
-KEPT_DIRS = ("data/steps", "data/briefs", "data/moves")              # one new file per Monday
+KEPT_DIRS = ("data/steps", "data/briefs", "data/latest", "data/moves")   # one new file per Monday
 KEPT_TABLES = ("data/Picks.csv", "data/Opportunities.csv")   # rows added each Monday, dated in "date"
 
 

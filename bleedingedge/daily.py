@@ -275,6 +275,26 @@ def no_brief(day: date) -> str:
             "To make it now, open the BleedingEdge weekly brief task and press Run now.")
 
 
+def new_brief(day: date) -> dict:
+    """On Monday, what the brief made that morning says about the week (2026-12-29): {"insight", "url", "moves"},
+    or {} when there's no brief yet. Drafts pass the brief's own check, so a run caught halfway shows
+    only what the brief would keep. Trouble here never stops the email."""
+    path = MOVES / f"{day}.json"
+    if day.weekday() != 0 or not path.exists():
+        return {}
+    from . import moves as mv                         # it imports this file
+    try:
+        draft = json.loads(path.read_text())
+        kept = mv.check(day, draft, lt.pool(day), lt.profile())[0]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {}
+    if not kept["insight"] and not kept["moves"]:
+        return {}
+    return {"insight": kept["insight"], "url": draft["insight"]["from"] if kept["insight"] else "",
+            "moves": [{"move": m["move"].rstrip("."), "plain": m["plain"], "url": m["first_step"]["url"]} for m in kept["moves"]],
+            "pieces": (STEPS / f"{day}.json").exists()}
+
+
 def todays_step(day: date) -> str:
     """Tuesday to Friday only: the piece the Monday task wrote for this date, if any."""
     if day.weekday() not in (1, 2, 3, 4):
@@ -905,7 +925,7 @@ FEEDBACK_TEXT = "Reply in your own words to see more or less of a topic."
 
 
 def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=None,
-           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=(), unmade="") -> tuple[str, str]:
+           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=(), unmade="", week=None) -> tuple[str, str]:
     """Hooks, when given, are already checked. With a story: the kicker, headline, figure and
     paragraphs come first. Without one: a plain headline from the counts. Then the bet card, what
     labs, tools and people published, the deadlines, one line per other paper, tomorrow's question
@@ -940,7 +960,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     n_rest, n_papers = sum(len(rest[t]) for t in order), len(listed)
     order = [t for t in order if any(p["id"] in listed for p in rest[t])]
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
-    contents = [x for x, on in (("The story", story), ("Yesterday's bet", hooks.get("answer")), ("Your 30 minutes", step),
+    contents = [x for x, on in (("The week ahead", week), ("The story", story), ("Yesterday's bet", hooks.get("answer")), ("Your 30 minutes", step),
                                 (plural(len(due), "deadline"), due), (plural(len(shown), "update") + " from labs and tools", shown),
                                 (f"{len(stories)} in the news", stories), (plural(n_papers, "new paper"), n_papers)) if on]
     if hooks.get("insight"):
@@ -952,6 +972,21 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         T += ["In this email: " + " · ".join(contents)]
         Hh += [f'<p style="margin:0 0 28px;font-size:13px;color:{MUTED}"><span style="font-weight:600;color:{INK}">In this email</span>'
                f' &nbsp;{e(" · ".join(contents))}</p>']
+    if week:
+        T += ["", "THE WEEK AHEAD"] + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
+        Hh += [f'<div style="{CARD};margin:0 0 32px"><p style="{LABEL};color:{WARM}">The week ahead</p>'] \
+            + ([f'<p style="margin:0 0 14px;font-family:{SERIF};font-size:19px;line-height:1.4">{e(week["insight"])} '
+                f'<a href="{ea(week["url"])}" style="{LINK};font-size:14px">Source →</a></p>'] if week["insight"] else [])
+        for k, m in enumerate(week["moves"]):
+            first = "Your move" if k == 0 else "Also worth doing"
+            T += [f"{first}: {m['move']}."] + ([m["plain"]] if m["plain"] and k == 0 else []) + [f"  {m['url']}"]
+            Hh += [f'<p style="margin:0 0 {"6" if k == 0 and m["plain"] else "12"}px"><b>{first}:</b> <a href="{ea(m["url"])}" style="{LINK}">{e(m["move"])}</a></p>'] \
+                + ([f'<p style="margin:0 0 12px;font-size:14px;color:{MUTED}">{e(m["plain"])}</p>'] if m["plain"] and k == 0 else [])
+        if week["moves"] and week["pieces"]:
+            T += ["The move's first 30-minute piece comes tomorrow."]
+            Hh += [f'<p style="margin:0;font-size:14px;color:{MUTED}">The move\'s first 30-minute piece comes tomorrow.</p>']
+        T += [""]
+        Hh += ["</div>"]
     if story:
         if step and story["paper"] in ("move", paper_id(steps.get("first_step", ""))):
             kicker = f"This week's {noun} · {label}" + (f" · part {part[0]} of {part[1]}" if part else "")
@@ -1137,6 +1172,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         searching = pool.submit(new_papers, day, fetch, missed)
         releases, news = new_releases(day, fetch), new_news(day, fetch)
         papers = searching.result()
+    week = new_brief(day)
     steps = week_steps(day)
     step = todays_step(day)
     next_step = todays_step(day + timedelta(days=1)) if step else ""
@@ -1197,7 +1233,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         so_far = fb.tally(day)
         ask = ASK + (f" ({so_far}.)" if so_far else "")
     text, html_out = render(day, pick, papers, step, due, site, caveat, parts, kept,
-                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask, missed, no_brief(day))
+                            part, steps, listed, shown, title, trends(day), week_strip(steps, day) if step else (), news, stories, ask, missed, no_brief(day), week)
     # The figure, two ways: a link in "html"; the image itself in "html_figure", which only works sent with
     # "attachments" (Gmail's send tool removes any other image).
     fig = kept.get("story", {}).get("figure")
@@ -1227,7 +1263,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        "story_updates": [{k: r[k] for k in ("id", "title", "source", "url", "summary", "page")} for r in texts.values()],
                        "figures": figs, "thread": thread(day) if step else "",
                        # Yesterday's bet, for the answer: its question, choices, step piece and the paper's text.
-                       "yesterday": y or None},
+                       "yesterday": y or None,
+                       # Monday's card about the week, already written: today's insight must say something else.
+                       "week": week or None},
              "hooks": kept, "dropped": dropped, "missed": missed,
              "day": snapshot(day, pick, papers, step, due, kept, [*releases, *from_week, *news], steps.get("pick", ""),
                              step_url=(steps.get("first_step") or "") if step else "", unread=unread)}

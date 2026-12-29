@@ -776,6 +776,30 @@ def test_a_models_name_is_not_a_statistic(paths):
     assert "not in its source: 5" in go("Inside Qwen5-32B, the author found 56 neurons.")["dropped"][0]    # names are still checked
 
 
+def test_mondays_email_opens_the_week_once_the_brief_is_ready(paths, monkeypatch):
+    from bleedingedge import latest, moves
+    MON, papers = date(2026, 11, 30), fetch_map({"%22flow%20policies%22": feed(("2611.00010", "B0"))})
+    assert "WEEK AHEAD" not in daily.compose(MON, "", papers)["text"]                      # no brief yet: as before
+    monkeypatch.setattr(latest, "pool", lambda day: {})
+    move = lambda name: {"move": name, "plain": f"{name}, in plain words.", "first_step": {"url": "https://g.example/x"}}
+    kept = {"insight": "Limits work better than bigger models.", "moves": [move("Write a rule."), move("Count errors")]}
+    monkeypatch.setattr(moves, "check", lambda *a: (kept, []))
+    (paths / "moves").mkdir(exist_ok=True)
+    draft = paths / "moves" / "2026-11-30.json"
+    draft.write_text(json.dumps({"insight": {"from": "https://s.example/a", "text": "x"}}))
+    e = daily.compose(MON, "", papers)
+    assert "Limits work better" in e["html"] and "https://s.example/a" in e["html"] and "In this email: The week ahead" in e["text"]
+    assert "Your move: Write a rule.\nWrite a rule., in plain words." in e["text"] and "Also worth doing: Count errors." in e["text"]
+    assert "comes tomorrow" not in e["text"]                                               # its pieces aren't written
+    (paths / "steps" / "2026-11-30.json").write_text(json.dumps({"pick": "Write a rule", "kind": "move", "pieces": {}}))
+    assert "first 30-minute piece comes tomorrow" in daily.compose(MON, "", papers)["html"]
+    assert daily.new_brief(date(2026, 12, 1)) == {}                                        # Monday only
+    kept.update(insight="", moves=[])
+    assert daily.new_brief(MON) == {}                                                      # nothing passed the check
+    draft.write_text("{")
+    assert daily.new_brief(MON) == {}                                                      # caught while being written
+
+
 def test_a_missed_monday_brief_is_named_on_its_step_days(paths, monkeypatch):
     note, wed, papers = "Monday's brief (23 Nov) wasn't made", date(2026, 11, 25), fetch_map({"%22flow%20policies%22": feed(("2611.00010", "B0"))})
     assert daily.no_brief(wed) == ""                                               # it was made; Wednesday just has no piece
