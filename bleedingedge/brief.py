@@ -26,6 +26,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
+from . import awake
 from . import backtest as bt
 from . import mining as mn
 from . import scoring as sc
@@ -516,4 +517,5 @@ if __name__ == "__main__":
         path = BRIEFS / f"{date.fromisoformat(args[1]) if args[1:] else date.today()}.md"
         path.write_text(glance(path.read_text()))
         sys.exit(print(f"filled the 30-second box in {path.name}"))
+    awake.hold(awake.BRIEF)
     main(date.fromisoformat(args[0]) if args else date.today(), "--no-update" not in sys.argv)

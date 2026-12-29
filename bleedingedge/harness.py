@@ -26,6 +26,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from . import awake
 from . import brief as br
 
 ROOT = br.ROOT
@@ -270,6 +271,8 @@ if __name__ == "__main__":
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args()
+    if not a.only:                             # the improver's run, not a quick look at a few checks
+        awake.hold(awake.IMPROVER)
     res = run(a.offline, a.only)
     for name, r in res.items():
         print(f"{'PASS' if r['passed'] else 'FAIL'}  {name:14} {r['detail']}")
