@@ -21,7 +21,7 @@ After `daily compose` says `send: true`, and before sending. On a quiet day (`se
 - `story_updates`: on days when `story_paper` is empty, up to 4 of those updates that can be the story, each with `page`, the text of its web page (expect menus and other clutter).
 - `papers`: today's new papers, each with its id, topic, title and abstract (at most 3 per topic).
 - `figures`: for each paper the story could be about, its own figures, in order, each with an image URL and the paper's caption. Often empty: many papers have no HTML version.
-- `step_source`: when the step isn't a paper, what it has you open: its web page, or a GitHub project's README and the start of each file the piece names. Empty if it couldn't be read.
+- `step_source`: when the step isn't a paper, what it has you open: its web page, or a GitHub project's README and the start of each file that today's piece, or an earlier one this week, names. Empty if it couldn't be read.
 - `next_step`: tomorrow's piece (empty on Friday and on days with no step).
 - `news`: today's news stories, each with an id, source, headline and short summary.
 - `thread`: the question yesterday's email ended on, if one was sent.
@@ -77,7 +77,7 @@ You said: "at first glance, i should gain an important insight about the day." S
 - **sketch** (new 2026-12-26): the idea as 2 to 4 short steps, at most 5 words each and no numbers, drawn as boxes joined by arrows. Good: "Gather experience" → "Write rules" → "Turn rules into habits". Use it when the idea is a sequence or a cause and effect; leave it out when it isn't. It matters most when there's no figure.
 - **figure**: the position (0 for the first) of one of the paper's figures in `figures`. Choose the one that shows the idea: an overview or teaser figure, not a results table. Leave it out if none helps or the list is empty.
 - **caption**, at most 35 words and at most one number, required with a figure. Say what the figure shows in plain words, using the paper's caption as the source. Don't copy its jargon.
-- **paragraphs**: 2 or 3, each at most 70 words with at most 2 numbers. An optional `label` of up to 4 words, such as "The idea", "Why you'd care", "The catch".
+- **paragraphs**: 2 or 3, each at most 70 words with at most 2 numbers. An optional `label` of up to 4 words, such as "The idea", "Why you'd care", "The catch", with no numbers in it ("Today's step", not "Your 30 minutes").
   - The first says the problem and the idea, plainly. Define any term a reader in RL or robotics might not know.
   - The next says why it matters, or what's surprising about it: to an applied AI engineer when the story is a move or an update, to someone doing RL or robot learning when it's a robotics paper.
   - On days without a step, end with the catch: what the paper doesn't show, from its abstract (for example "compared only with…", "in simulation").
@@ -99,7 +99,7 @@ You said the email should be easy to read. The headline, every story paragraph, 
 
 - **question**, at most 30 words and at most one number, ending in "?". Turn today's piece into a prediction you can make before reading and check after. Good: "The authors took three parts out, one at a time. Which one does the method lean on most?" If `thread` isn't empty, today's question picks it up. Base it on `step_source` when there is one: read what the piece asks about, and only bet on something it settles, so tomorrow's email can give the answer. Exactly one choice may be right: check each of the others against the source, and drop one a careful reader could argue for. If the piece says "five rows", say which five in `how` ("the first five rows"), since you only see the start of a file. If nothing there settles a bet, ask what you'll find in your own work instead, with no `choices`.
 - **choices**: 2 to 4 short options (at most 6 words each), when the question has a fixed set of answers. They're shown as ① ② ③.
-- **how**, at most 30 words: what to read and where the answer is, from the step piece. The email links to the project or paper right below it, so say what to open there. If the piece names a file, name it too ("open pairs.csv in the data folder"), or the script drops this line and shows the whole piece. Section and table numbers are fine. Results aren't: never put the answer's numbers here. Good: "Guess first. Then read sections 4.1–4.3 and check Table 3."
+- **how**, at most 30 words: what to read and where the answer is, from the step piece. The email links to the project or paper right below it, so say what to open there. When the piece has you make something instead of read, say what there can serve as a model ("the rows you compared yesterday show the pattern"). If the piece names a file, name it too ("open pairs.csv in the data folder"), or the script drops this line and shows the whole piece. Section and table numbers are fine. Results aren't: never put the answer's numbers here. Good: "Guess first. Then read sections 4.1–4.3 and check Table 3."
 - **next**, at most 25 words, ending in "?": the question tomorrow's piece answers. Only when `next_step` isn't empty.
 
 ### The updates from labs and tools
@@ -143,7 +143,7 @@ It keeps a part only if:
 - the headline, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.
 
 What the check can't catch: a number written as a word ("two"), a claim whose numbers are right but whose meaning isn't, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 

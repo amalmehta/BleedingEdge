@@ -451,6 +451,7 @@ def test_a_bet_comes_from_the_steps_own_files_and_so_does_its_answer(paths, monk
     wed = lambda why: daily.compose(date(2026, 11, 25), "", f, hooks={"answer": {"choice": 1, "why": why}})
     assert "only 12 files" in wed("The rule allows 12 files.")["draft"]["yesterday"]["source"]
     assert "Answer: ① Files" in wed("The rule allows 12 files.")["text"]
+    assert "only 12 files" in wed("The rule allows 12 files.")["draft"]["step_source"]      # "Write one." still has Tuesday's file as a model
     assert any("numbers not in its source: 40" in d for d in wed("The rule allows 40 files.")["dropped"])
 
 
@@ -809,3 +810,16 @@ def test_an_unreadable_posts_line_comes_from_its_comments_and_says_so(paths):
     assert any("rests only on comments" in d for d in run(said, updates=[{"id": i}], insight={"from": i, "text": "Commenters say your app may send reports."})["dropped"])
     read = daily.compose(SAT, "", f, page=lambda url: "<article>" + "Real words about it. " * 60 + "</article>")
     assert "comments" not in read["draft"]["releases"][0]                         # a readable page needs no comments
+
+
+def test_papers_that_arrive_after_the_draft_are_pointed_out_once(paths, monkeypatch):
+    paper = {"id": "2611.00009", "title": "A late paper", "abstract": "It came late.", "url": "https://arxiv.org/abs/2611.00009", "submitted": "2026-11-28"}
+    found = {}
+    monkeypatch.setattr(daily, "new_papers", lambda *a, **k: found)
+    run = lambda **lines: daily.compose(SAT, "", lambda url: EMPTY, hooks={"lines": {k.replace("_", "."): v for k, v in lines.items()}})
+    daily.compose(SAT, "", lambda url: EMPTY)                         # the draft: arXiv didn't answer
+    found["humanoid manipulation"] = [paper]
+    assert run()["late"] == ["2611.00009"]
+    assert run()["late"] == []                                        # in the draft now, so not said twice
+    daily.compose(date(2026, 11, 27), "", lambda url: EMPTY)
+    assert run()["late"] == []                                        # another day's draft says nothing about today's
