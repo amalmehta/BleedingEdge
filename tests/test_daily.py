@@ -420,6 +420,16 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
 
 
+def test_the_step_links_to_its_material_once(paths):
+    with_move(paths)
+    f = lambda url: EMPTY
+    for hooks in (None, {"question": "Which part breaks?", "how": "Guess, then check part one."}):
+        e = daily.compose(TUE, "", f, hooks=hooks)
+        assert "Open: h.example/start\n  https://h.example/start" in e["text"]
+        assert e["html"].count('href="https://h.example/start"') == 1
+    assert e["text"].index("Guess, then check") < e["text"].index("Open: h.example")
+
+
 def test_a_moves_story_gets_every_source_and_a_page_without_its_menus(paths):
     with_move(paths)
     menu, body = "<nav>Careers</nav>", "Audit of 41 graders. " * 300

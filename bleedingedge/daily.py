@@ -911,8 +911,14 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         head = "Today's 30 minutes" if q else "Today's step · about 30 minutes"
         mark = "".join(f"{CIRCLED[i]} {c}   " for i, c in enumerate(choices)).strip()
         story_is_step = bool(story) and story["paper"] in ("move", paper_id(steps.get("first_step", "")))
+        # The step's material (2026-12-28: a step said to compare "five rows" and never linked to them). Left out
+        # when the story just above is about that same paper and links to it.
+        at = steps.get("first_step") or ""
+        at = "" if not at.startswith("https://") or (story and paper_id(at) == story["paper"]) else at
+        at_name = urlparse(at).netloc.removeprefix("www.") + urlparse(at).path.rstrip("/")
         T += ["", head.upper()] + ([" · ".join(f"{d} {m}" + (f" {l}" if l else "") for m, d, l in strip) + "  (✓ = sent)"] if strip else []) \
             + [label[:1].upper() + label[1:]] + [x for x in (q, mark, how or step) if x] \
+            + ([f"Open: {at_name}\n  {at}"] if at else []) \
             + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) + [""]
         Hh += [f'<div style="{CARD};margin-top:40px">', f'<p style="{LABEL};color:{WARM}">{e(head)}</p>'] \
             + (['<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>' + "".join(
@@ -925,6 +931,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             + ([f'<p style="margin:0 0 6px">' + "".join(f'<span style="{CHOICE}">{CIRCLED[i]} {e(c)}</span>' for i, c in enumerate(choices))
                 + "</p>"] if choices else []) \
             + [f'<p style="margin:0;{"font-size:14px;color:" + MUTED if q else ""}">{e(how or step)}</p>'] \
+            + ([f'<p style="margin:12px 0 0;font-size:14px"><a href="{ea(at)}" style="{LINK}">Open {e(at_name)} →</a></p>'] if at else []) \
             + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><span style="{LABEL};margin:0">Tomorrow</span><br>'
                 f'<span style="font-family:{SERIF};font-size:17px;line-height:1.4">{e(hooks["next"])}</span></p>'] if hooks.get("next") else []) \
             + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE};font-size:15px">{e(ask)}</p>'] if ask else []) \
