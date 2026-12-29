@@ -89,6 +89,10 @@ BUDGET = 80                                   # seconds of fetching per compose:
 PAPERS = 3                                    # papers listed per email, over all topics (invented; 3 per topic until 2026-12-26)
 STORIES = 4                                   # updates offered as a story on a day without a step: the first whose page can be read
 STORY_TEXT = 8000                             # characters kept of each of those pages
+HN_ITEM = "https://hn.algolia.com/api/v1/items/"
+COMMENTS, COMMENT = 8, 500                    # comments offered for a post whose page can't be read, and characters of each
+DOUBT = re.compile(r"\b(?:headline|title)\b.{0,60}\b(?:editoriali[sz]ed|misleading|wrong|clickbait|inaccurate|exaggerat\w+|overstat\w+|not what)\b"
+                   r"|\b(?:editoriali[sz]ed|misleading|clickbait|inaccurate)\b.{0,60}\b(?:headline|title)\b", re.I)
 OPENING = 1200                                # characters of a linked page offered for an update with no summary
 MIN_TEXT = 600                                # a page with fewer (blocked, or drawn by script) can't carry a story
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
@@ -361,6 +365,27 @@ def with_openings(offered: list[dict], pages: dict[str, str]) -> list[dict]:
             for r in offered]
 
 
+def with_comments(offered: list[dict], fetch=get_text) -> list[dict]:
+    """A Hacker News post whose page couldn't be read gets comments as "comments", any that doubt the
+    headline first and then the busiest, so the email can say what an alarming headline is about (2026-12-28).
+    They're what strangers say, not facts: a line from them must say so (`check_hooks`), and the day's insight
+    can't rest on them."""
+    def read(r: dict) -> dict:
+        n = str(r.get("discussion") or "").partition("item?id=")[2]
+        if not n or r.get("summary") or r.get("opening"):
+            return r
+        try:
+            top = json.loads(fetch(HN_ITEM + n)).get("children") or []
+        except Exception:
+            return r
+        size = lambda c: 1 + sum(size(k) for k in c.get("children") or [])
+        said = [page_text(c["text"], COMMENT) for c in sorted(top, key=size, reverse=True) if c.get("text")]
+        doubts = [t for t in said if DOUBT.search(t)][:2]         # often short and unanswered, so never among the busiest
+        said = doubts + [t for t in said if t not in doubts]
+        return r | {"comments": said[:COMMENTS]} if said else r
+    return [read(r) for r in offered]
+
+
 def yesterday(day: date) -> dict:
     """Yesterday's bet, if yesterday's email was sent with one: its question, choices, step piece and
     paper. Today's email gives the answer ("Yesterday's bet"), so a bet is never left hanging."""
@@ -567,12 +592,15 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             else:
                 dropped.append("story: needs a headline and at least one paragraph that pass")
     lines_src = {i: f"{p['title']} {p.get('abstract', '')}" for i, p in by_id.items()} \
-        | {r["id"]: f"{r['title']} {r.get('summary', '')} {r.get('opening', '')}" for r in (*releases, *news)}
+        | {r["id"]: " ".join((r["title"], r.get("summary", ""), r.get("opening", ""), *r.get("comments", []))) for r in (*releases, *news)}
+    hearsay = {r["id"] for r in releases if r.get("comments")}
     for pid, text in (hooks.get("lines") or {}).items():
         if pid not in lines_src:
             dropped.append(f"line {pid}: not in today's email")
         elif pid not in by_id and isinstance(text, str) and FILLER.search(text):
             dropped.append(f"line {pid}: only says the post exists; say what it adds to the title, or leave it out")
+        elif pid in hearsay and isinstance(text, str) and not re.search(r"\bcomment(?:s|er|ers)?\b", text, re.I):
+            dropped.append(f"line {pid}: its page couldn't be read, so say it's from the comments (\"Commenters say...\")")
         elif ok(f"line {pid}", text, lines_src[pid], "line"):
             kept["lines"][pid] = text.strip()
     st = kept.get("story", {})
@@ -619,6 +647,8 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         words = lambda t: {w for w in re.findall(r"[a-z]{4,}", str(t).lower())}
         if not about or about not in below:
             dropped.append(f"insight: \"from\" must be the story, or an update, news story or paper shown in this email, got {about!r}")
+        elif about in hearsay:
+            dropped.append("insight: rests only on comments; choose something with a source")
         elif len(words(text) & words(st.get("headline", ""))) > .6 * max(1, len(words(text))):
             dropped.append("insight: repeats the headline; say what it means for the reader")
         elif ok("insight", text, story_src if about == st.get("paper") else lines_src[about], "insight"):
@@ -737,6 +767,7 @@ def chosen(releases: list[dict], hooks: dict) -> list[dict]:
     return [by_id[u["id"]] | {"tag": u.get("tag") or TAGS[by_id[u["id"]]["kind"]], "also": u.get("also", [])} for u in picked]
 
 
+HEARSAY = "(The linked page couldn't be read.)"
 UNREAD = "Shown because it had the most points today. Its page couldn't be read, so nothing here checks the headline."
 
 
@@ -969,6 +1000,8 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                                            f"{plural(len(r['also']), 'more post')} on this" if r["also"] else "") if x)
             if r["tag"] == "Most discussed" and not why and not (r.get("summary") or r.get("opening")):
                 why = UNREAD
+            elif why and r.get("hearsay"):
+                why += " " + HEARSAY
             talk = r["discussion"] if r["tag"] == "Most discussed" and r.get("discussion") not in (None, r["url"]) else ""
             T += [f"- [{r['tag']}] {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}" + (f"\n  Discussion: {talk}" if talk else "")]
             Hh += [f'<p style="margin:0 0 16px"><span style="{TAG}">{e(r["tag"])}</span>'
@@ -1080,7 +1113,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     # On a day whose step brings no story, an applied AI update can be the story (2026-12-26).
     pages = page_texts(offered + older, page or fetch)
     texts = {} if story_paper else story_texts(offered, pages)
-    offered = with_openings(offered + older, pages)
+    offered = with_comments(with_openings(offered + older, pages), fetch)
     kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y, offered_news, texts) if hooks else ({"lines": {}}, [])
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
@@ -1092,6 +1125,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     shown = chosen(listed + [r for r in older if r["id"] not in in_story], kept)
     words = {r["id"]: r.get("opening", "") for r in offered}
     shown += [r | {"opening": words.get(r["id"], "")} for r in most_discussed(listed, shown)]
+    unread = {r["id"] for r in offered if r.get("comments")}
+    shown = [r | {"hearsay": True} if r["id"] in unread else r for r in shown]
     from_week = {i for r in shown for i in (r["id"], *r["also"])}
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     listed += from_week
@@ -1124,6 +1159,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
                        "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "opening", "url", "points", "focus", "published", "earlier")}
+                                    | ({"comments": r["comments"]} if r.get("comments") else {})
                                     for r in offered],
                        "news": [{k: r.get(k, "") for k in ("id", "source", "title", "summary", "url", "published", "focus")}
                                 for r in offered_news],

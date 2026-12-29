@@ -763,3 +763,24 @@ def test_a_missed_monday_brief_is_named_on_its_step_days(paths, monkeypatch):
     (paths / "moves" / "2026-11-24.json").unlink()
     monkeypatch.setattr(brief, "KEPT", False)                                      # stopped on purpose
     assert daily.no_brief(wed) == ""
+
+
+def test_an_unreadable_posts_line_comes_from_its_comments_and_says_so(paths):
+    from bleedingedge.latest import item_id
+    post = {"objectID": "7", "title": "LLM app hides a trojan", "url": "https://n.example/7", "points": 2000, "created_at": "2026-11-28T03:00:00Z"}
+    talk = {"children": [{"text": "Wow.", "children": []},
+                         {"text": "<p>It shipped a 255 KB encrypted file.</p>", "children": [{"text": "Source?", "children": []}]}, {"text": None, "children": []},
+                         {"text": "The title here appears editorialized at best.", "children": []}]}
+    f = lambda url: json.dumps(talk) if "/items/7" in url else json.dumps({"hits": [post]}) if "hn.algolia" in url else EMPTY
+    i = item_id("https://n.example/7")
+    run = lambda line, **kw: daily.compose(SAT, "", f, hooks={"lines": {i: line}} | kw)
+    said = "Commenters say the app shipped an encrypted file of 255 KB."
+    e = run(said)
+    assert e["draft"]["releases"][0]["comments"] == [
+        "The title here appears editorialized at best.", "It shipped a 255 KB encrypted file.", "Wow."]      # doubts, then the busiest
+    assert f"{said} {daily.HEARSAY}" in e["text"] and daily.UNREAD not in e["text"]
+    bad = run("The app shipped an encrypted file.")
+    assert any("say it's from the comments" in d for d in bad["dropped"]) and "The app shipped" not in bad["text"]
+    assert any("rests only on comments" in d for d in run(said, updates=[{"id": i}], insight={"from": i, "text": "Commenters say your app may send reports."})["dropped"])
+    read = daily.compose(SAT, "", f, page=lambda url: "<article>" + "Real words about it. " * 60 + "</article>")
+    assert "comments" not in read["draft"]["releases"][0]                         # a readable page needs no comments
