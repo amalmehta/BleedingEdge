@@ -93,7 +93,7 @@ You said the email should be easy to read. The headline, every story paragraph, 
 
 ### Yesterday's answer (any day after a bet)
 
-- **answer**, only when `yesterday` isn't empty: `choice` is the number of the right option (1 for ①), and `why` (at most 40 words and at most 2 numbers) says what the paper found, from `yesterday.source`. Leave `choice` out if yesterday's bet had no choices. If the source doesn't settle it, leave `answer` out rather than guess.
+- **answer**, only when `yesterday` isn't empty: `choice` is the number of the right option (1 for ①), and `why` (at most 40 words and at most 2 numbers) says what the paper found, from `yesterday.source`. Leave `choice` out if yesterday's bet had no choices. If the source doesn't settle it, leave `answer` out rather than guess. When the bet was about the reader's own work (no `choices`, no `paper`), leave it out too: the script repeats the question, says only their own work can answer it, and shows yesterday's piece again in case they missed it.
 
 ### The bet (step days only)
 

@@ -707,6 +707,10 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         elif ok("answer", a.get("why"), f"{y.get('source', '')} {y['step']} {' '.join(y['choices'])}", "why"):
             kept["answer"] = {"question": y["question"], "choice": c if n else None,
                               "label": y["choices"][c - 1] if n else "", "why": a["why"].strip()}
+    if y and "answer" not in kept and not y.get("choices") and not y.get("paper"):
+        # A bet on your own work has no source to answer it; it used to vanish from the next email (2026-12-28).
+        kept["answer"] = {"question": y["question"], "choice": None, "label": "", "why": OWN_BET,
+                          "first": y["step"] if step and y.get("same") else ""}
     story_id = kept.get("story", {}).get("paper")
     kept["skip"] = [i for i in hooks.get("skip") or [] if i in by_id and i != story_id]
     return kept, dropped
@@ -808,6 +812,7 @@ def chosen(releases: list[dict], hooks: dict) -> list[dict]:
     return [by_id[u["id"]] | {"tag": u.get("tag") or TAGS[by_id[u["id"]]["kind"]], "also": u.get("also", [])} for u in picked]
 
 
+OWN_BET = "Only your own work can answer this one. What did you find?"
 HEARSAY = "(The linked page couldn't be read.)"
 UNREAD = "Shown because it had the most points today. Its page couldn't be read, so nothing here checks the headline."
 
@@ -959,12 +964,13 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         Hh += [f'<p style="{KICKER}">{e(kicker)}</p>',
                f'<h1 style="margin:0 0 22px;font-family:{SERIF};font-weight:500;font-size:30px;line-height:1.2;letter-spacing:-.01em">{e(story["headline"])}</h1>']
         if story.get("sketch"):
-            # The idea as a row of boxes. Borders and text only: images and backgrounds don't survive sending.
+            # Boxes that wrap: as one table row, four of them ran off a phone's screen (2026-12-28).
+            box = f"display:inline-block;max-width:150px;padding:8px 11px;border:1px solid {WARM};border-radius:8px;font-size:14px;line-height:1.3;font-weight:600;vertical-align:middle;white-space:normal"
             T += ["  →  ".join(story["sketch"]), ""]
-            cell = f"padding:10px 8px;border:1px solid {WARM};border-radius:8px;text-align:center;font-size:14px;line-height:1.35;font-weight:600"
-            Hh += ['<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>'
-                   + f'<td style="padding:0 6px;text-align:center;color:{WARM}">→</td>'.join(
-                       f'<td style="{cell}">{e(x)}</td>' for x in story["sketch"]) + "</tr></table>"]
+            Hh += ['<div style="margin:0 0 12px">' + " ".join(
+                '<span style="display:inline-block;white-space:nowrap;margin:0 4px 8px 0">'
+                + (f'<span style="color:{WARM};margin-right:8px">→</span>' if k else "") + f'<span style="{box}">{e(x)}</span></span>'
+                for k, x in enumerate(story["sketch"])) + "</div>"]
         fig = story.get("figure")
         if fig:
             T += [f"[{fig['label']} of the paper: {fig['caption']}]\n  {fig['url']}", ""]
@@ -989,11 +995,13 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     ans = hooks.get("answer")
     if ans:
         pick_ = f"{CIRCLED[ans['choice'] - 1]} {ans['label']}" if ans.get("choice") else ""
-        T += ["", "YESTERDAY'S BET", ans["question"]] + ([f"Answer: {pick_}"] if pick_ else []) + [ans["why"], ""]
+        T += ["", "YESTERDAY'S BET", ans["question"]] + ([f"Answer: {pick_}"] if pick_ else []) + [ans["why"]] \
+            + ([f"Not done yet? Start with this piece: {ans['first']}"] if ans.get("first") else []) + [""]
         Hh += [f'<p style="{H}">Yesterday\'s bet</p>',
                f'<p style="margin:0 0 8px;font-size:14px;color:{MUTED}">{e(ans["question"])}</p>'] \
             + ([f'<p style="margin:0 0 8px"><span style="{CHOICE};margin:0;background:#fff;border-color:{WARM};font-weight:600">{e(pick_)}</span></p>'] if pick_ else []) \
-            + [f'<p style="margin:0">{e(ans["why"])}</p>']
+            + [f'<p style="margin:0">{e(ans["why"])}</p>'] \
+            + ([f'<p style="margin:8px 0 0;font-size:14px;color:{MUTED}"><b>Not done yet?</b> Start with this piece: {e(ans["first"])}</p>'] if ans.get("first") else [])
     if step:
         q, how, choices = hooks.get("question", ""), hooks.get("how", ""), hooks.get("choices", [])
         head = "Today's 30 minutes" if q else "Today's step · about 30 minutes"
@@ -1153,6 +1161,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         y |= {"title": yp["title"], "source": f"{yp['title']} {yp.get('abstract', '')} {paper_text(yp, fetch)}"}
     elif y and y["url"]:
         y |= {"title": y["step"], "source": step_material(y["url"], f"{y['step']} {step_reads(day - timedelta(days=1))}", fetch)}
+    if y:                                                       # still the same project, so today's piece builds on yesterday's
+        y["same"] = bool(y["url"]) and y["url"] == (steps.get("first_step") or "")
     # On a day whose step brings no story, an applied AI update can be the story (2026-12-26).
     pages = page_texts(offered + older, page or fetch)
     texts = {} if story_paper else story_texts(offered, pages)

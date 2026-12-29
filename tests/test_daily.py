@@ -416,6 +416,8 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and e["html"].count("Cheat it") == 1
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
+    four = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["Write a test", "Cheat it", "Fix it", "Run it"]}})["html"]
+    assert four.count("→</span><span style=\"display:inline-block") == 3 and "<td" not in four[four.index("Write a test"):four.index("Run it")]    # wraps on a phone
     long = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["one two three four five six", "b"]}})
     assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
 
@@ -810,6 +812,22 @@ def test_an_unreadable_posts_line_comes_from_its_comments_and_says_so(paths):
     assert any("rests only on comments" in d for d in run(said, updates=[{"id": i}], insight={"from": i, "text": "Commenters say your app may send reports."})["dropped"])
     read = daily.compose(SAT, "", f, page=lambda url: "<article>" + "Real words about it. " * 60 + "</article>")
     assert "comments" not in read["draft"]["releases"][0]                         # a readable page needs no comments
+
+
+def test_a_bet_on_your_own_work_is_followed_up(paths):
+    f = lambda url: EMPTY
+    repo = "https://github.com/a/pairs"
+    with_move(paths, first_step=repo, pieces={"2026-11-24": "Write 10 requests.", "2026-11-25": "Run them."})
+    ask = lambda **kw: (daily.compose(TUE, "", f, hooks={"question": "How many will you find?"} | kw), daily.mark_sent())
+    wed = lambda **kw: daily.compose(date(2026, 11, 25), "", f, hooks=kw)
+    ask()
+    e = wed(lines={})
+    assert "YESTERDAY'S BET\nHow many will you find?\n" + daily.OWN_BET + "\nNot done yet? Start with this piece: Write 10 requests." in e["text"]
+    assert "<b>Not done yet?</b> Start with this piece: Write 10 requests." in e["html"]
+    said = wed(answer={"why": "Most of them name a file."})["text"]                 # the task did find an answer
+    assert "Most of them name a file." in said and daily.OWN_BET not in said
+    ask(choices=["Two", "Five"])
+    assert daily.OWN_BET not in wed(lines={})["text"]                                       # a source should have settled that one
 
 
 def test_papers_that_arrive_after_the_draft_are_pointed_out_once(paths, monkeypatch):
