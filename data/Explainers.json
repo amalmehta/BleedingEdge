@@ -188,5 +188,62 @@
       }
     ],
     "written": "2026-12-28"
+  },
+  "in-context imitation": {
+    "what": "Someone shows a robot how to do a task, once or a few times, and the robot then tries it. It gets no extra training in between. It's like copying a friend who shows you a card trick, rather than taking a course. The robot's program was trained beforehand to follow examples, so it treats what it's shown as instructions. Some teams use an example recorded on a robot. Others use a video of a person's bare hands.",
+    "why": "If it works, people could show a robot a new job instead of training it again. It isn't reliable yet. One team moved the object after the example. Would the robot go to the object, or to its old spot? Mostly the old spot. In training, the two had always matched. Training on examples where only the object matched helped, but only partly. Another team found that the best earlier program of its kind picked the right object but often didn't follow the path it was shown.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.09104",
+        "title": "JEV-WAM: In-Context Learning from Human Ego Demonstrations"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.16879",
+        "title": "What to Follow in In-Context Imitation Learning"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.11911",
+        "title": "Watching the Demo, or Ignoring It? Demonstration-Faithful In-Context Imitation for World Action Models"
+      }
+    ],
+    "written": "2026-12-29"
+  },
+  "whole-body manipulation": {
+    "what": "In robotics, manipulation means handling objects. Here the whole robot joins in, not just its hand. It may move closer, lean, keep its balance and look around while it reaches and grips. Some of these robots are humanoids, built roughly like people. Others are an arm on a base that moves. One team's robot worked out where to put its base, where to point its camera and how to grip, based on the shapes of the things around it.",
+    "why": "Some jobs take more than a pair of hands. One team had a humanoid move a medical dummy from a bed to a wheelchair, with no human help along the way, though not every try worked. The team hopes this leads to robots that can help people. It's hard because there are many joints to control, lots of contact and long tasks. Another team points out that a small error, or one step the robot didn't mean to take, can make the task fail.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2610.28948",
+        "title": "COWBOY: A Scalable Sim-to-Real Framework for Learning Contextual Whole-Body Manipulation"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.29771",
+        "title": "Into My Arms: Structured reinforcement learning for autonomous transport of objects and humans"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.00193",
+        "title": "Anchor 1: Precise and Stable Humanoid Control for Whole-Body Manipulation"
+      }
+    ],
+    "written": "2026-12-29"
+  },
+  "residual reinforcement": {
+    "what": "This is a way to improve on something that already steers a robot fairly well, such as an ordinary control program or a human pilot. That part is left alone, and a second program learns only the corrections. \"Residual\" means what's left over: the gap between what the first one does and what's needed. The second program learns by trial and error, often in a computer simulation, and earns a better score when a try goes well. That kind of learning is called reinforcement learning.",
+    "why": "It may be easier to learn corrections than a whole job. One team added them to a robot arm following an object on a conveyor belt, and it kept closer. Another nudged a drone pilot's commands to help avoid obstacles. A third, in simulation only, steered both a rocket booster and the tower arms meant to catch it. Learning from scratch never made a catch. Adding corrections to an ordinary control program beat that program alone, once each correction was held for a moment, but still missed often.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2611.19318",
+        "title": "Residual Reinforcement Learning for Visual Servo Control with Zero-Shot Sim-to-Real Transfer"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.11025",
+        "title": "SPARE: Learning Safety-Aware Shared Control of Quadrotors"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.06528",
+        "title": "Learning to Catch a Rocket Booster with Residual Reinforcement Learning"
+      }
+    ],
+    "written": "2026-12-29"
   }
 }

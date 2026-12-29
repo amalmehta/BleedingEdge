@@ -39,5 +39,6 @@
   "feed-forward 3d": "Fast 3D scenes from pictures",
   "embodied perception": "How robots sense the world",
   "magnetic levitation": "Moving things with magnets, without touching",
-  "robot failure": "Why robots fail, and how they recover"
+  "robot failure": "Why robots fail, and how they recover",
+  "in-context imitation": "Robots that copy a task they're shown"
 }
