@@ -98,7 +98,7 @@ You said the email should be easy to read. The headline, every story paragraph, 
 
 - **question**, at most 30 words and at most one number, ending in "?". Turn today's piece into a prediction you can make before reading and check after. Good: "The authors took three parts out, one at a time. Which one does the method lean on most?" If `thread` isn't empty, today's question picks it up.
 - **choices**: 2 to 4 short options (at most 6 words each), when the question has a fixed set of answers. They're shown as ① ② ③.
-- **how**, at most 30 words: what to read and where the answer is, from the step piece. Section and table numbers are fine. Results aren't: never put the answer's numbers here. Good: "Guess first. Then read sections 4.1–4.3 and check Table 3."
+- **how**, at most 30 words: what to read and where the answer is, from the step piece. The email links to the project or paper right below it, so say what to open there. If the piece names a file, name it too ("open pairs.csv in the data folder"), or the script drops this line and shows the whole piece. Section and table numbers are fine. Results aren't: never put the answer's numbers here. Good: "Guess first. Then read sections 4.1–4.3 and check Table 3."
 - **next**, at most 25 words, ending in "?": the question tomorrow's piece answers. Only when `next_step` isn't empty.
 
 ### The updates from labs and tools

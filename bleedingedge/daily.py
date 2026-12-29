@@ -392,6 +392,20 @@ REFS = re.compile(r"\b(?:sections?|tables?|figures?|figs?\.?|eqs?\.?|equations?|
                   r"(?:\s*(?:–|-|to|and)\s*\d+(?:\.\d+)*)?", re.I)
 
 
+FILE = re.compile(r"(?<![\w/.-])[\w./-]*[\w-]\.(?:csv|tsv|jsonl?|md|py|ipynb|sh|ya?ml|toml|txt|pdf)\b")
+
+
+def files_in(step: str) -> list[str]:
+    """The files a step piece names, by their last part: "data/pairs.csv" is "pairs.csv"."""
+    return list(dict.fromkeys(f.rsplit("/", 1)[-1] for f in FILE.findall(step)))
+
+
+def names_a_file(how: str, step: str) -> bool:
+    """Whether the short version of a step still says which file to open, when the step does (2026-12-28: a
+    rehearsal said "compare five rows" and never said of what)."""
+    return not files_in(step) or any(f in how for f in files_in(step))
+
+
 def numbers(text: str) -> set[str]:
     return {n.replace(",", "") for n in NUM.findall(text)}
 
@@ -617,6 +631,8 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             dropped.append(f"{key}: no step piece to base it on")
         elif key != "how" and not text.strip().endswith("?"):
             dropped.append(f"{key}: not a question")
+        elif key == "how" and not names_a_file(text, step):
+            dropped.append(f"how: name the file to open ({' or '.join(files_in(step))}); the email shows the whole step instead")
         elif ok(key, text, source, key):
             kept[key] = text.strip()
     choices = hooks.get("choices") or []

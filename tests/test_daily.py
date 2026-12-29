@@ -420,6 +420,17 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
 
 
+def test_the_short_step_must_name_the_file_to_open(paths):
+    assert daily.files_in("Read the README and five rows of data/my-pairs.csv, then tests/test.sh. See v1.2 of arXiv 2611.1.") == ["my-pairs.csv", "test.sh"]
+    piece = "Read five rows of data/my-pairs.csv. Have two lines on each."
+    with_move(paths, pieces={"2026-11-24": piece})
+    compose = lambda how: daily.compose(TUE, "", lambda url: EMPTY, hooks={"question": "Which part breaks?", "how": how})
+    bad, good = compose("Guess, then compare five rows."), compose("Guess, then compare five rows of my-pairs.csv.")
+    assert bad["dropped"] == ["how: name the file to open (my-pairs.csv); the email shows the whole step instead"]
+    assert piece in bad["text"] and "Which part breaks?" in bad["text"]
+    assert good["dropped"] == [] and "five rows of my-pairs.csv." in good["text"] and piece not in good["text"]
+
+
 def test_the_step_links_to_its_material_once(paths):
     with_move(paths)
     f = lambda url: EMPTY
