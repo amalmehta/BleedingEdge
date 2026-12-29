@@ -369,10 +369,12 @@ if __name__ == "__main__":
     ap.add_argument("--deals", action="store_true", help="print the week's funding and acquisition headlines, for the brief's company stories")
     a = ap.parse_args()
     if a.deals:
-        found = deals(a.date)
+        failed = []
+        found = deals(a.date, log=lambda m: (failed.append(m), print(m)))
         for i in found:
             print(f"{i['published']}  {'your field' if i['field'] else 'check field'}  {i['source']}: {i['title']}\n    {i['url']}\n    {(i.get('summary') or '')[:200]}")
-        print(f"{len(found)} deal headlines in the week to {a.date}")
+        print(f"{len(found)} deal headlines in the week to {a.date}"
+              + (f". INCOMPLETE: {len(failed)} of {sum(s['kind'] == 'news' for s in sources())} feeds failed, so run it again" if failed else ""))
     elif a.save:
         p = save(a.date, a.days)
         print(f"wrote {p.relative_to(ROOT)}: {len(json.loads(p.read_text())['items'])} items")
