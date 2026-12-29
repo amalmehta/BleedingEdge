@@ -841,3 +841,14 @@ def test_papers_that_arrive_after_the_draft_are_pointed_out_once(paths, monkeypa
     assert run()["late"] == []                                        # in the draft now, so not said twice
     daily.compose(date(2026, 11, 27), "", lambda url: EMPTY)
     assert run()["late"] == []                                        # another day's draft says nothing about today's
+
+
+def test_a_second_run_the_same_day_sends_nothing(paths):
+    assert not daily.already_sent(TUE)                                 # nothing sent yet, so the day's run goes ahead
+    daily.THREAD.write_text("broken")
+    assert not daily.already_sent(TUE)                                 # an unreadable record never blocks the email
+    daily.THREAD.write_text(json.dumps({"date": "2026-11-24"}))
+    assert daily.already_sent(TUE) and not daily.already_sent(date(2026, 11, 25))
+    daily.OUT.write_text(json.dumps({"date": "2026-11-24", "send": True}))
+    daily.nothing_to_send(TUE)
+    assert json.loads(daily.OUT.read_text()) == {"date": "2026-11-24", "send": False, "already_sent": True}

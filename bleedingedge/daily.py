@@ -1257,6 +1257,21 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="") -> dict
                          | {"line": hooks.get("lines", {}).get(r["id"], "")} for r in releases]}
 
 
+def already_sent(day: date) -> bool:
+    """`mark_sent` ran for this day. A second run the same day ("Run now", or a run started early) would
+    find the leftovers and send another email (2026-12-29), so the command line composes nothing then."""
+    try:
+        return json.loads(THREAD.read_text()).get("date") == day.isoformat()
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def nothing_to_send(day: date) -> None:
+    """The task reads "send" from this file, so an old "true" must not stay there."""
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps({"date": day.isoformat(), "send": False, "already_sent": True}))
+
+
 def mark_sent() -> int:
     email = json.loads(OUT.read_text())
     if email.get("day"):
@@ -1282,10 +1297,14 @@ if __name__ == "__main__":
     ap.add_argument("--site", default="", help="the website link to include")
     ap.add_argument("--to", default="", help="no longer used (the vote links went on 2026-12-26); still accepted because the 7:30 task passes it")
     ap.add_argument("--no-fetch", action="store_true", help="no network: every arXiv search comes back empty")
+    ap.add_argument("--again", action="store_true", help="compose even if this day's email was already sent (for a preview; never for sending)")
     ap.add_argument("--hooks", type=Path, help="the task's hook lines (prompts/DailyHooks.md); unchecked lines are dropped")
     a = ap.parse_args()
     if a.action == "sent":
         print(f"Remembered {mark_sent()} papers and updates as emailed.")
+    elif already_sent(a.date) and not a.again:
+        nothing_to_send(a.date)
+        print("send: false | today's email was already sent, so nothing was composed")
     else:
         empty = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
         hooks = json.loads(a.hooks.read_text()) if a.hooks else None
