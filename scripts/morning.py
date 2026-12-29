@@ -38,6 +38,7 @@ OFFLINE = 75         # a command's exit code for "no internet" (bleedingedge/dai
 WAIT = 60            # seconds between looks for the internet
 WAITS = 15           # looks before giving up
 PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
+AWAKE = 1500         # seconds the Mac is asked to stay awake once a morning run starts
 LINKS = ("data/cache", "data/private", "site")
 KEPT_DIRS = ("data/steps", "data/briefs", "data/moves")              # one new file per Monday
 KEPT_TABLES = ("data/Picks.csv", "data/Opportunities.csv")   # rows added each Monday, dated in "date"
@@ -123,6 +124,19 @@ def link(root, work):
         to.symlink_to(root / p)
 
 
+def stay_awake(seconds=AWAKE):
+    """Ask macOS not to sleep while the morning run works. It wakes a sleeping Mac for about 45 seconds at a
+    time, so on 2026-12-27 the run stalled for 20 minutes with the Mac plugged in. This ends by itself, and
+    macOS ignores it on battery: with the lid closed as well, only opening the Mac helps (2026-12-29)."""
+    try:
+        subprocess.Popen(["/usr/bin/caffeinate", "-s", "-t", str(seconds)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        if "'Battery Power'" in bounded(["/usr/bin/pmset", "-g", "batt"], HERE, 10)[1]:
+            print("note: the Mac is on battery, so closing the lid stops this run until it's opened")
+    except OSError:
+        pass                                     # never a reason to miss the email
+
+
 def sync():
     root = project()
     work = checkout(root)
@@ -196,6 +210,7 @@ def run(args, cwd, limit=LIMIT, tries=TRIES, gap=GAP, prefix=("uv", "run", "pyth
 
 def main(argv):
     if argv[:1] == ["sync"]:
+        stay_awake()
         try:
             return sync()
         except (RuntimeError, OSError) as e:

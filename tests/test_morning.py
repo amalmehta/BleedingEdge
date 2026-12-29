@@ -103,8 +103,30 @@ def test_the_checkout_follows_main_but_keeps_unmerged_weekly_files(repo, capsys)
     assert sh(repo, "branch", "--show-current") == "other"                    # the project itself isn't touched
 
 
-def test_a_checkout_someone_put_on_a_branch_is_left_alone(repo, capsys):
+def test_a_sync_first_asks_the_mac_to_stay_awake_and_never_fails_over_it(repo, monkeypatch, capsys):
+    m = load(repo / "scripts" / "morning.py")
+    asked, order = [], []
+    monkeypatch.setattr(m.subprocess, "Popen", lambda cmd, **kw: asked.append((cmd, kw)))
+    monkeypatch.setattr(m, "bounded", lambda *a: (0, "Now drawing from 'Battery Power'"))
+    m.stay_awake()
+    cmd, kw = asked[0]
+    assert cmd == ["/usr/bin/caffeinate", "-s", "-t", str(m.AWAKE)] and kw["start_new_session"]      # ends by itself, outlives the sync
+    assert "on battery" in capsys.readouterr().out
+    monkeypatch.setattr(m, "bounded", lambda *a: (0, "Now drawing from 'AC Power'"))
+    m.stay_awake()
+    assert capsys.readouterr().out == ""
+    def missing(*a, **k):
+        raise FileNotFoundError
+    monkeypatch.setattr(m.subprocess, "Popen", missing)
+    m.stay_awake()
+    monkeypatch.setattr(m, "stay_awake", lambda: order.append("awake"))
+    monkeypatch.setattr(m, "sync", lambda: order.append("sync") or 0)
+    assert m.main(["sync"]) == 0 and order == ["awake", "sync"]
+
+
+def test_a_checkout_someone_put_on_a_branch_is_left_alone(repo, capsys, monkeypatch):
     run = load(repo / "scripts" / "morning.py")
+    monkeypatch.setattr(run, "stay_awake", lambda: None)
     assert run.main(["sync"]) == 0
     sh(repo.parent / "Proj-daily", "switch", "-qc", "mine")
     assert run.main(["sync"]) == 1 and "is on a branch" in capsys.readouterr().out
