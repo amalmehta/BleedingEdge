@@ -1302,7 +1302,7 @@ if __name__ == "__main__":
     ap.add_argument("action", choices=["compose", "sent"])
     ap.add_argument("--date", type=date.fromisoformat, default=date.today())
     ap.add_argument("--site", default="", help="the website link to include")
-    ap.add_argument("--to", default="", help="no longer used (the vote links went on 2026-12-26); still accepted because the 7:30 task passes it")
+    ap.add_argument("--to", default="", help="no longer used (the vote links went on 2026-12-26); still accepted because the 6:30 task passes it")
     ap.add_argument("--no-fetch", action="store_true", help="no network: every arXiv search comes back empty")
     ap.add_argument("--again", action="store_true", help="compose even if this day's email was already sent (for a preview; never for sending)")
     ap.add_argument("--hooks", type=Path, help="the task's hook lines (prompts/DailyHooks.md); unchecked lines are dropped")

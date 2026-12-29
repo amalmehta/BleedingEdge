@@ -1,7 +1,7 @@
 """The website's data: JSON files built from the weekly briefs and the daily emails, for the BleedingEdge Radar page.
 
     uv run python -m bleedingedge.site            # writes site/*.json (gitignored build output)
-    uv run python -m bleedingedge.site days       # writes only site/days.json (the 7:30 task)
+    uv run python -m bleedingedge.site days       # writes only site/days.json (the 6:30 task)
 
 The page (a private claude.ai dashboard) draws everything from these files, so every number on it
 can be traced back here and from here to the repo's data:

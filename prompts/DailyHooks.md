@@ -1,4 +1,4 @@
-# Daily email hooks: what the 7:30 task writes
+# Daily email hooks: what the 6:30 task writes
 
 This file tells the daily task how to write the words that pull you into the email. It's under version control so any change to the email's voice shows up in the diff. The script (`bleedingedge/daily.py`, `check_hooks`) decides what's kept; this file decides what's written.
 
