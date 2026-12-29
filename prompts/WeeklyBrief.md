@@ -108,6 +108,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - The deep dive is linked and passed its check, or the brief says why there's none.
    - Nothing gives buy, sell or hold advice.
    **8b. Update the website.** The dashboard's link is in this scheduled task's own instructions, not in the repo (the repo is public).
+   - If you don't have the `Artifact` or `ArtifactData` tool, follow `prompts/Dashboard.md`: the same steps under other names.
    - Run `uv run python -m bleedingedge.site`. It writes `site/topics.json`, `series.json`, `scores.json`, `picks.json` and `record.json`.
    - Upload each as an asset to the dashboard (Artifact tool, `asset: true`, one file per call). Note each new `/_blob/<id>`.
    - Read the dashboard's `datasets` collection (ArtifactData `list`). In one `batch`, `update` each of `datasets/topics`, `series`, `scores`, `picks` and `record`, pinned to the version you read: set `source.url` to its new blob and `updated` to `{at: <now, ISO>, by: "bleedingedge.site"}`. Change nothing else, and never touch `files/` or `data/`.
