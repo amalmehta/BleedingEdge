@@ -66,6 +66,7 @@ You said: "at first glance, i should gain an important insight about the day." S
 - **from**: the id of what it rests on: the story's `paper`, or an update, news story or paper with a line that's shown in this email. Use only that item's own text. For an update that's its title, summary and `opening`.
 - Say whose claim it is when it's a claim, and keep qualifiers ("some", "early tests"). If the day is thin, give the most useful small thing plainly. Never inflate it.
 - With an insight, the story's `teaser` is only a fallback.
+- On a Monday, the draft's `week` is the card about the week ahead, which the script adds under your insight (2026-12-29). Write none of it, and don't repeat its insight or its moves: today's insight must be about something else.
 
 ### The story
 
