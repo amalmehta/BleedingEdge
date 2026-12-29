@@ -120,6 +120,19 @@ def test_days_keep_the_last_14_and_flatten_to_rows(tmp_path, monkeypatch):
     assert [p["title"] for p in papers] == ["Paper 0", "Paper 1"] and papers[0]["is_pick"]
 
 
+def test_the_steps_bet_link_and_answer_reach_the_page_and_old_days_have_none(tmp_path, monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(site, "DAYS", tmp_path)
+    new = _day("2026-12-02") | {"choices": ["Files", "People"], "how": "Open a.csv.", "step_url": "https://github.com/a/b",
+                                "answer": {"question": "Which?", "text": "① Files\nAll of them do.", "first": "Write 10."}}
+    (tmp_path / "2026-12-02.json").write_text(json.dumps(new))
+    (tmp_path / "2026-12-01.json").write_text(json.dumps(_day("2026-12-01")))
+    old, day = [r for r in site.days(date(2026, 12, 2)) if r["kind"] == "day"]
+    keys = ("choices", "how", "step_url", "bet", "answer", "first")
+    assert [day[k] for k in keys] == ["① Files\n② People", "Open a.csv.", "https://github.com/a/b", "Which?", "① Files\nAll of them do.", "Write 10."]
+    assert [old[k] for k in keys] == [""] * 6
+
+
 def test_no_days_yet_is_an_empty_list(tmp_path, monkeypatch):
     monkeypatch.setattr(site, "DAYS", tmp_path / "missing")
     assert site.days() == []

@@ -807,6 +807,8 @@ def test_an_unreadable_posts_line_comes_from_its_comments_and_says_so(paths):
     assert e["draft"]["releases"][0]["comments"] == [
         "The title here appears editorialized at best.", "It shipped a 255 KB encrypted file.", "Wow."]      # doubts, then the busiest
     assert f"{said} {daily.HEARSAY}" in e["text"] and daily.UNREAD not in e["text"]
+    up = e["day"]["releases"][0]                                                  # the Today page says so too
+    assert up["line"] == f"{said} {daily.HEARSAY}" and up["discussion"].endswith("item?id=7")
     bad = run("The app shipped an encrypted file.")
     assert any("say it's from the comments" in d for d in bad["dropped"]) and "The app shipped" not in bad["text"]
     assert any("rests only on comments" in d for d in run(said, updates=[{"id": i}], insight={"from": i, "text": "Commenters say your app may send reports."})["dropped"])
@@ -824,6 +826,8 @@ def test_a_bet_on_your_own_work_is_followed_up(paths):
     e = wed(lines={})
     assert "YESTERDAY'S BET\nHow many will you find?\n" + daily.OWN_BET + "\nNot done yet? Start with this piece: Write 10 requests." in e["text"]
     assert "<b>Not done yet?</b> Start with this piece: Write 10 requests." in e["html"]
+    assert e["day"]["answer"] == {"question": "How many will you find?", "text": daily.OWN_BET, "first": "Write 10 requests."}
+    assert e["day"]["step_url"] == repo
     said = wed(answer={"why": "Most of them name a file."})["text"]                 # the task did find an answer
     assert "Most of them name a file." in said and daily.OWN_BET not in said
     ask(choices=["Two", "Five"])

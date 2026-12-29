@@ -33,6 +33,8 @@ from . import brief as br
 from .http import CACHE
 from .windows import WINDOW_DAYS
 
+CIRCLED = "①②③④"            # the bet's choices, as in the email (bleedingedge/daily.py)
+
 OUT = br.ROOT / "site"
 REPO = "https://github.com/amalmehta/BleedingEdge/blob/main"
 DAYS = CACHE / "daily" / "days"   # written by `daily sent`, one file per email that went out
@@ -101,6 +103,11 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
                      "lead_paper": d["lead_paper"], "step": d["step"], "question": d["question"],
                      "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"]),
                      "updates": len(d.get("releases", [])),
+                     # Days before 30 Dec 2026 have none of these.
+                     "choices": "\n".join(f"{CIRCLED[i]} {c}" for i, c in enumerate(d.get("choices", []))),
+                     "how": d.get("how", ""), "step_url": d.get("step_url", ""),
+                     "bet": d.get("answer", {}).get("question", ""), "answer": d.get("answer", {}).get("text", ""),
+                     "first": d.get("answer", {}).get("first", ""),
                      # A story about a move links its source here: it has no paper row to link from.
                      "lead_title": d.get("story", {}).get("title", ""), "lead_url": d.get("story", {}).get("url", "")})
         for k, t in enumerate(d["topics"]):
@@ -111,7 +118,7 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
             rows.append({"kind": "deadline", "date": d["date"], **r})
         for r in d.get("releases", []):                  # "from" is lab, tool, person, forum or news; "kind" is the row's
             rows.append({"kind": "update", "date": d["date"], "from": r["kind"],
-                         **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line")},
+                         **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line", "discussion")},
                          # Its date, only when it came out before that day's email window (daily.earlier_releases).
                          "from_day": r.get("published", "") if r.get("earlier") else ""})
     return rows
