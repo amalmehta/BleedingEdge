@@ -971,7 +971,9 @@
   dayText('td-updates-n', 'updates');
   dayText('td-deadlines-n', 'deadlines');
   dayText('td-step-topic', 'pick');
-  dayText('td-question', 'question', (v) => v);
+  // On a day you make something there's no short version and no choices: the task comes first, then the guess, as in the email.
+  const taskFirst = (r) => !!(r && r.question && !r.how && !r.choices);
+  dayText('td-question', 'question', (v, r) => taskFirst(r) ? 'Guess first: ' + v : v);
   dayText('td-choices', 'choices', (v) => v);
   dayText('td-bet', 'bet', (v) => v);
   dayText('td-answer', 'answer', (v) => v);
@@ -983,6 +985,9 @@
     el.dataset.where = 'kind=day&date=' + enc(r.date);
     el.dataset.field = r.how ? 'how' : 'step';
     el.textContent = r.how || r.step || '—';
+    const box = el.parentElement;
+    const q = box.querySelector('[data-draw="td-question"]');
+    if (taskFirst(r)) q.before(el); else box.querySelector('#td-step-link').before(el);
   });
   dash.draw('td-step-link', (el) => {
     const r = dash.data('days').status === 'ok' ? dayRow() : null;
