@@ -245,5 +245,62 @@
       }
     ],
     "written": "2026-12-29"
+  },
+  "embodied world": {
+    "what": "Give this AI program a picture of a scene and the moves a robot plans to make. It makes a video of what the robot would see next. That is called a world model: the program's own guess at how the world will react. It's a bit like picturing a cup tipping over before you nudge it. \"Embodied\" means the AI has a body, here a robot. One team trains its program on videos of people's hands as well as robots, since examples from robot hands are costly to record.",
+    "why": "Trying things out on a real robot is costly and can be unsafe. So researchers want robots to practice inside the made-up videos. In one team's real-robot tests, that practice helped about as much as training on data from a real robot. But looking right isn't the same as being right. Another team graded robot movements from several AI programs. One got high marks overall, but came last on following the right path at the right speed. Good-looking results can hide bad movement.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.10559",
+        "title": "LinearEWM: Linear-Time Action-Conditioned Embodied World Model as Robot Simulator"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.01411",
+        "title": "DexUnity: Towards Unified Cross-Embodiment World Models for Dexterous Manipulation"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.41757",
+        "title": "WorldOlympiad 2.0: Evaluating Embodied World Models with a Self-Evolving Agent Harness and Continuous Action Evaluation"
+      }
+    ],
+    "written": "2026-12-30"
+  },
+  "robot reinforcement": {
+    "what": "Reinforcement learning is learning by trial and error. The robot tries something, gets a score, and slowly does more of what scores well. The score may come from a simple check, such as whether the job got done, or from another AI program that judges progress. Even after being shown a job once, a robot may rarely succeed, so it has few good scores to learn from. One team had a second AI program step in when the robot seemed unsure, then trained the robot to work alone.",
+    "why": "Practice on a real robot is slow, and crashes break things. One team started a four-legged robot on a standard program designed by people. The learning program got more control after each success, and less after each failure. With practice, it ran laps at twice the speed of a tuned standard program. But the score has to be right. Another team added an AI judge's view of progress to a robot arm's score. With too much weight on the judge, the arm could score high without finishing the job.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.19296",
+        "title": "Online RL Must Earn Control of the Robot"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.24602",
+        "title": "Under Pressure: Characterizing the Reliability of Learned Rewards in Real-World Robot Reinforcement Learning"
+      },
+      {
+        "url": "https://arxiv.org/abs/2611.34043",
+        "title": "WISER-RL: A Wake-Sleep Learning Mechanism for Robot Reinforcement Learning from One Demonstration"
+      }
+    ],
+    "written": "2026-12-30"
+  },
+  "feed-forward 3d": {
+    "what": "This is a fast way to turn ordinary pictures into a computer model of a place that you can view from new angles. From a few pictures, an AI program works out how far away things are and where the camera was each time. \"Feed-forward\" means the pictures go through the program once and the model comes out. It doesn't keep reworking the result. The program learns to do this beforehand, by practicing on other scenes.",
+    "why": "Robots need maps of the places they work in. But these programs can be fooled. In a hotel with nearly identical rooms, they may merge two rooms into one. One team trained a program to also use a record of how the camera moved from room to room. It got much better at keeping rooms apart while matching up repeat visits. Another team zoomed in with a camera on a tripod. The program misjudged the zoom and decided the camera had moved forward, though it never moved.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.46116",
+        "title": "Separating Look-Alike Places and Aligning Revisits in Feed-Forward 3D Reconstruction"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.46169",
+        "title": "The Camera That Never Moved: How Wrong Focal Lengths Create False Motion in Feed-Forward 3D Models"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.34595",
+        "title": "SampleSplat: Efficient Feed-Forward 3D Gaussian Splatting via Scene-Aware Spatial Sampling"
+      }
+    ],
+    "written": "2026-12-30"
   }
 }
