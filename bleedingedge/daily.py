@@ -291,7 +291,7 @@ def new_brief(day: date) -> dict:
         return {}
     if not kept["insight"] and not kept["moves"]:
         return {}
-    return {"insight": kept["insight"], "url": draft["insight"]["from"] if kept["insight"] else "",
+    return {"insight": kept["insight"], "point": kept.get("point", ""), "url": draft["insight"]["from"] if kept["insight"] else "",
             "moves": [{"move": m["move"].rstrip("."), "plain": m["plain"], "url": m["first_step"]["url"]} for m in kept["moves"]],
             "pieces": (STEPS / f"{day}.json").exists()}
 
@@ -1022,9 +1022,10 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         Hh += [f'<p style="margin:0 0 28px;font-size:13px;color:{MUTED}"><span style="font-weight:600;color:{INK}">In this email</span>'
                f' &nbsp;{e(" · ".join(contents))}</p>']
     if week:
-        T += ["", "THE WEEK AHEAD"] + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
+        T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
         Hh += [f'<div style="{CARD};margin:0 0 32px"><p style="{LABEL};color:{WARM}">The week ahead</p>'] \
-            + ([f'<p style="margin:0 0 14px;font-family:{SERIF};font-size:19px;line-height:1.4">{e(week["insight"])} '
+            + ([f'<p style="margin:0 0 8px;font-family:{SERIF};font-size:22px;font-weight:700;line-height:1.2">{e(week["point"])}</p>'] if week["point"] else []) \
+            + ([f'<p style="margin:0 0 14px;{"font-size:15px;line-height:1.5" if week["point"] else f"font-family:{SERIF};font-size:19px;line-height:1.4"}">{e(week["insight"])} '
                 f'<a href="{ea(week["url"])}" style="{LINK};font-size:14px">Source →</a></p>'] if week["insight"] else [])
         for k, m in enumerate(week["moves"]):
             first = "Your move" if k == 0 else "Also worth doing"

@@ -164,6 +164,9 @@ def test_the_notification_opens_with_the_weeks_insight(paths):
     path = paths / "briefs" / f"{DAY}.md"
     path.write_text(f"{brief.INSIGHT_START}\n{line}\n{brief.INSIGHT_END}\n{WRITTEN}")
     assert notify.message(DAY).startswith(f"{said} No move this week.")
+    line = moves.render({"point": "Try tuning a model", "insight": said, "moves": [], "latest": [], "none": "x"}, {"focus": []})["insight"]
+    path.write_text(f"{brief.INSIGHT_START}\n{line}\n{brief.INSIGHT_END}\n{WRITTEN}")
+    assert notify.message(DAY).startswith("Try tuning a model. No move this week.")         # only the one line
     path.write_text(f"{brief.INSIGHT_START}\n{brief.INSIGHT_DRAFT}\n{brief.INSIGHT_END}\n{WRITTEN}")
     assert notify.message(DAY).startswith("No move this week.")
 
