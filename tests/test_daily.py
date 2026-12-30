@@ -538,7 +538,7 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
         ("✓", "Tue", "Set up"), ("–", "Wed", ""), ("●", "Thu", "Cheat it"), ("○", "Fri", "")]
     e = daily.compose(date(2026, 11, 26), "", lambda url: EMPTY)
     assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "Day 3 of 4: Cheat it" in e["html"]
-    assert e["html"].count(f"border-top:5px solid {daily.WARM}") == 2 and e["html"].count(f"border-top:5px solid {daily.LINE}") == 2   # Wed was missed
+    assert e["html"].count(f"border-top:5px solid {daily.MARK}") == 2 and e["html"].count(f"border-top:5px solid {daily.LINE}") == 2   # Wed was missed
 
 
 def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
@@ -1015,7 +1015,7 @@ def test_the_email_keeps_its_design_rules():
     def light(c):
         v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         return sum(k * (x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4) for k, x in zip((.2126, .7152, .0722), v))
-    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.WARM):
+    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.MARK):
         assert (light(daily.PAGE) + .05) / (light(c) + .05) >= 4.5, c
 
 
