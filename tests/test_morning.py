@@ -130,3 +130,31 @@ def test_a_checkout_someone_put_on_a_branch_is_left_alone(repo, capsys, monkeypa
     assert run.main(["sync"]) == 0
     sh(repo.parent / "Proj-daily", "switch", "-qc", "mine")
     assert run.main(["sync"]) == 1 and "is on a branch" in capsys.readouterr().out
+
+
+def test_the_evening_check_warns_only_when_the_morning_is_at_risk(monkeypatch, capsys):
+    batt = lambda src, pct, state: f"Now drawing from '{src}'\n -InternalBattery-0 (id=1)\t{pct}%; {state}; present: true"
+    ps = ("%CPU COMM\n 540.1 /Library/Developer/CoreSimulator/Volumes/x/mediaanalysisd\n 90.0 /Applications/Spark Forge.app/Contents/MacOS/Forge\n"
+          " 70.0 /Applications/Spark Forge.app/Contents/MacOS/Helper\n 3.0 /usr/bin/zsh")
+    now = {"batt": "", "load": 1.0}
+    sent = []
+    def bounded(cmd, cwd, limit):
+        if "osascript" in cmd[0]:
+            sent.append(cmd[-1])
+        return 0, now["batt"] if "pmset" in cmd[0] else ps
+    monkeypatch.setattr(m, "bounded", bounded)
+    monkeypatch.setattr(m.os, "getloadavg", lambda: (0, now["load"], 0))
+    monkeypatch.setattr(m.os, "cpu_count", lambda: 16)
+    for fine in (batt("AC Power", 4, "charging"), batt("AC Power", 80, "AC attached"), batt("AC Power", 100, "charged"), "Now drawing from 'AC Power'"):
+        now["batt"] = fine
+        assert m.main(["ready"]) == 0 and capsys.readouterr().out == "READY\n" and not sent, fine
+    now["batt"] = batt("AC Power", 5, "AC attached")
+    m.main(["ready"])
+    assert "plugged in but not charging (5%)" in sent[-1] and "overloaded" not in sent[-1]
+    now["batt"] = batt("Battery Power", 90, "discharging")
+    m.main(["ready"])
+    assert "on battery (90%)" in sent[-1]
+    now.update(batt=batt("AC Power", 60, "charging"), load=192.0)
+    m.main(["ready"])
+    assert sent[-1].startswith("The Mac is overloaded, mostly by the iOS Simulator and Spark Forge.") and "tomorrow's email may not come" in sent[-1]
+    assert "NOT READY: " + sent[-1] in capsys.readouterr().out and len(sent) == 3
