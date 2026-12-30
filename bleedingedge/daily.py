@@ -120,6 +120,7 @@ MAX_PARAGRAPHS = 3
 # they're dropped and the task rewrites them. Stories that week ran at grade 12 to 16; the explainers'
 # limit is 10, so this is a first step toward it, not the end.
 EMAIL_GRADE = 12.0
+QUOTE_WORDS = 4                               # a source quote shorter than this backs nothing (invented)
 GRADED = ("headline", "paragraph", "question", "why", "insight", "point")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
@@ -551,6 +552,34 @@ def get_image(url: str) -> dict | None:
             "sha256": hashlib.sha256(data).hexdigest()}
 
 
+def sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"""(?<=[.!?])["”’']?\s+(?=["“‘']?[A-Z0-9])""", text.strip()) if s]
+
+
+def unsupported(name: str, text: str, support, source: str) -> list[str]:
+    """The sentences whose source words are missing or aren't in the source (2026-12-29). A rehearsed story said
+    "A guard that stops you all day gets turned off", which its source never says, and every other check
+    passed it: they catch wrong numbers, not made-up claims. This can't tell whether real words back the
+    sentence; it makes the writer look, and catches words that aren't there. It reports, and drops nothing."""
+    flat = lambda t: " " + " ".join(re.findall(r"\w+", str(t).lower())) + " "
+    said, src = sentences(text), flat(source)
+    quotes = support if isinstance(support, list) else []
+    if len(quotes) != len(said):
+        return [f"{name}: {len(quotes)} source quotes for {len(said)} sentences; give one per sentence, in order"]
+    out, advice = [], 0
+    for s, q in zip(said, quotes):
+        if q == "advice" and not advice and not NUM.search(s):      # "Test it on your own agent." has no source to quote
+            advice += 1
+            continue
+        parts = [flat(p) for p in re.split(r"\.\.\.|…", q)] if isinstance(q, str) else []
+        parts = [p for p in parts if p.strip()]
+        if sum(len(p.split()) for p in parts) < QUOTE_WORDS:
+            out.append(f'{name}: no source words for "{s}"')
+        elif not all(p in src for p in parts):
+            out.append(f'{name}: these words aren\'t in the source: "{q}" (for "{s}")')
+    return out
+
+
 def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step: str,
                 story_paper: dict | None = None, figs: dict | None = None,
                 releases: list[dict] = (), yesterday: dict | None = None, news: list[dict] = (),
@@ -567,7 +596,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     from .harness import HYPE, grade
     figs, story_src = figs or {}, ""
     by_id = {p["id"]: p for ps in papers.values() for p in ps}
-    kept, dropped = {"lines": {}, "skip": []}, []
+    kept, dropped, bare = {"lines": {}, "skip": []}, [], []
 
     def ok(name: str, text, source: str, key: str) -> bool:
         if not isinstance(text, str) or not text.strip():
@@ -630,6 +659,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
                     label = ""
                 if ok(f"story paragraph {i + 1}", text, src, "paragraph"):
                     paras.append({"label": label.strip(), "text": text.strip()})
+                    bare += unsupported(f"story paragraph {i + 1}", text, para.get("support") if isinstance(para, dict) else None, src)
             if "headline" in story and paras:
                 kept["story"] = story | {"paragraphs": paras}
             else:
@@ -696,6 +726,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             dropped.append("insight: repeats the headline; say what it means for the reader")
         elif ok("insight", text, story_src if about == st.get("paper") else lines_src[about], "insight"):
             kept["insight"] = text.strip()
+            bare = unsupported("insight text", text, ins.get("support"), story_src if about == st.get("paper") else lines_src[about]) + bare
             # The insight in one line (2026-12-29: "make it more clear to get insights first glance"): the subject
             # and the biggest words in the email. Without a good one, the insight still opens it, as before.
             point = ins.get("point")
@@ -746,6 +777,8 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
                           "first": y["step"] if step and y.get("same") else ""}
     story_id = kept.get("story", {}).get("paper")
     kept["skip"] = [i for i in hooks.get("skip") or [] if i in by_id and i != story_id]
+    if "story" in kept or "insight" in kept:
+        kept["unsupported"] = bare
     return kept, dropped
 
 
@@ -1394,5 +1427,7 @@ if __name__ == "__main__":
                   f"{len(k['skip'])} left to today's page, tomorrow {'yes' if k.get('next') else 'no'}")
             for d in e["dropped"]:
                 print(f"dropped {d}")
+            for d in k.get("unsupported", []):
+                print(f"unsupported {d}")
             if e["late"]:
                 print(f"note: new since your draft, so no line yet: {', '.join(e['late'])}. Read them under draft.papers, add their lines and rerun")

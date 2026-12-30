@@ -35,7 +35,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
 
 ```json
 {
-  "insight": {"from": "<the story's, or a shown item's, id>", "point": "<the takeaway in one line, at most 60 characters>", "text": "<why, in one or two short plain sentences>"},
+  "insight": {"from": "<the story's, or a shown item's, id>", "point": "<the takeaway in one line, at most 60 characters>", "text": "<why, in one or two short plain sentences>", "support": ["<the source's exact words behind sentence 1>", "<...sentence 2>"]},
   "story": {
     "paper": "<arXiv id, \"move\", or an update's id>",
     "headline": "<the idea, in plain words, no numbers>",
@@ -43,7 +43,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
     "sketch": ["<step>", "<step>", "<step>"],
     "figure": 0,
     "caption": "<what the figure shows, in plain words>",
-    "paragraphs": [{"label": "<optional, a few words>", "text": "<a short paragraph>"}, {"text": "..."}]
+    "paragraphs": [{"label": "<optional, a few words>", "text": "<a short paragraph>", "support": ["<exact words behind sentence 1>", "..."]}, {"text": "...", "support": ["..."]}]
   },
   "question": "<today's step as a bet>",
   "choices": ["<short option>", "<short option>", "<short option>"],
@@ -86,6 +86,17 @@ You said: "at first glance, i should gain an important insight about the day." T
   - The next says why it matters, or what's surprising about it: to an applied AI engineer when the story is a move or an update, to someone doing RL or robot learning when it's a robotics paper.
   - On days without a step, end with the catch: what the paper doesn't show, from its abstract (for example "compared only with…", "in simulation").
   - On step days, end with why it's worth your 30 minutes today, with any catch in the same breath ("it's one benchmark, so test it on your own agent"). Don't give away the answer to today's bet: when the story is the study's main result, bet on a detail the step has you look at.
+
+### Source words (2026-12-29)
+
+A rehearsed story said "A guard that stops you all day gets turned off". Its source never says that, and every check passed it. So show what each sentence rests on.
+
+- **support**, for the insight's `text` and each story paragraph: one entry per sentence, in order. Each is copied exactly from the source, at least 4 words, only as long as it needs to be; join two places with "...". The reader never sees it.
+- The source is the same one the part's numbers are checked against: the paper's title, abstract and `source`, an update's title, summary and `page` (for the insight, its `opening`), or today's step piece.
+- **Find the words first, then write the sentence from them.** If you can't find words that say it, the sentence is yours, not the source's: cut it, or say only what the source does. Don't attach words that are merely on the same topic.
+- A sentence about today's step rests on the step piece's words. For a move, `story_paper`'s title, `abstract` and `source` all count.
+- **Advice** has no source to quote. For a sentence that only tells the reader to do something ("Test it on your own agent."), write `"advice"` as its entry: at most one per part, with no number and no claim in it. "It's one benchmark, so test it" makes a claim, so split it in two.
+- The insight's `point` has no entry of its own: it must follow from the words you quote for the `text`.
 
 ### Plain words (2026-12-21)
 
@@ -147,9 +158,9 @@ It keeps a part only if:
 - the headline, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.
 
-What the check can't catch: a number written as a word ("two"), a claim whose numbers are right but whose meaning isn't, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
+What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 
 ## Don't
 
