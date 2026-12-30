@@ -108,19 +108,19 @@ TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "forum": "Know"}   # a k
 SOURCE_TEXT = 12000                           # characters of a move's source kept for the story
 MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a link
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
-# Hook limits (invented): headline and teaser in characters (the subject and inbox preview), the rest in words.
-LIMITS = {"insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25,
+# Hook limits (invented): point, headline and teaser in characters (the subject and inbox preview), the rest in words.
+LIMITS = {"point": 60, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
-MAX_NUMBERS = {"insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1,
+MAX_NUMBERS = {"point": 0, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1,
                "question": 1, "choice": 1, "how": 3, "next": 1, "why": 2, "sketch": 0}
 MAX_PARAGRAPHS = 3
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
 # they're dropped and the task rewrites them. Stories that week ran at grade 12 to 16; the explainers'
 # limit is 10, so this is a first step toward it, not the end.
 EMAIL_GRADE = 12.0
-GRADED = ("headline", "paragraph", "question", "why", "insight")
+GRADED = ("headline", "paragraph", "question", "why", "insight", "point")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
 # A line that only says a post exists adds nothing to its title (26 Dec: "The title doesn't say more").
@@ -573,7 +573,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         if not isinstance(text, str) or not text.strip():
             dropped.append(f"{name}: empty")
             return False
-        chars = key in ("headline", "teaser")
+        chars = key in ("point", "headline", "teaser")
         size = len(text) if chars else len(text.split())
         bad = sorted(numbers(text) - numbers(source))
         plain = text if chars else NAMES.sub("", text)       # a headline still has no numbers at all, names included
@@ -696,6 +696,19 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             dropped.append("insight: repeats the headline; say what it means for the reader")
         elif ok("insight", text, story_src if about == st.get("paper") else lines_src[about], "insight"):
             kept["insight"] = text.strip()
+            # The insight in one line (2026-12-29: "make it more clear to get insights first glance"): the subject
+            # and the biggest words in the email. Without a good one, the insight still opens it, as before.
+            point = ins.get("point")
+            if not point:
+                dropped.append("insight point: missing, so the subject is the headline and the insight has no bold line")
+            elif str(point).strip().endswith("?"):
+                dropped.append("insight point: a question; state the takeaway")
+            elif len(words(point) & words(st.get("headline", ""))) > .8 * max(1, len(words(point))):    # a short line shares its topic's words
+                dropped.append("insight point: repeats the headline; say what to do or believe")
+            elif ok("insight point", point, story_src if about == st.get("paper") else lines_src[about], "point"):
+                kept["point"] = point.strip().rstrip(".")
+            kept["insight_url"] = st.get("url", "") if about == st.get("paper") else next(
+                (x["url"] for x in (*by_id.values(), *releases, *news) if x["id"] == about), "")
     for key, source in (("question", step), ("how", step), ("next", next_step)):
         text = hooks.get(key)
         if not text:
@@ -964,9 +977,12 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                                 (plural(len(due), "deadline"), due), (plural(len(shown), "update") + " from labs and tools", shown),
                                 (f"{len(stories)} in the news", stories), (plural(n_papers, "new paper"), n_papers)) if on]
     if hooks.get("insight"):
-        T += ["", "TODAY'S INSIGHT", hooks["insight"], ""]
+        point, at = hooks.get("point", ""), hooks.get("insight_url", "")
+        T += ["", "TODAY'S INSIGHT"] + ([point] if point else []) + [hooks["insight"]] + ([f"  {at}"] if at else []) + [""]
         Hh += [f'<div style="margin:0 0 20px;padding:2px 0 2px 16px;border-left:4px solid {WARM}"><p style="{LABEL};color:{WARM}">Today\'s insight</p>'
-               f'<p style="margin:0;font-family:{SERIF};font-size:21px;line-height:1.4">{e(hooks["insight"])}</p></div>']
+               + (f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.01em">{e(point)}</p>' if point else "")
+               + f'<p style="margin:0;{"font-size:16px;line-height:1.5" if point else f"font-family:{SERIF};font-size:21px;line-height:1.4"}">{e(hooks["insight"])}'
+               + (f' <a href="{ea(at)}" style="{LINK};font-size:14px;white-space:nowrap">Source →</a>' if at else "") + "</p></div>"]
     if len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
         T += ["In this email: " + " · ".join(contents)]
@@ -997,7 +1013,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             kicker = f"Your pick · {named.get(t, t)}" if pick and t == pick["topic"] else f"{named.get(t, t)} · a topic you watch"
         T += ["", kicker.upper(), story["headline"], ""]
         Hh += [f'<p style="{KICKER}">{e(kicker)}</p>',
-               f'<h1 style="margin:0 0 22px;font-family:{SERIF};font-weight:500;font-size:30px;line-height:1.2;letter-spacing:-.01em">{e(story["headline"])}</h1>']
+               f'<h1 style="margin:0 0 22px;font-family:{SERIF};font-weight:500;font-size:{24 if hooks.get("point") else 30}px;line-height:1.2;letter-spacing:-.01em">{e(story["headline"])}</h1>']
         if story.get("sketch"):
             # Boxes that wrap: as one table row, four of them ran off a phone's screen (2026-12-28).
             box = f"display:inline-block;max-width:150px;padding:8px 11px;border:1px solid {WARM};border-radius:8px;font-size:14px;line-height:1.3;font-weight:600;vertical-align:middle;white-space:normal"
@@ -1224,7 +1240,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     stories = chosen_news(news, kept)
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories, papers)
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
-    subject = f"BleedingEdge: {kept['story']['headline'] if kept.get('story') else kept.get('question') or title}" if send else ""
+    subject = f"BleedingEdge: {kept.get('point') or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""
     rec = record()[0]
     caveat = f"Flags are long shots: {rec['took_off']} of {rec['flagged']} took off in the backtest."
     # The last step of a move asks whether you did it (2026-12-26); your reply is the only record of that.
@@ -1286,7 +1302,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
     said = f"{CIRCLED[ans['choice'] - 1]} {ans['label']}\n{ans['why']}" if ans.get("choice") else ans.get("why", "")
     lines = {i: x + (f" {HEARSAY}" if i in unread else "") for i, x in hooks.get("lines", {}).items()}
     return {"date": day.isoformat(), "pick": (step and label) or (pick["topic"] if pick else ""),
-            "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
+            "point": hooks.get("point", ""), "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
             "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
             # The rest of the email's step, so it can be done from the page too (2026-12-29).
             "choices": hooks.get("choices", []), "how": hooks.get("how", ""), "step_url": step_url,
@@ -1372,7 +1388,7 @@ if __name__ == "__main__":
         if hooks:
             k = e["hooks"]
             st = k.get("story")
-            print(f"hooks kept: insight {'yes' if k.get('insight') else 'NO: the email opens without one, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
+            print(f"hooks kept: point {'yes' if k.get('point') else 'NO: write or fix it and rerun'}, insight {'yes' if k.get('insight') else 'NO: the email opens without one, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
                   f"{'yes' if st.get('figure') else 'no'})" if st else "") + f", {len(k['lines'])} paper and update lines, "
                   f"question {'yes' if k.get('question') else 'no'}, choices {len(k.get('choices', []))}, "
                   f"{len(k['skip'])} left to today's page, tomorrow {'yes' if k.get('next') else 'no'}")

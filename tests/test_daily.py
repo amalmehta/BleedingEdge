@@ -600,11 +600,22 @@ def test_the_days_insight_comes_first_and_rests_on_something_shown(paths):
     assert t.index("TODAY'S INSIGHT") < t.index("FROM LABS AND TOOLS") and t.index(good) < t.index("New LLM number 0")
     assert e["day"]["insight"] == good                                               # the Today page opens with it too
     assert f'overflow:hidden">{good}</div>' in e["html"]                             # the inbox preview line
+    assert e["subject"] == "BleedingEdge: New LLM number 0" and any("point: missing" in d for d in e["dropped"])
+    point = "Plan for refusals in your security app"                                 # the one-line version (2026-12-29)
+    e = run({"from": i[0], "point": point + ".", "text": good})
+    assert e["dropped"] == [] and e["subject"] == f"BleedingEdge: {point}" and e["day"]["point"] == point
+    assert e["text"].index(point) < e["text"].index(good) and e["html"].count("Source →") == 1 and "https://n.example/0" in e["html"]
+    for bad, why in (("Will your app break?", "a question"), ("It refuses 9 times", "numbers"), ("word " * 13, "over 60 characters")):
+        e = run({"from": i[0], "point": bad, "text": good})
+        assert "point" not in e["hooks"] and good in e["text"] and any("insight point" in d and why in d for d in e["dropped"])
     for bad, why in (({"from": i[1], "text": good}, "shown in this email"), (good, "shown in this email"),
                      ({"from": i[0], "text": "It refuses 73 requests."}, "numbers not in its source"),
                      ({"from": i[0], "text": "word " * 31}, "over 30 words")):
         e = run(bad)
         assert "INSIGHT" not in e["text"] and any(why in d for d in e["dropped"])
+    story = {"paper": i[0], "headline": "Your coding agent may cross limits you never wrote down", "paragraphs": [{"text": "It refuses some requests."}]}
+    point = lambda p: run({"from": i[0], "point": p, "text": good}, story=story, updates=[])["hooks"].get("point")
+    assert point("Give your coding agent written limits") and not point("Your coding agent may cross limits")    # same topic is fine; same line isn't
     story = {"paper": i[0], "headline": "Why the new model says no to some requests", "paragraphs": [{"text": "It refuses some requests."}]}
     e = run({"from": i[0], "text": "The new model says no to some requests."}, story=story, updates=[])
     assert e["hooks"].get("story") and any("repeats the headline" in d for d in e["dropped"])

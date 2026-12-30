@@ -145,11 +145,12 @@ def test_updates_become_rows_and_old_days_without_them_still_load(tmp_path, monk
                                 "releases": [{"kind": "tool", "source": "vLLM", "title": "v1", "url": "https://v", "points": "", "line": "L"},
                                              {"kind": "forum", "source": "HN", "title": "Old", "url": "https://o", "published": "2026-11-28", "earlier": True},
                                              {"kind": "forum", "source": "HN", "title": "New", "url": "https://n", "published": "2026-12-02", "earlier": ""}],
-                                "insight": "Test your prompts again."}
+                                "insight": "Test your prompts again.", "point": "Test again"}
     (tmp_path / "2026-12-02.json").write_text(json.dumps(new))
     (tmp_path / "2026-12-01.json").write_text(json.dumps(_day("2026-12-01")))
     rows = site.days(date(2026, 12, 2))
     assert [r["updates"] for r in rows if r["kind"] == "day"] == [0, 3]
+    assert [r["point"] for r in rows if r["kind"] == "day"] == ["", "Test again"]
     assert [r["insight"] for r in rows if r["kind"] == "day"] == ["", "Test your prompts again."]      # days before 28 Dec have none
     assert [r["from_day"] for r in rows if r["kind"] == "update"] == ["", "2026-11-28", ""]
     up = next(r for r in rows if r["kind"] == "update")
