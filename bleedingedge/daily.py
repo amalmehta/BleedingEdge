@@ -112,15 +112,15 @@ STEP_DAYS = 6                                 # a steps file covers the 6 days a
 # story's last paragraph was headed "Today's step", above the real one.
 OWN_HEADINGS = ("today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "the week ahead",
                 "in this email", "this week's", "from labs and tools", "in the news")
-# Hook limits (invented): point, headline and teaser in characters (the subject and inbox preview), the rest in words.
-LIMITS = {"point": 60, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25, "title": 70,
+# Hook limits (invented): point, today, headline and teaser in characters (the subject and inbox preview), the rest in words.
+LIMITS = {"point": 60, "today": 70, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25, "title": 70,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
 # A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
 # dropped, which cost a rerun or left a bare title. The writer is still told 25.
 SLACK = {"line": 3}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
-MAX_NUMBERS = {"point": 0, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
+MAX_NUMBERS = {"point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
                "question": 1, "choice": 1, "how": 3, "next": 1, "why": 2, "sketch": 0}
 MAX_PARAGRAPHS = 3
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
@@ -128,7 +128,7 @@ MAX_PARAGRAPHS = 3
 # limit is 10, so this is a first step toward it, not the end.
 EMAIL_GRADE = 12.0
 QUOTE_WORDS = 4                               # a source quote shorter than this backs nothing (invented)
-GRADED = ("headline", "title", "paragraph", "question", "why", "insight", "point")
+GRADED = ("headline", "today", "title", "paragraph", "question", "why", "insight", "point")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
 # A line that only says a post exists adds nothing to its title (26 Dec: "The title doesn't say more").
@@ -648,10 +648,10 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         if not isinstance(text, str) or not text.strip():
             dropped.append(f"{name}: empty")
             return False
-        chars = key in ("point", "headline", "teaser", "title")
+        chars = key in ("point", "today", "headline", "teaser", "title")
         size = len(text) if chars else len(text.split())
         bad = sorted(numbers(text) - numbers(source))
-        plain = text if chars and key != "title" else NAMES.sub("", text)       # a headline still has no numbers at all, names included
+        plain = text if chars and key not in ("title", "today") else NAMES.sub("", text)       # a headline still has no numbers at all, names included
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
         why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] + SLACK.get(key, 0) else []) \
@@ -802,6 +802,15 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
                 kept["point"] = point.strip().rstrip(".")
             kept["insight_url"] = st.get("url", "") if about == st.get("paper") else next(
                 (x["url"] for x in (*by_id.values(), *releases, *news) if x["id"] == about), "")
+    # Today's task in one plain line, near the top (2026-12-30): the brief's label for it is at most 24 characters, and
+    # "Run without scope" says nothing to someone who doesn't have the week's plan in their head.
+    if step and ("story" in kept or "insight" in kept):
+        if not hooks.get("today"):
+            dropped.append("today: missing, so the line near the top shows the brief's short label for the task")
+        elif str(hooks["today"]).strip().endswith("?"):
+            dropped.append("today: a question; say what to do")
+        elif ok("today", hooks["today"], step, "today"):
+            kept["today"] = hooks["today"].strip().rstrip(".")
     for key, source in (("question", step), ("how", step), ("next", next_step)):
         text = hooks.get(key)
         if not text:
@@ -1110,7 +1119,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                + (f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.01em">{e(point)}</p>' if point else "")
                + f'<p style="margin:0;{"font-size:16px;line-height:1.5" if point else f"font-family:{SERIF};font-size:20px;line-height:1.4"}">{e(hooks["insight"])}'
                + (f' <a href="{ea(at)}" style="{LINK};white-space:nowrap">Source →</a>' if at else "") + "</p></div>"]
-    now = next((l for m, _, l in strip if m == "●"), "") or label
+    now = hooks.get("today") or next((l for m, _, l in strip if m == "●"), "") or label
     now = now[:1].lower() + now[1:] if now[1:2].islower() or now[1:2] == " " else now        # not "rL agents"
     if step and now and (story or hooks.get("insight")):
         # Today's task, two screens above its card (2026-12-30). It took the place of the list of what's in the email, so

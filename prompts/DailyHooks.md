@@ -45,6 +45,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
     "caption": "<what the figure shows, in plain words>",
     "paragraphs": [{"label": "<optional, a few words>", "text": "<a short paragraph>", "support": ["<exact words behind sentence 1>", "..."]}, {"text": "...", "support": ["..."]}]
   },
+  "today": "<today's task in one plain line>",
   "question": "<today's step as a bet>",
   "choices": ["<short option>", "<short option>", "<short option>"],
   "how": "<how to check the bet in 30 minutes>",
@@ -113,6 +114,10 @@ You said the email should be easy to read. The headline, every story paragraph, 
 - **answer**, only when `yesterday` isn't empty: `choice` is the number of the right option (1 for ①), and `why` (at most 40 words and at most 2 numbers) says what the paper found, from `yesterday.source`. Leave `choice` out if yesterday's bet had no choices. If the source doesn't settle it, leave `answer` out rather than guess. When the bet was about the reader's own work (no `choices`, no `paper`), leave it out too: the script repeats the question, says only their own work can answer it, and shows yesterday's piece again in case they missed it.
   - **Don't let it hint at today's bet** (2026-12-29): the answer sits right above the bet, and both can come from the same file. Write the bet first, then read the answer as if you were about to guess. If it, or yesterday's question, rules a choice in or out, bet on something else in today's piece, or cut that detail from `why`. Say only what settles yesterday's bet: leaving out a true detail is fine when what's left still isn't misleading. Never drop the answer to save the bet.
 
+### Today's task in one line (step days only, 2026-12-30)
+
+- **today**, at most 70 characters and at most one number. It's shown right under the insight as "Today, 30 min: …", before the reader has seen anything else about the task. Start with the verb and say what they'll do, using only today's piece: "Run your 10 trap requests and note what your agent does". It must make sense to someone who has forgotten the week's plan: not "Run without scope", and no term the email hasn't explained yet. Never a question, and never a hint at the answer to today's bet.
+
 ### The bet (step days only)
 
 **First, does today's piece have you read, or make?** (2026-12-29) A rehearsed email for "write 10 requests" led with a riddle about one missing word in a data file, and pushed the task itself into small print. When the piece starts with a word like "Write", "Make", "Run", "Build" or "Reset":
@@ -170,11 +175,12 @@ It keeps a part only if:
 - the story is about the right paper (the step's paper on step days that have one, one of today's papers or `story_updates` otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
 - the question and "next" end in "?"; on a day you make something there's no `how`, and no question with `choices`;
 - a title is for an update, news story or paper in the email, with a line that passed and a page that could be read;
+- `today` is a task, not a question (without it, the brief's short label is shown);
 - a sketch has 2 to 4 steps, an update is one of today's and listed once, and its line says more than that the post exists;
 - the headline, titles, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the insight, any part of the story, the question, a title or a line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. If your fix itself got something dropped, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. If the insight, `today`, any part of the story, the question, a title or a line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. If your fix itself got something dropped, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
 
 What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, an answer that hints at today's bet in other words, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 
