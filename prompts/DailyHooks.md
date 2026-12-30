@@ -152,7 +152,7 @@ You asked for relevant news too. `news` in the draft holds headlines from free n
 
 ### The other papers
 
-- **lines**, at most 25 words and at most one number each. For the 3 other papers most worth knowing about; those with a line are listed first, and the email shows 3 at most. Say something real: what it does and why someone in RL or robotics would care, in plain words. Skip a paper rather than write a vague line.
+- **lines**, at most 25 words and at most one number each. For the 3 other papers most worth knowing about; the email shows only those with a line, 3 at most. With no lines at all, it shows 3 bare titles. Say something real: what it does and why someone in RL or robotics would care, in plain words. Skip a paper rather than write a vague line.
 - **skip**: papers that matched a topic's words but aren't about RL or robot learning (a drone or a game, say). They stay on today's page, not in the email.
 
 ## How it's checked
@@ -174,7 +174,7 @@ It keeps a part only if:
 - the headline, titles, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the insight, any part of the story, the question, a title or a line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. If the insight, any part of the story, the question, a title or a line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. If your fix itself got something dropped, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
 
 What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, an answer that hints at today's bet in other words, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 

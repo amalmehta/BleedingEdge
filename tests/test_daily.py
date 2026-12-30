@@ -152,7 +152,8 @@ def test_at_most_three_papers_over_all_topics_and_those_with_a_line_first(paths)
     assert [t in e["text"] for t in ("P0", "P1", "P2", "B0", "B1")] == [True, True, False, True, False]     # topics take turns
     assert e["text"].count("and 3 more on today's page") == 1 and len(e["paper_ids"]) == 6
     e = daily.compose(SAT, "https://site", f, hooks={"lines": {"2611.00003": "P3 says this.", "2611.00011": "B1 says this."}})
-    assert [t in e["text"] for t in ("- P3", "- B1", "- P0", "- P1", "- B0")] == [True, True, True, False, False]
+    assert [t in e["text"] for t in ("- P3", "- B1", "- P0", "- P1", "- B0")] == [True, True, False, False, False]     # no bare titles beside them
+    assert "and 4 more on today's page" in e["text"] and len(e["paper_ids"]) == 6
 
 
 # Hooks: the task's lines are kept only when their source backs them.
@@ -219,11 +220,14 @@ def test_hooks_with_numbers_not_in_the_source_are_dropped(paths):
 
 
 def test_hype_long_and_non_questions_are_dropped(paths):
-    hooks = {"lines": {"2611.00001": "A groundbreaking result.", "2611.00002": " ".join(["word"] * 26)},
+    hooks = {"lines": {"2611.00001": "A groundbreaking result.", "2611.00002": " ".join(["word"] * 29)},
              "question": "Read section 1."}
     e = daily.compose(TUE, "", fetch_map(HOOKED), hooks=hooks)
     assert e["hooks"] == {"lines": {}, "skip": []} and len(e["dropped"]) == 3
     assert e["subject"] == "BleedingEdge: Today's 30 minutes: flow policies"
+    assert any("over 25 words (it has 29)" in d for d in e["dropped"])
+    hooks["lines"]["2611.00002"] = " ".join(["word"] * 28)                 # a few words over isn't worth losing the line
+    assert "2611.00002" in daily.compose(TUE, "", fetch_map(HOOKED), hooks=hooks)["hooks"]["lines"]
 
 
 def test_skipped_papers_go_to_todays_page_not_the_email(paths):
