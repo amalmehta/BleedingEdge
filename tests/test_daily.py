@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date
 
 import pytest
@@ -429,7 +430,7 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
     four = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["Write a test", "Cheat it", "Fix it", "Run it"]}})["html"]
-    assert four.count("→</span><span style=\"display:inline-block") == 3 and "<td" not in four[four.index("Write a test"):four.index("Run it")]    # wraps on a phone
+    assert four.count("<tr><td width=\"28\"") == 4 and four.index(">1</td>") < four.index("Write a test") < four.index(">4</td>") < four.index("Run it")
     long = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["one two three four five six", "b"]}})
     assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
 
@@ -535,7 +536,8 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
     assert daily.week_strip(daily.week_steps(date(2026, 11, 26)), date(2026, 11, 26)) == [
         ("✓", "Tue", "Set up"), ("–", "Wed", ""), ("●", "Thu", "Cheat it"), ("○", "Fri", "")]
     e = daily.compose(date(2026, 11, 26), "", lambda url: EMPTY)
-    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "● today" in e["html"]
+    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "Day 3 of 4: Cheat it" in e["html"]
+    assert e["html"].count(f"border-top:5px solid {daily.WARM}") == 2 and e["html"].count(f"border-top:5px solid {daily.LINE}") == 2   # Wed was missed
 
 
 def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
@@ -1001,3 +1003,31 @@ def test_a_second_run_the_same_day_sends_nothing(paths):
     daily.OUT.write_text(json.dumps({"date": "2026-11-24", "send": True}))
     daily.nothing_to_send(TUE)
     assert json.loads(daily.OUT.read_text()) == {"date": "2026-11-24", "send": False, "already_sent": True}
+
+
+def test_the_email_keeps_its_design_rules():
+    code = open(daily.__file__).read()
+    code = code[code.index("INK, MUTED, LINE"):]
+    assert set(re.findall(r"font-size:(\d+)px", code)) <= {"1", "13", "16", "18", "20", "30"}       # 1 is the empty cell of the week's bar
+    assert set(re.findall(r"font-size:\{(\d+) if .*? else (\d+)\}px", code)) == {("20", "30")}
+
+    def light(c):
+        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        return sum(k * (x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4) for k, x in zip((.2126, .7152, .0722), v))
+    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.WARM):
+        assert (light(daily.PAGE) + .05) / (light(c) + .05) >= 4.5, c
+
+
+def test_todays_task_and_the_nearest_deadline_come_before_the_story(paths):
+    (paths / "Picks.csv").write_text("date,topic,first_step\n2026-11-23,flow policies,https://arxiv.org/abs/2611.00009\n")
+    (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pieces": {str(TUE): "Read section 1.", "2026-11-25": "Read section 2."},
+                                                                 "labels": {str(TUE): "RL basics", "2026-11-25": "Next"}}))
+    (paths / "Opportunities.csv").write_text("date,type,name,deadline,url,checked_on\n"
+                                             "2026-11-23,fellowship,Soon,2026-12-01,https://a,2026-11-23\n")
+    pick_feed = feed(("2611.00009", "The pick paper", "Two hands pass a cube; the full method reaches 42.7%."))
+    f = lambda url: pick_feed if "id_list=2611.00009" in url else fetch_map(HOOKED)(url)
+    story = {"paper": "2611.00009", "headline": "Why a robot hand has to imagine the object", "paragraphs": [{"text": "It reaches 42.7% with two hands."}]}
+    e = daily.compose(TUE, "", f, hooks={"story": story})
+    t = e["text"]
+    assert "Today, 30 min: RL basics\nClosing soon: Soon, in 7 days" in t and "In this email" not in t
+    assert t.index("Today, 30 min") < t.index("Why a robot hand") < t.index("TODAY'S STEP") < t.index("DEADLINES")

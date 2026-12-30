@@ -1009,25 +1009,49 @@ def week_strip(steps: dict, day: date) -> list[tuple[str, str, str]]:
 # the step as a bet, then one line per other new paper. A warm page, a small masthead, a serif story,
 # the paper's own figure, the bet's choices as chips, and nothing a click away repeated on the page
 # (no dates or arXiv ids under titles: the title is the link). Inline styles only: Gmail drops <style>.
-INK, MUTED, FAINT, LINE, ACCENT, WARM, PAGE = "#1f1f1d", "#6b6a66", "#9a988f", "#e4e2dc", "#2f5d8a", "#b5643c", "#faf8f3"
+# Design rules (2026-12-30, "find 10 ways to improve", all 10 built): WARM marks only the day's insight and today's task;
+# text is one of five sizes (13, 16, 18, 20, 30); explanations are INK and only small print is MUTED; every colour
+# used for text has a contrast of at least 4.5 on PAGE.
+INK, MUTED, LINE, ACCENT, WARM, PAGE = "#1f1f1d", "#6b6a66", "#e4e2dc", "#2f5d8a", "#9a4e2c", "#faf8f3"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 SERIF = "Georgia,'Newsreader',serif"
-BOX = (f"max-width:600px;margin:0 auto;padding:0 28px 28px;background:{PAGE};border-top:4px solid {WARM};"
+BOX = (f"max-width:600px;margin:0 auto;padding:0 28px 28px;background:{PAGE};border-top:4px solid {INK};"
        f"font-family:{SANS};font-size:16px;line-height:1.55;color:{INK}")
-LABEL = f"margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:{MUTED}"
-# A section heading (2026-12-21): a rule above and ink-coloured 16px type, so each part of the email is
-# easy to find. The old 11px grey capitals were smaller than the text under them.
-H = f"margin:40px 0 14px;padding-top:16px;border-top:1px solid {LINE};font-size:16px;font-weight:700;color:{INK}"
-KICKER = f"margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:{WARM}"
+LABEL = "margin:0 0 8px;font-size:13px;font-weight:700"
+# A section heading: a rule above and serif type larger than the headlines under it, so each part is easy to find.
+H = f"margin:40px 0 14px;padding-top:16px;border-top:1px solid {LINE};font-family:{SERIF};font-size:20px;font-weight:700;line-height:1.3;color:{INK}"
+KICKER = f"margin:0 0 6px;font-size:13px;color:{MUTED}"
 STORY = f"margin:0 0 16px;font-family:{SERIF};font-size:18px;line-height:1.6"
 CARD = f"background:#fff;border-radius:10px;padding:20px 22px;border:1px solid {LINE}"
 # A choice wraps as a whole, never mid-word: "③ World-" on one line and "model features" on the next misreads.
 CHOICE = (f"display:inline-block;white-space:nowrap;margin:0 8px 8px 0;padding:5px 12px;border-radius:999px;"
-          f"background:{PAGE};border:1px solid {LINE};font-size:14px")
+          f"background:{PAGE};border:1px solid {LINE};font-size:16px")
 LINK = f"color:{ACCENT};text-decoration:none"
-TAG = (f"display:inline-block;margin:0 8px 0 0;padding:1px 7px;border:1px solid {WARM};border-radius:4px;"
-       f"font-size:11px;font-weight:700;letter-spacing:.04em;color:{WARM}")
+# An update's, story's or paper's headline is a link, so it's underlined like one.
+TITLE = f"color:{INK};font-weight:600;text-decoration:underline;text-decoration-color:#b9b5aa;text-underline-offset:3px"
 FIGURE = "<!--figure-->"                       # where html_figure puts the attached image
+
+
+def week_bar(strip) -> str:
+    """One bar per day of the step, filled for days that were sent and for today, then "Day 2 of 4: …". Drawn with
+    borders: a sent email can lose its background colours."""
+    k, label = next(((i, l) for i, (m, _, l) in enumerate(strip, 1) if m == "●"), (0, ""))
+    cells = "".join(f'<td width="{100 // len(strip)}%" style="padding:0 {4 if i < len(strip) else 0}px 0 0"><div style="border-top:5px solid {WARM if m in "✓●" else LINE};'
+                    f'font-size:1px;line-height:1px">&nbsp;</div></td>' for i, (m, _, _) in enumerate(strip, 1))
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 6px"><tr>{cells}</tr></table>'
+            f'<p style="margin:0 0 16px;font-size:13px;color:{MUTED}">Day {k} of {len(strip)}{": " + html.escape(label, quote=False) if label else ""}</p>')
+
+
+def item(url: str, title: str, why: str = "", small: str = "") -> str:
+    """One entry of a list in the email: a linked headline, what it means, then the small print (already HTML)."""
+    return (f'<p style="margin:0 0 20px"><a href="{html.escape(url)}" style="{TITLE}">{html.escape(title, quote=False)}</a>'
+            + (f"<br>{html.escape(why, quote=False)}" if why else "")
+            + (f'<br><span style="font-size:13px;color:{MUTED}">{small}</span>' if small else "") + "</p>")
+
+
+def and_more(n: int, site: str) -> str:
+    return '<p style="margin:0 0 18px">' + (f'<a href="{html.escape(site)}" style="{LINK}">and {n} more on today\'s page →</a>' if site
+                                            else f'<span style="color:{MUTED}">and {n} more</span>') + "</p>"
 
 
 def _short(d: str) -> str:
@@ -1062,7 +1086,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
           f'<div style="display:none;max-height:0;overflow:hidden">{e(hooks.get("insight") or (story or {}).get("teaser") or counts.capitalize())}</div>',
           # Masthead: name left, date and the page link right. A table, because mail clients ignore flexbox.
           f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 16px;font-size:13px;color:{MUTED}"><tr>'
-          f'<td style="font-family:{SERIF};font-size:15px;font-weight:700;color:{INK}">BleedingEdge</td>'
+          f'<td style="font-family:{SERIF};font-size:16px;font-weight:700;color:{INK}">BleedingEdge</td>'
           f'<td align="right">{day:%a %-d %b}'
           + (f' · <a href="{ea(site)}" style="{LINK}">Today\'s page</a>' if site else "") + "</td></tr></table>"]
     rest = {t: [p for p in ps if not story or p["id"] != story["paper"]] for t, ps in papers.items()}
@@ -1084,9 +1108,19 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         T += ["", "TODAY'S INSIGHT"] + ([point] if point else []) + [hooks["insight"]] + ([f"  {at}"] if at else []) + [""]
         Hh += [f'<div style="margin:0 0 20px;padding:2px 0 2px 16px;border-left:4px solid {WARM}"><p style="{LABEL};color:{WARM}">Today\'s insight</p>'
                + (f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.01em">{e(point)}</p>' if point else "")
-               + f'<p style="margin:0;{"font-size:16px;line-height:1.5" if point else f"font-family:{SERIF};font-size:21px;line-height:1.4"}">{e(hooks["insight"])}'
-               + (f' <a href="{ea(at)}" style="{LINK};font-size:14px;white-space:nowrap">Source →</a>' if at else "") + "</p></div>"]
-    if len(contents) > 1:
+               + f'<p style="margin:0;{"font-size:16px;line-height:1.5" if point else f"font-family:{SERIF};font-size:20px;line-height:1.4"}">{e(hooks["insight"])}'
+               + (f' <a href="{ea(at)}" style="{LINK};white-space:nowrap">Source →</a>' if at else "") + "</p></div>"]
+    now = next((l for m, _, l in strip if m == "●"), "") or label
+    now = now[:1].lower() + now[1:] if now[1:2].islower() or now[1:2] == " " else now        # not "rL agents"
+    if step and now and (story or hooks.get("insight")):
+        # Today's task, two screens above its card (2026-12-30). It took the place of the list of what's in the email, so
+        # the nearest deadline gets a line here too.
+        soon = min(due, key=lambda x: x["days"]) if due else None
+        soon = f"{soon['name']}, in {plural(soon['days'], 'day')}" if soon else ""
+        T += [f"Today, 30 min: {now}"] + ([f"Closing soon: {soon}"] if soon else [])
+        Hh += [f'<div style="margin:0 0 32px;padding:12px 16px;border:1px solid {LINE};border-radius:8px;background:#fff"><b style="color:{WARM}">Today, 30 min:</b> {e(now)}'
+               + (f"<br><b>Closing soon:</b> {e(soon)}" if soon else "") + "</div>"]
+    elif len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
         T += ["In this email: " + " · ".join(contents)]
         Hh += [f'<p style="margin:0 0 28px;font-size:13px;color:{MUTED}"><span style="font-weight:600;color:{INK}">In this email</span>'
@@ -1094,17 +1128,17 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     if week:
         T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
         Hh += [f'<div style="{CARD};margin:0 0 32px"><p style="{LABEL};color:{WARM}">The week ahead</p>'] \
-            + ([f'<p style="margin:0 0 8px;font-family:{SERIF};font-size:22px;font-weight:700;line-height:1.2">{e(week["point"])}</p>'] if week["point"] else []) \
-            + ([f'<p style="margin:0 0 14px;{"font-size:15px;line-height:1.5" if week["point"] else f"font-family:{SERIF};font-size:19px;line-height:1.4"}">{e(week["insight"])} '
-                f'<a href="{ea(week["url"])}" style="{LINK};font-size:14px">Source →</a></p>'] if week["insight"] else [])
+            + ([f'<p style="margin:0 0 8px;font-family:{SERIF};font-size:20px;font-weight:700;line-height:1.3">{e(week["point"])}</p>'] if week["point"] else []) \
+            + ([f'<p style="margin:0 0 14px;{"" if week["point"] else f"font-family:{SERIF};font-size:18px;line-height:1.4"}">{e(week["insight"])} '
+                f'<a href="{ea(week["url"])}" style="{LINK};white-space:nowrap">Source →</a></p>'] if week["insight"] else [])
         for k, m in enumerate(week["moves"]):
             first = "Your move" if k == 0 else "Also worth doing"
             T += [f"{first}: {m['move']}."] + ([m["plain"]] if m["plain"] and k == 0 else []) + [f"  {m['url']}"]
             Hh += [f'<p style="margin:0 0 {"6" if k == 0 and m["plain"] else "12"}px"><b>{first}:</b> <a href="{ea(m["url"])}" style="{LINK}">{e(m["move"])}</a></p>'] \
-                + ([f'<p style="margin:0 0 12px;font-size:14px;color:{MUTED}">{e(m["plain"])}</p>'] if m["plain"] and k == 0 else [])
+                + ([f'<p style="margin:0 0 12px">{e(m["plain"])}</p>'] if m["plain"] and k == 0 else [])
         if week["moves"] and week["pieces"]:
             T += ["The move's first 30-minute piece comes tomorrow."]
-            Hh += [f'<p style="margin:0;font-size:14px;color:{MUTED}">The move\'s first 30-minute piece comes tomorrow.</p>']
+            Hh += [f'<p style="margin:0;font-size:13px;color:{MUTED}">The move\'s first 30-minute piece comes tomorrow.</p>']
         T += [""]
         Hh += ["</div>"]
     if story:
@@ -1117,33 +1151,32 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             kicker = f"Your pick · {named.get(t, t)}" if pick and t == pick["topic"] else f"{named.get(t, t)} · a topic you watch"
         T += ["", kicker.upper(), story["headline"], ""]
         Hh += [f'<p style="{KICKER}">{e(kicker)}</p>',
-               f'<h1 style="margin:0 0 22px;font-family:{SERIF};font-weight:500;font-size:{24 if hooks.get("point") else 30}px;line-height:1.2;letter-spacing:-.01em">{e(story["headline"])}</h1>']
+               f'<h1 style="margin:0 0 16px;font-family:{SERIF};font-weight:700;font-size:{20 if hooks.get("point") else 30}px;line-height:{1.3 if hooks.get("point") else 1.15}">{e(story["headline"])}</h1>']
         if story.get("sketch"):
-            # Boxes that wrap: as one table row, four of them ran off a phone's screen (2026-12-28).
-            box = f"display:inline-block;max-width:150px;padding:8px 11px;border:1px solid {WARM};border-radius:8px;font-size:14px;line-height:1.3;font-weight:600;vertical-align:middle;white-space:normal"
+            # An even, numbered list (2026-12-30): boxes joined by arrows had uneven widths and wrapped badly.
             T += ["  →  ".join(story["sketch"]), ""]
-            Hh += ['<div style="margin:0 0 12px">' + " ".join(
-                '<span style="display:inline-block;white-space:nowrap;margin:0 4px 8px 0">'
-                + (f'<span style="color:{WARM};margin-right:8px">→</span>' if k else "") + f'<span style="{box}">{e(x)}</span></span>'
-                for k, x in enumerate(story["sketch"])) + "</div>"]
+            cell = f"padding:9px 0;border-bottom:1px solid {LINE}"
+            Hh += [f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-top:1px solid {LINE}">' + "".join(
+                f'<tr><td width="28" style="{cell};font-family:{SERIF};font-size:18px;color:{MUTED}">{k}</td>'
+                f'<td style="{cell};font-size:16px;font-weight:600">{e(x)}</td></tr>' for k, x in enumerate(story["sketch"], 1)) + "</table>"]
         fig = story.get("figure")
         if fig:
             T += [f"[{fig['label']} of the paper: {fig['caption']}]\n  {fig['url']}", ""]
-            Hh += [FIGURE, f'<p style="margin:0 0 24px;padding-left:12px;border-left:3px solid {LINE};font-size:14px;line-height:1.45;color:{MUTED}">'
+            Hh += [FIGURE, f'<p style="margin:0 0 24px;padding-left:12px;border-left:3px solid {LINE};font-size:13px;line-height:1.45;color:{MUTED}">'
                    f'{e(fig["caption"])} <a href="{ea(fig["url"])}" style="{LINK}">See {e(fig["label"].lower())} →</a></p>']
         for para in story["paragraphs"]:
             T += ([para["label"].upper()] if para["label"] else []) + [para["text"], ""]
-            Hh += ([f'<p style="margin:0 0 4px;font-size:14px;font-weight:700;color:{INK}">{e(para["label"])}</p>'] if para["label"] else []) \
+            Hh += ([f'<p style="margin:0 0 4px;font-weight:700">{e(para["label"])}</p>'] if para["label"] else []) \
                 + [f'<p style="{STORY}">{e(para["text"])}</p>']
         is_move = story["paper"] == "move"
         name = urlparse(story["url"]).netloc.removeprefix("www.") if is_move else story["title"] or f"arXiv {story['paper']}"
         read = "Read the source" if is_move or "from" in story else "Read the paper"
         T += [f"{read}: {name}\n  {story['url']}", ""]
-        Hh += [f'<p style="margin:0;font-size:14px"><a href="{ea(story["url"])}" style="{LINK}">{read} →</a>'
+        Hh += [f'<p style="margin:0"><a href="{ea(story["url"])}" style="{LINK}">{read} →</a>'
                f'<span style="color:{MUTED}">&nbsp; {e(name)}</span></p>']
     else:
         T += ["", title or counts.capitalize(), ""]
-        Hh += [f'<h1 style="margin:0 0 8px;font-family:{SERIF};font-weight:500;font-size:26px;line-height:1.25">{e(title or counts.capitalize())}</h1>']
+        Hh += [f'<h1 style="margin:0 0 8px;font-family:{SERIF};font-weight:700;font-size:{20 if hooks.get("point") else 30}px;line-height:{1.3 if hooks.get("point") else 1.15}">{e(title or counts.capitalize())}</h1>']
     # The sections, always in this order (2026-12-21): the story, yesterday's answer, today's 30 minutes
     # (with tomorrow's question at its foot), deadlines, labs and tools, new papers. One that's empty is
     # left out; the others never move.
@@ -1153,10 +1186,10 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         T += ["", "YESTERDAY'S BET", ans["question"]] + ([f"Answer: {pick_}"] if pick_ else []) + [ans["why"]] \
             + ([f"Not done yet? Start with this piece: {ans['first']}"] if ans.get("first") else []) + [""]
         Hh += [f'<p style="{H}">Yesterday\'s bet</p>',
-               f'<p style="margin:0 0 8px;font-size:14px;color:{MUTED}">{e(ans["question"])}</p>'] \
-            + ([f'<p style="margin:0 0 8px"><span style="{CHOICE};margin:0;background:#fff;border-color:{WARM};font-weight:600">{e(pick_)}</span></p>'] if pick_ else []) \
+               f'<p style="margin:0 0 8px;color:{MUTED}">{e(ans["question"])}</p>'] \
+            + ([f'<p style="margin:0 0 4px;font-weight:700">{e(pick_)}</p>'] if pick_ else []) \
             + [f'<p style="margin:0">{e(ans["why"])}</p>'] \
-            + ([f'<p style="margin:8px 0 0;font-size:14px;color:{MUTED}"><b>Not done yet?</b> Start with this piece: {e(ans["first"])}</p>'] if ans.get("first") else [])
+            + ([f'<p style="margin:8px 0 0"><b>Not done yet?</b> Start with this piece: {e(ans["first"])}</p>'] if ans.get("first") else [])
     if step:
         q, how, choices = hooks.get("question", ""), hooks.get("how", ""), hooks.get("choices", [])
         head = "Today's 30 minutes" if q else "Today's step · about 30 minutes"
@@ -1176,30 +1209,25 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             + [label[:1].upper() + label[1:]] + words \
             + ([f"{opens.rstrip(':')}: {at_name}\n  {at}"] if at else []) \
             + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) + [""]
-        Hh += [f'<div style="{CARD};margin-top:40px">', f'<p style="{LABEL};color:{WARM}">{e(head)}</p>'] \
-            + (['<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>' + "".join(
-                f'<td width="{100 // len(strip)}%" style="padding:6px 6px 0 0;border-top:3px solid {LINE if m in "○–" else WARM};vertical-align:top;'
-                f'font-size:12px;line-height:1.35;color:{INK if m == "●" else MUTED};font-weight:{700 if m == "●" else 400}">{m} {d}'
-                + (f"<br>{e(l)}" if l else "") + "</td>" for m, d, l in strip) + "</tr></table>",
-                f'<p style="margin:0 0 12px;font-size:12px;color:{MUTED}">✓ sent · ● today · ○ to come</p>'] if strip else []) \
+        Hh += [f'<div style="{CARD};border:2px solid {WARM};margin-top:40px">', f'<p style="{LABEL};color:{WARM}">{e(head)}</p>'] \
+            + ([week_bar(strip)] if strip else []) \
             + ([f'<p style="margin:0 0 8px;font-size:13px;color:{MUTED}">{e(label[:1].upper() + label[1:])}</p>'] if not story_is_step else []) \
             + ([f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(task)}</p>']
-               + ([f'<p style="margin:0;font-size:15px"><b>Done when:</b> {e(done)}</p>'] if done else [])
-               + ([f'<p style="margin:10px 0 0;font-size:15px"><b>Guess first:</b> {e(q)}</p>'] if q else []) if making else []) \
+               + ([f'<p style="margin:0"><b>Done when:</b> {e(done)}</p>'] if done else [])
+               + ([f'<p style="margin:10px 0 0"><b>Guess first:</b> {e(q)}</p>'] if q else []) if making else []) \
             + ([f'<p style="margin:0 0 14px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(q)}</p>'] if q and not making else []) \
             + ([f'<p style="margin:0 0 6px">' + "".join(f'<span style="{CHOICE}">{CIRCLED[i]} {e(c)}</span>' for i, c in enumerate(choices))
                 + "</p>"] if choices else []) \
-            + ([] if making else [f'<p style="margin:0;{"font-size:14px;color:" + MUTED if q else ""}">{e(how or step)}</p>']) \
-            + ([f'<p style="margin:12px 0 0;font-size:14px"><a href="{ea(at)}" style="{LINK}">{e(opens)} {e(at_name)} →</a></p>'] if at else []) \
-            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><span style="{LABEL};margin:0">Tomorrow</span><br>'
-                f'<span style="font-family:{SERIF};font-size:17px;line-height:1.4">{e(hooks["next"])}</span></p>'] if hooks.get("next") else []) \
-            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE};font-size:15px">{e(ask)}</p>'] if ask else []) \
+            + ([] if making else [f'<p style="margin:0">{e(how or step)}</p>']) \
+            + ([f'<p style="margin:12px 0 0"><a href="{ea(at)}" style="{LINK}">{e(opens)} {e(at_name)} →</a></p>'] if at else []) \
+            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><span style="{LABEL};color:{MUTED}">Tomorrow</span><br>'
+                f'<span style="font-family:{SERIF};font-size:18px;line-height:1.4">{e(hooks["next"])}</span></p>'] if hooks.get("next") else []) \
+            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}">{e(ask)}</p>'] if ask else []) \
             + ["</div>"]
     if due:
         T += ["DEADLINES"] + [f"{r['name']}: closes {_short(r['deadline'])}, in {r['days']} day{'s' if r['days'] != 1 else ''}\n  {r['url']}" for r in due] + [""]
         Hh += [f'<p style="{H}">Deadlines</p>'] + [
-            f'<p style="margin:0 0 12px"><a href="{ea(r["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(r["name"])}</a>'
-            f'<br><span style="color:{MUTED};font-size:14px">Closes {_short(r["deadline"])}, in {r["days"]} day{"s" if r["days"] != 1 else ""}</span></p>'
+            item(r["url"], r["name"], f'Closes {_short(r["deadline"])}, in {plural(r["days"], "day")}')
             for r in due]
     if releases:
         # Applied AI first (2026-12-15): what labs, tools and people put out, one line each.
@@ -1216,17 +1244,11 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                 why += " " + HEARSAY
             talk = r["discussion"] if r["tag"] == "Most discussed" and r.get("discussion") not in (None, r["url"]) else ""
             T += [f"- [{r['tag']}] {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}" + (f"\n  Discussion: {talk}" if talk else "")]
-            Hh += [f'<p style="margin:0 0 16px"><span style="{TAG}">{e(r["tag"])}</span>'
-                   f'<a href="{ea(r["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(r["title"])}</a>'
-                   + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "")
-                   + f'<br><span style="font-size:13px;color:{MUTED}">{e(meta)}'
-                   + (f' · <a href="{ea(talk)}" style="{LINK}">discussion</a>' if talk else "") + "</span></p>"]
+            Hh += [item(r["url"], r["title"], why, f'<b>{e(r["tag"])}</b> · {e(meta)}' + (f' · <a href="{ea(talk)}" style="{LINK}">discussion</a>' if talk else ""))]
         more = len(releases) - len(shown) - sum(len(r["also"]) for r in shown)
         if more > 0:
             T += [f"  and {more} more" + (" on today's page" if site else "")]
-            Hh += ['<p style="margin:0 0 18px;font-size:13px">'
-                   + (f'<a href="{ea(site)}" style="{LINK}">and {more} more on today\'s page →</a>' if site
-                      else f'<span style="color:{MUTED}">and {more} more</span>') + "</p>"]
+            Hh += [and_more(more, site)]
         T += [""]
     if stories:
         # What happened in your fields (2026-12-26): launches, funding and deals, from free news feeds.
@@ -1236,15 +1258,11 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             why = lines.get(r["id"], "")
             meta = f"{r['source']} · {_short(r['published'])}" + (f" · also covered by {len(r['also'])} other{'s' if len(r['also']) != 1 else ''}" if r["also"] else "")
             T += [f"- {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}"]
-            Hh += [f'<p style="margin:0 0 16px"><a href="{ea(r["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(r["title"])}</a>'
-                   + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "")
-                   + f'<br><span style="font-size:13px;color:{MUTED}">{e(meta)}</span></p>']
+            Hh += [item(r["url"], r["title"], why, e(meta))]
         more = len(news) - len(stories) - sum(len(r["also"]) for r in stories)
         if more > 0:
             T += [f"  and {more} more" + (" on today's page" if site else "")]
-            Hh += ['<p style="margin:0 0 18px;font-size:13px">'
-                   + (f'<a href="{ea(site)}" style="{LINK}">and {more} more on today\'s page →</a>' if site
-                      else f'<span style="color:{MUTED}">and {more} more</span>') + "</p>"]
+            Hh += [and_more(more, site)]
         T += [""]
     if n_rest:
         T += ["ALSO NEW" if story else "NEW PAPERS"]
@@ -1262,33 +1280,29 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         term = phrase if name.lower() != phrase.lower() else ""
         bar = bars.get(phrase, "")
         T += [label.upper() + (f" ({term})" if term else "") + (f"  {bar}" if bar else "")]
-        Hh += [f'<p style="margin:0 0 8px;font-size:13px;font-weight:600;color:{MUTED}">{e(label)}'
-               + (f'<br><span style="font-weight:400;font-size:12px;color:{FAINT}">{e(term)}</span>' if term else "")
-               + (f' &nbsp;<span style="font-weight:400;color:{WARM}">{bar}</span>' if bar else "") + "</p>"]
+        Hh += [f'<p style="margin:0 0 8px;font-size:13px;font-weight:700;color:{MUTED}">{e(label)}'
+               + (f'<br><span style="font-weight:400">{e(term)}</span>' if term else "")
+               + (f' &nbsp;<span style="font-weight:400">{bar}</span>' if bar else "") + "</p>"]
         for p in shown:
             why, plain = lines.get(p["id"], ""), hooks.get("titles", {}).get(p["id"], "")       # the paper's own title stays, small
             T += [f"- {plain or p['title']}" + (f"\n  {why}" if why else "") + (f"\n  Paper: {p['title']}" if plain else "") + f"\n  {p['url']}"]
-            Hh += [f'<p style="margin:0 0 14px"><a href="{ea(p["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(plain or p["title"])}</a>'
-                   + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "")
-                   + (f'<br><span style="font-size:13px;color:{MUTED}">{e(p["title"])}</span>' if plain else "") + "</p>"]
+            Hh += [item(p["url"], plain or p["title"], why, e(p["title"]) if plain else "")]
         T += [""]
     if n_rest > n_papers:
         more = n_rest - n_papers
         T += [f"and {more} more" + (" on today's page" if site else ""), ""]
-        Hh += ['<p style="margin:0 0 18px;font-size:13px">'
-               + (f'<a href="{ea(site)}" style="{LINK}">and {more} more on today\'s page →</a>' if site
-                  else f'<span style="color:{MUTED}">and {more} more</span>') + "</p>"]
+        Hh += [and_more(more, site)]
     if missed:
         late = "arXiv didn't answer this morning, so " + ("some" if n_rest else "any") + " new papers will come in a later email."
         T += [late, ""]
-        Hh += [f'<p style="margin:24px 0 0;font-size:14px;color:{MUTED}">{e(late)}</p>']
+        Hh += [f'<p style="margin:24px 0 0;font-size:13px;color:{MUTED}">{e(late)}</p>']
     if unmade:
         T += [unmade, ""]
-        Hh += [f'<p style="margin:24px 0 0;font-size:14px;color:{MUTED}">{e(unmade)}</p>']
+        Hh += [f'<p style="margin:24px 0 0;font-size:13px;color:{MUTED}">{e(unmade)}</p>']
     T += [""] + ([] if drawn else [caveat]) + [FEEDBACK_TEXT]
-    Hh += [f'<p style="margin:36px 0 0;font-size:12px;line-height:1.6;color:{FAINT}">'
+    Hh += [f'<p style="margin:36px 0 0;font-size:13px;line-height:1.6;color:{MUTED}">'
            f'{"" if drawn else e(caveat) + " "}{e(FEEDBACK_TEXT)}'
-           + (f' <a href="{ea(site)}" style="color:{FAINT}">Trends and your picks</a>.' if site else "") + "</p></div>"]
+           + (f' <a href="{ea(site)}" style="color:{MUTED}">Trends and your picks</a>.' if site else "") + "</p></div>"]
     return "\n".join(T), "\n".join(Hh)
 
 
