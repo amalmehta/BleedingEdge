@@ -1344,7 +1344,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     listed += from_week
     stories = chosen_news(news, kept)
-    plain_titles = kept.get("titles", {})                    # the page keeps each post's own title
+    plain_titles = kept.get("titles", {})
     shown, stories = ([r | {"title": plain_titles.get(r["id"], r["title"])} for r in rs] for rs in (shown, stories))
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories,
                            {t: [p | {"title": plain_titles.get(p["id"], p["title"])} for p in ps] for t, ps in papers.items()})
@@ -1410,6 +1410,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
     ans = hooks.get("answer") or {}
     said = f"{CIRCLED[ans['choice'] - 1]} {ans['label']}\n{ans['why']}" if ans.get("choice") else ans.get("why", "")
     lines = {i: x + (f" {HEARSAY}" if i in unread else "") for i, x in hooks.get("lines", {}).items()}
+    plain = hooks.get("titles", {})                          # shown first on the page too, with the real title below
     return {"date": day.isoformat(), "pick": (step and label) or (pick["topic"] if pick else ""),
             "point": hooks.get("point", ""), "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
             "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
@@ -1417,14 +1418,14 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
             "choices": hooks.get("choices", []), "how": hooks.get("how", ""), "step_url": step_url,
             "answer": {"question": ans["question"], "text": said, "first": ans.get("first", "")} if ans else {},
             "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),
-                        "papers": [{"id": p["id"], "title": p["title"], "line": hooks.get("lines", {}).get(p["id"], ""),
+                        "papers": [{"id": p["id"], "title": p["title"], "plain": plain.get(p["id"], ""), "line": hooks.get("lines", {}).get(p["id"], ""),
                                     "abstract": p.get("abstract", ""), "url": p["url"], "submitted": p["submitted"]}
                                    for p in ps]}
                        for t, ps in papers.items()],
             "deadlines": [{"name": r["name"], "url": r["url"], "deadline": r["deadline"], "days": r["days"]} for r in due],
             # Every update, not only the few in the email: "and N more" links here.
             "releases": [{k: r.get(k, "") for k in ("kind", "source", "title", "url", "points", "published", "earlier", "discussion")}
-                         | {"line": lines.get(r["id"], "")} for r in releases]}
+                         | {"line": lines.get(r["id"], ""), "plain": plain.get(r["id"], "")} for r in releases]}
 
 
 def already_sent(day: date) -> bool:

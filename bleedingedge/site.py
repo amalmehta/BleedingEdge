@@ -113,12 +113,12 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
         for k, t in enumerate(d["topics"]):
             for p in t["papers"]:
                 rows.append({"kind": "paper", "date": d["date"], "topic": t["topic"], "is_pick": t["is_pick"],
-                             "order": k, "search": t["search"], **p})
+                             "order": k, "search": t["search"], "plain": "", **p})
         for r in d["deadlines"]:
             rows.append({"kind": "deadline", "date": d["date"], **r})
         for r in d.get("releases", []):                  # "from" is lab, tool, person, forum or news; "kind" is the row's
             rows.append({"kind": "update", "date": d["date"], "from": r["kind"],
-                         **{k: r.get(k, "") for k in ("source", "title", "url", "points", "line", "discussion")},
+                         **{k: r.get(k, "") for k in ("source", "title", "plain", "url", "points", "line", "discussion")},
                          # Its date, only when it came out before that day's email window (daily.earlier_releases).
                          "from_day": r.get("published", "") if r.get("earlier") else ""})
     return rows

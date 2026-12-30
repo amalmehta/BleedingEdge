@@ -972,7 +972,9 @@
   dayText('td-deadlines-n', 'deadlines');
   dayText('td-step-topic', 'pick');
   // On a day you make something there's no short version and no choices: the task comes first, then the guess, as in the email.
-  const taskFirst = (r) => !!(r && r.question && !r.how && !r.choices);
+  // The words are daily.MAKING's: a missing short version isn't enough, since days saved before 30 Dec have none.
+  const MAKING = /^(make|write|run|build|create|reset|install|add|try|implement|train|record)\b/i;
+  const taskFirst = (r) => !!(r && r.question && !r.choices && MAKING.test(r.step || ''));
   dayText('td-question', 'question', (v, r) => taskFirst(r) ? 'Guess first: ' + v : v);
   dayText('td-choices', 'choices', (v) => v);
   dayText('td-bet', 'bet', (v) => v);
@@ -1077,9 +1079,9 @@
     const t = document.createElement('span');
     t.className = 'br-paper-title';
     t.dataset.source = 'days';
-    t.dataset.field = 'title';
+    t.dataset.field = p.plain ? 'plain' : 'title';
     t.dataset.where = 'id=' + enc(p.id);
-    t.textContent = p.title;
+    t.textContent = p.plain || p.title;
     sum.appendChild(t);
     if (p.line) {
       const l = document.createElement('span');
@@ -1092,6 +1094,14 @@
     }
     const body = document.createElement('div');
     body.className = 'br-paper-body';
+    if (p.plain) {                       // the headline is ours, so the paper's own title opens with its abstract
+      const own = document.createElement('p');
+      own.dataset.source = 'days';
+      own.dataset.field = 'title';
+      own.dataset.where = 'id=' + enc(p.id);
+      own.textContent = p.title;
+      body.appendChild(own);
+    }
     if (p.abstract) {
       const ab = document.createElement('p');
       ab.className = 'br-abstract';
@@ -1200,12 +1210,18 @@
       const url = safe(x.url);
       const a = document.createElement(url ? 'a' : 'span');
       if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
-      a.textContent = x.title;
+      a.textContent = x.plain || x.title;
       li.appendChild(a);
       if (x.line) {
         const l = document.createElement('span');
         l.textContent = x.line;
         li.appendChild(l);
+      }
+      if (x.plain) {
+        const own = document.createElement('span');
+        own.className = 'br-update-meta';
+        own.textContent = 'Original title: ' + x.title;
+        li.appendChild(own);
       }
       const m = document.createElement('span');
       m.className = 'br-update-meta';
@@ -1227,7 +1243,7 @@
       return ul;
     };
     for (const [from, label] of [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News'], ['news', 'In the news']]) {
-      const xs = all.filter((x) => x.from === from);
+      const xs = all.filter((x) => x.from === from).sort((a, b) => !a.line - !b.line);     // those the email explained come first
       if (!xs.length) continue;
       const box = document.createElement('div');
       box.className = 'br-ttopic';
