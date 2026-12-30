@@ -108,6 +108,10 @@ TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "forum": "Know"}   # a k
 SOURCE_TEXT = 12000                           # characters of a move's source kept for the story
 MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a link
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
+# The email's own headings. A story heading that repeats one looks like that part of the email: on 2026-12-30 the
+# story's last paragraph was headed "Today's step", above the real one.
+OWN_HEADINGS = ("today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "the week ahead",
+                "in this email", "this week's", "from labs and tools", "in the news")
 # Hook limits (invented): point, headline and teaser in characters (the subject and inbox preview), the rest in words.
 LIMITS = {"point": 60, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25, "title": 70,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
@@ -698,6 +702,9 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             for i, para in enumerate((s.get("paragraphs") or [])[:MAX_PARAGRAPHS]):
                 text, label = (para.get("text"), para.get("label") or "") if isinstance(para, dict) else (para, "")
                 if label and not ok(f"story paragraph {i + 1} label", label, "", "label"):
+                    label = ""
+                if label.strip().lower().replace("’", "'").startswith(OWN_HEADINGS):
+                    dropped.append(f"story paragraph {i + 1} label: {label.strip()!r} is a heading the email already uses; say what the paragraph is about")
                     label = ""
                 if ok(f"story paragraph {i + 1}", text, src, "paragraph"):
                     paras.append({"label": label.strip(), "text": text.strip()})

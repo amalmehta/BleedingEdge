@@ -179,6 +179,14 @@ def test_a_checked_story_leads_on_a_day_without_a_step(paths):
     assert e["day"]["lead"] == STORY["headline"] and e["day"]["lead_paper"] == "2611.00001"
 
 
+def test_a_story_heading_never_repeats_one_of_the_emails_own(paths):
+    for label in ("Today's step", "today’s step", "Yesterday's bet"):
+        story = STORY | {"paragraphs": [STORY["paragraphs"][0] | {"label": label}, STORY["paragraphs"][1]]}
+        e = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": story})
+        assert len(e["dropped"]) == 1 and f"paragraph 1 label: {label!r} is a heading the email already uses" in e["dropped"][0]
+        assert "no policy completed" in e["text"] and label.upper() not in e["text"]      # the paragraph stays, without the heading
+
+
 def test_on_a_step_day_the_story_must_be_the_picks_paper(paths):
     (paths / "Picks.csv").write_text("date,topic,first_step\n2026-11-23,flow policies,https://arxiv.org/abs/2611.00009\n")
     (paths / "steps" / "2026-11-23.json").write_text(json.dumps({"pieces": {str(TUE): "Read section 1 and check Table 3."}}))
