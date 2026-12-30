@@ -174,3 +174,9 @@ def test_the_page_and_the_email_agree_on_which_steps_are_for_making():
     page = (site.br.ROOT / "web" / "radar.html").read_text()
     words = re.search(r"const MAKING = /\^\(([a-z|]+)\)", page)[1]
     assert words in daily.MAKING.pattern
+
+
+def test_the_page_opens_with_the_days_insight_then_its_task():
+    page = (site.br.ROOT / "web" / "radar.html").read_text()
+    at = [page.index(f'id="{x}"') for x in ("td-insight", "td-step", "td-lead", "td-bet", "td-updates", "td-papers", "radar", "record", "pick")]
+    assert at == sorted(at)

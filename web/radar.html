@@ -13,7 +13,6 @@
   display: grid; gap: var(--cds-gap-xl); color: var(--br-ink); font-family: var(--font-anthropic-sans);
   background: var(--br-paper); border-radius: 18px; padding: clamp(18px, 4vw, 44px); line-height: 1.6; }
 .br-head { display: grid; gap: var(--cds-gap-xs); }
-.br-kicker { margin: 0; color: var(--br-clay); font-size: var(--cds-font-size-caption); letter-spacing: 0.04em; }
 .br-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.35); line-height: 1.1; margin: 0; text-wrap: balance; }
 .br-lede { margin: 0; max-width: 65ch; }
 .br-caveat { margin: 0; max-width: 65ch; color: var(--br-soft); font-size: var(--cds-font-size-caption); }
@@ -46,6 +45,8 @@
 .br-grow { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; }
 .br-grow > span { display: block; height: 100%; background: var(--br-bar); }
 .br-update { display: grid; gap: 2px; }
+.br-update > :first-child { font-weight: 600; justify-self: start; }
+#td-updates .br-today-list { gap: 14px; }
 .br-update-meta { font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-group { font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px 8px 2px; }
 .br-more > summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px; list-style-position: inside; }
@@ -141,9 +142,18 @@
 .br-insight-point:not(:empty) + .br-insight-text { font-family: inherit; font-size: 1.05em; }
 .br-today-from { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-today-counts { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); font-variant-numeric: tabular-nums; }
+.br-today-counts span:not([hidden]) ~ span:not([hidden])::before { content: " · "; }
+.br-today-counts i { font-style: normal; }
 .br-today-counts b { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
 .br-today-step { border-left: 3px solid var(--br-bar); padding: 2px 0 2px 14px; display: grid; gap: 4px; max-width: 65ch; }
 .br-today-step p { margin: 0; }
+/* As in the email (2026-12-30): the orange marks the day's insight and its task, and nothing else in the card. */
+.br-today-step { border-left-color: var(--br-line); }
+.br-today-step .br-eyebrow, #td-updates > .br-eyebrow, #td-dl > .br-eyebrow, #td-next .br-eyebrow { color: var(--br-soft); }
+.br-today-task { border: 2px solid var(--br-clay); border-radius: var(--cds-radius); padding: 14px 16px; gap: 6px; }
+.br-today-task .br-eyebrow { color: var(--br-clay); font-weight: 600; }
+.br-today-task [data-draw="td-step"] { font-size: 1.08em; }
+.br-insight .br-eyebrow { font-weight: 600; }
 .br-step-q { font-size: 1.08em; font-weight: var(--cds-font-weight-medium); }
 .br-step-q:empty, .br-step-choices:empty { display: none; }
 .br-step-choices { white-space: pre-line; }
@@ -152,7 +162,7 @@
 .br-today-topics { display: grid; gap: var(--cds-gap-lg); min-height: 3rem; }
 .br-ttopic { display: grid; gap: 4px; }
 .br-ttopic-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); padding-bottom: 4px; border-bottom: 1px solid var(--br-line); }
-.br-ttopic-name { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); margin: 0; }
+.br-ttopic-name { font-family: var(--font-anthropic-serif); font-weight: 600; font-size: var(--cds-font-size-heading); margin: 0; }
 .br-ttopic-name button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--br-line); text-underline-offset: 4px; }
 .br-ttopic-name button:hover { text-decoration-color: var(--br-clay); }
 .br-ttopic-name button:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 2px; }
@@ -178,27 +188,8 @@
 
 <div class="br">
   <header class="br-head" id="top">
-    <p class="br-kicker">This week in robotics research</p>
     <h1 class="br-title">BleedingEdge</h1>
-    <p class="br-lede">Robotics topics heating up on arXiv and GitHub, rescored every Monday. In the brief of <span data-draw="week" data-source="this_week" data-field="week" data-row="0">—</span>, <b data-draw="n-early" data-source="this_week" data-field="early" data-row="0">—</b> topics were early and <b data-draw="n-consensus" data-source="this_week" data-field="consensus" data-row="0">—</b> had reached the crowd.</p>
-    <details class="br-changed br-more" id="changed">
-      <summary>Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <span><b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list, <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off</span></summary>
-      <p class="br-help">New: <span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span></p>
-      <p class="br-help">Dropped off: <span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span></p>
-    </details>
-    <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year. That is about as often as picking topics out of a hat. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
   </header>
-
-  <details class="br-foot" id="how-to-read">
-    <summary>New here? How to read this page</summary>
-    <dl>
-      <dt>What it does</dt><dd>Every Monday a script counts new robotics papers and code projects, and lists the topics growing fastest. It's a guess at what people will be talking about next, and most guesses are wrong.</dd>
-      <dt>The day's email</dt><dd>What came out that morning. Tap a paper to read its summary.</dd>
-      <dt>This week's pick</dt><dd>One early topic to look into, with a test that will show whether it was a good call.</dd>
-      <dt>Topic history</dt><dd>Every topic on the list, in plain words, with its last three years. The small grey words are the exact phrase we count in papers.</dd>
-      <dt>Where the papers come from</dt><dd>arXiv ("archive") is a free site where researchers post papers, often before other experts have checked them. GitHub is where people share code; a "repo" is one project there.</dd>
-    </dl>
-  </details>
 
   <section class="br-card br-today" id="today" aria-labelledby="today-h">
     <div class="br-today-top">
@@ -215,22 +206,23 @@
       <p class="br-insight-point" data-draw="td-point" data-source="days" data-field="point"></p>
       <p class="br-insight-text" data-draw="td-insight" data-source="days" data-field="insight"></p>
     </div>
-    <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
-    <p class="br-today-from" id="td-from" data-draw="td-from"></p>
-    <p class="br-today-counts" id="td-counts"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new papers · <b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topics · <b data-draw="td-updates-n" data-source="days" data-field="updates">—</b> updates · <b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadlines</p>
-    <div class="br-today-step" id="td-bet" hidden>
-      <p class="br-eyebrow">Yesterday's bet</p>
-      <p class="br-step-q" data-draw="td-bet" data-source="days" data-field="bet"></p>
-      <p class="br-step-choices" data-draw="td-answer" data-source="days" data-field="answer"></p>
-      <p class="br-step-first" id="td-first" hidden>Not done yet? Start with this piece: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
-    </div>
-    <div class="br-today-step" id="td-step">
+    <div class="br-today-step br-today-task" id="td-step">
       <p class="br-eyebrow">Today's step · about 30 minutes · <span data-draw="td-step-topic" data-source="days" data-field="pick">—</span></p>
       <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
       <p class="br-step-choices" data-draw="td-choices" data-source="days" data-field="choices"></p>
       <p data-draw="td-step" data-source="days" data-field="step">—</p>
       <p id="td-step-link" data-draw="td-step-link" hidden></p>
     </div>
+    <p class="br-today-next" id="td-next"><span class="br-eyebrow">Tomorrow · </span><span data-draw="td-next" data-source="days" data-field="next">—</span></p>
+    <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
+    <p class="br-today-from" id="td-from" data-draw="td-from"></p>
+    <div class="br-today-step" id="td-bet" hidden>
+      <p class="br-eyebrow">Yesterday's bet</p>
+      <p class="br-step-q" data-draw="td-bet" data-source="days" data-field="bet"></p>
+      <p class="br-step-choices" data-draw="td-answer" data-source="days" data-field="answer"></p>
+      <p class="br-step-first" id="td-first" hidden>Not done yet? Start with this piece: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
+    </div>
+    <p class="br-today-counts" id="td-counts"><span id="td-c-papers"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new paper<i>s</i></span><span id="td-c-topics"><b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topic<i>s</i></span><span id="td-c-updates"><b data-draw="td-updates-n" data-source="days" data-field="updates">—</b> update<i>s</i></span><span id="td-c-deadlines"><b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadline<i>s</i></span></p>
     <div id="td-updates">
       <p class="br-eyebrow">Labs, tools and news</p>
       <div class="br-today-topics" data-draw="td-updates" data-source="days"></div>
@@ -240,9 +232,30 @@
       <p class="br-eyebrow">Deadlines</p>
       <ul class="br-today-list" data-draw="td-dl-list" data-source="days"></ul>
     </div>
-    <p class="br-today-next" id="td-next"><span class="br-eyebrow">Tomorrow · </span><span data-draw="td-next" data-source="days" data-field="next">—</span></p>
     <p class="br-help">Papers submitted in the last 7 days whose title or abstract contains the topic's words, each shown on one day only. Open a paper to read its abstract. The insight, the headline and the line under a paper or an update are written by Claude from its source, and kept only if every number in them appears there. Beside each topic: its papers per 4 weeks over about 3 years, so you can see whether today's papers sit on a rise.</p>
   </section>
+
+  <section class="br-head" id="radar" aria-labelledby="radar-h">
+    <h2 class="br-h2" id="radar-h">Robotics radar</h2>
+    <p class="br-lede">Robotics topics heating up on arXiv and GitHub, rescored every Monday. In the brief of <span data-draw="week" data-source="this_week" data-field="week" data-row="0">—</span>, <b data-draw="n-early" data-source="this_week" data-field="early" data-row="0">—</b> topics were early and <b data-draw="n-consensus" data-source="this_week" data-field="consensus" data-row="0">—</b> had reached the crowd.</p>
+    <details class="br-changed br-more" id="changed">
+      <summary>Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <span><b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list, <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off</span></summary>
+      <p class="br-help">New: <span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span></p>
+      <p class="br-help">Dropped off: <span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span></p>
+    </details>
+    <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year. That is about as often as picking topics out of a hat. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
+  </section>
+
+  <details class="br-foot" id="how-to-read">
+    <summary>New here? How to read this page</summary>
+    <dl>
+      <dt>What it does</dt><dd>Every Monday a script counts new robotics papers and code projects, and lists the topics growing fastest. It's a guess at what people will be talking about next, and most guesses are wrong.</dd>
+      <dt>The day's email</dt><dd>What came out that morning. Tap a paper to read its summary.</dd>
+      <dt>This week's pick</dt><dd>One early topic to look into, with a test that will show whether it was a good call.</dd>
+      <dt>Topic history</dt><dd>Every topic on the list, in plain words, with its last three years. The small grey words are the exact phrase we count in papers.</dd>
+      <dt>Where the papers come from</dt><dd>arXiv ("archive") is a free site where researchers post papers, often before other experts have checked them. GitHub is where people share code; a "repo" is one project there.</dd>
+    </dl>
+  </details>
 
   <section class="br-card" id="pick" aria-labelledby="pick-topic">
     <p class="br-eyebrow">This week's pick · chosen <span data-draw="pick-date" data-source="picks" data-field="date">—</span></p>
@@ -938,7 +951,12 @@
     const set = (sel, hide) => document.querySelectorAll(sel).forEach((x) => { x.hidden = hide; });
     set('#td-empty', !none);
     set('#td-failed', !failed);
-    set('#td-lead, #td-counts, #td-papers', none || failed);
+    set('#td-lead, #td-counts', none || failed);
+    set('#td-papers', !(r && num(r.papers) > 0));
+    for (const k of ['papers', 'topics', 'updates', 'deadlines']) {
+      set('#td-c-' + k, !(r && num(r[k]) > 0));          // no "0 new papers"
+      set('#td-c-' + k + ' i', !!r && num(r[k]) === 1);  // and no "1 new papers"
+    }
     set('#td-insight', !(r && r.insight));
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
@@ -1242,7 +1260,10 @@
       xs.forEach((x) => ul.appendChild(item(x)));
       return ul;
     };
-    for (const [from, label] of [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News'], ['news', 'In the news']]) {
+    const told = (from) => all.some((x) => x.from === from && x.line);
+    const groups = [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News'], ['news', 'In the news']]
+      .sort((a, b) => told(b[0]) - told(a[0]));        // groups with something explained before those with titles alone
+    for (const [from, label] of groups) {
       const xs = all.filter((x) => x.from === from).sort((a, b) => !a.line - !b.line);     // those the email explained come first
       if (!xs.length) continue;
       const box = document.createElement('div');
