@@ -111,6 +111,9 @@ STEP_DAYS = 6                                 # a steps file covers the 6 days a
 # Hook limits (invented): point, headline and teaser in characters (the subject and inbox preview), the rest in words.
 LIMITS = {"point": 60, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25, "title": 70,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
+# A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
+# dropped, which cost a rerun or left a bare title. The writer is still told 25.
+SLACK = {"line": 3}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
 MAX_NUMBERS = {"point": 0, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
@@ -647,7 +650,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         plain = text if chars and key != "title" else NAMES.sub("", text)       # a headline still has no numbers at all, names included
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
-        why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] else []) \
+        why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] + SLACK.get(key, 0) else []) \
             + ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
             + ([f"too many numbers (at most {MAX_NUMBERS[key]})"] if extra > 0 else []) \
             + ([f"hype: {', '.join(hype)}"] if hype else []) \
@@ -1060,7 +1063,9 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     # A few papers over all topics (2026-12-26): those with a line first, then each topic's newest in turn.
     ranked = sorted(((p["id"] not in lines, i, n, p["id"]) for n, t in enumerate(order)
                      for i, p in enumerate(q for q in rest[t] if q["id"] not in skip)))
-    listed = {r[-1] for r in ranked[:PAPERS]}
+    # With at least one line written, a paper without one isn't shown as a bare title (2026-12-29): it's on today's page.
+    told = [r for r in ranked if not r[0]]
+    listed = {r[-1] for r in (told or ranked)[:PAPERS]}
     n_rest, n_papers = sum(len(rest[t]) for t in order), len(listed)
     order = [t for t in order if any(p["id"] in listed for p in rest[t])]
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
