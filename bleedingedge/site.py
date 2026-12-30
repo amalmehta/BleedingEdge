@@ -99,7 +99,7 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
             continue
         d = json.loads(path.read_text())
         n = sum(len(t["papers"]) for t in d["topics"])
-        rows.append({"kind": "day", "date": d["date"], "pick": d["pick"], "insight": d.get("insight", ""), "lead": d["lead"],
+        rows.append({"kind": "day", "date": d["date"], "pick": d["pick"], "point": d.get("point", ""), "insight": d.get("insight", ""), "lead": d["lead"],
                      "lead_paper": d["lead_paper"], "step": d["step"], "question": d["question"],
                      "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"]),
                      "updates": len(d.get("releases", [])),

@@ -136,6 +136,9 @@
 .br-insight[hidden] { display: none; }
 .br-insight p { margin: 0; }
 .br-insight-text { font-family: var(--font-anthropic-serif); font-size: 1.3em; line-height: 1.4; }
+.br-insight-point { font-family: var(--font-anthropic-serif); font-size: 1.9em; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.br-insight-point:empty { display: none; }
+.br-insight-point:not(:empty) + .br-insight-text { font-family: inherit; font-size: 1.05em; }
 .br-today-from { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-today-counts { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); font-variant-numeric: tabular-nums; }
 .br-today-counts b { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
@@ -209,6 +212,7 @@
     <p class="br-help br-bad" id="td-failed" hidden>The day's papers didn't load. Reload the page to try again.</p>
     <div class="br-insight" id="td-insight" hidden>
       <p class="br-eyebrow">The day's insight</p>
+      <p class="br-insight-point" data-draw="td-point" data-source="days" data-field="point"></p>
       <p class="br-insight-text" data-draw="td-insight" data-source="days" data-field="insight"></p>
     </div>
     <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
@@ -960,6 +964,7 @@
     });
   }
   dayText('td-date', 'date', (v) => long(window.brFmt.parse(v)));
+  dayText('td-point', 'point', (v) => v);
   dayText('td-insight', 'insight', (v) => v);
   dayText('td-papers', 'papers');
   dayText('td-topics-n', 'topics');
