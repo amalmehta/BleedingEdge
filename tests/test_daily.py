@@ -457,6 +457,20 @@ def test_a_bet_comes_from_the_steps_own_files_and_so_does_its_answer(paths, monk
     assert any("numbers not in its source: 40" in d for d in wed("The rule allows 40 files.")["dropped"])
 
 
+def test_yesterdays_answer_must_not_hint_at_todays_bet(paths):
+    with_move(paths)
+    f = lambda url: EMPTY
+    daily.compose(TUE, "", f, hooks={"question": "What does the added sentence spell out?", "choices": ["Which commands may run", "Which jobs are in scope"]})
+    daily.mark_sent()
+    bet = {"question": "Which limit on the job does it leave out?", "choices": ["Who owns the job", "Which project it belongs to", "How old the job is"]}
+    wed = lambda why, **kw: daily.compose(date(2026, 11, 25), "", f, hooks=bet | {"answer": {"choice": 2, "why": why}} | kw)
+    e = wed("Each sentence covers the main projects only.")
+    assert e["hooks"]["hints"] == ['choice 2 "Which project it belongs to": yesterday\'s answer already says project']
+    assert e["dropped"] == [] and e["hooks"]["answer"] and e["hooks"]["choices"] == bet["choices"]      # reported, not dropped
+    assert "hints" not in wed("Each sentence lists the jobs that count.")["hooks"]      # "job" is in the question and two choices
+    assert "hints" not in wed("Each sentence covers the main projects only.", choices=[])["hooks"]
+
+
 def test_the_step_links_to_its_material_once(paths):
     with_move(paths)
     f = lambda url: EMPTY

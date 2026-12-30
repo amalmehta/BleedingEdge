@@ -109,6 +109,7 @@ You said the email should be easy to read. The headline, every story paragraph, 
 ### Yesterday's answer (any day after a bet)
 
 - **answer**, only when `yesterday` isn't empty: `choice` is the number of the right option (1 for ①), and `why` (at most 40 words and at most 2 numbers) says what the paper found, from `yesterday.source`. Leave `choice` out if yesterday's bet had no choices. If the source doesn't settle it, leave `answer` out rather than guess. When the bet was about the reader's own work (no `choices`, no `paper`), leave it out too: the script repeats the question, says only their own work can answer it, and shows yesterday's piece again in case they missed it.
+  - **Don't let it hint at today's bet** (2026-12-29): the answer sits right above the bet, and both can come from the same file. Write the bet first, then read the answer as if you were about to guess. If it, or yesterday's question, rules a choice in or out, bet on something else in today's piece, or cut that detail from `why`. Say only what settles yesterday's bet, and never drop the answer to save the bet.
 
 ### The bet (step days only)
 
@@ -158,9 +159,9 @@ It keeps a part only if:
 - the headline, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.
 
-What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
+What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, an answer that hints at today's bet in other words, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 
 ## Don't
 
