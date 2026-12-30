@@ -2,6 +2,7 @@
 
     /usr/bin/python3 scripts/morning.py sync                       # update the checkout, then its data
     /usr/bin/python3 scripts/morning.py run daily compose --to ... # python -m bleedingedge.daily compose ...
+    /usr/bin/python3 scripts/morning.py ready                      # the evening before: will the Mac manage it?
 
 Why (2026-12-23): `uv` hung at launch for hours, so the email never came and nothing said why; and the
 task ran from the project folder, so whatever branch was open there decided what it sent.
@@ -19,6 +20,7 @@ here ever waits for one to exit.
 """
 import csv
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -39,6 +41,8 @@ WAIT = 60            # seconds between looks for the internet
 WAITS = 15           # looks before giving up
 PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
 AWAKE = 1500         # seconds the Mac is asked to stay awake once a morning run starts
+LOW = 50             # percent: below this, plugged in without charging is worth a warning (invented)
+BUSY = 3             # programs waiting per processor, over 5 minutes, that count as overloaded (invented)
 LINKS = ("data/cache", "data/private", "site")
 KEPT_DIRS = ("data/steps", "data/briefs", "data/latest", "data/moves")   # one new file per Monday
 KEPT_TABLES = ("data/Picks.csv", "data/Opportunities.csv")   # rows added each Monday, dated in "date"
@@ -137,6 +141,53 @@ def stay_awake(seconds=AWAKE):
         pass                                     # never a reason to miss the email
 
 
+def power(text):
+    """What's wrong with the power, from `pmset -g batt`, or "" when nothing is. A Mac without a battery is fine."""
+    m = re.search(r"(\d+)%; ([^;]+)", text)
+    if not m:
+        return ""
+    if "'Battery Power'" in text:
+        return "The Mac is on battery (%s%%). Plug it in tonight." % m[1]
+    if int(m[1]) < LOW and m[2].strip() in ("AC attached", "discharging"):
+        return "The Mac is plugged in but not charging (%s%%). Try another outlet, cable or charger." % m[1]
+    return ""
+
+
+def busiest(text):
+    """The two programs using the most processor time, from `ps -Ao pcpu,comm -r`, by a name the owner knows."""
+    use = {}
+    for line in text.splitlines():
+        cpu, _, path = line.strip().partition(" ")
+        try:
+            cpu = float(cpu)
+        except ValueError:
+            continue                             # the heading
+        app = re.search(r"/([^/]+)\.app/", path)
+        name = "the iOS Simulator" if "/CoreSimulator/" in path else app[1] if app else path.strip().rsplit("/", 1)[-1]
+        use[name] = use.get(name, 0) + cpu
+    return [n for n, c in sorted(use.items(), key=lambda x: -x[1])[:2] if c >= 50]
+
+
+def ready():
+    """The evening before (2026-12-30): that day an overloaded Mac hung the email's run for hours, and in the afternoon
+    it sat plugged in at 4% without charging. The only alert came at 8:15 the next morning, after the email
+    was missed. Silent when all is well; it changes nothing on the Mac."""
+    said = [power(bounded(["/usr/bin/pmset", "-g", "batt"], HERE, 10)[1])]
+    if os.getloadavg()[1] >= BUSY * (os.cpu_count() or 1):
+        top = busiest(bounded(["/bin/ps", "-Ao", "pcpu,comm", "-r"], HERE, 10)[1])
+        said.append("The Mac is overloaded%s. Quit what you don't need tonight." % (", mostly by " + " and ".join(top) if top else ""))
+    said = [x for x in said if x]
+    if not said:
+        print("READY")
+        return 0
+    text = " ".join(said) + " Otherwise tomorrow's email may not come."
+    print("NOT READY: " + text, flush=True)
+    # The text goes in as an argument, so nothing in a program's name can run as AppleScript.
+    bounded(["/usr/bin/osascript", "-e", "on run argv", "-e",
+             'display notification (item 1 of argv) with title "BleedingEdge"', "-e", "end run", text], HERE, 20)
+    return 0
+
+
 def sync():
     root = project()
     work = checkout(root)
@@ -216,6 +267,8 @@ def main(argv):
         except (RuntimeError, OSError) as e:
             print("SYNC FAILED: %s" % e)
             return 1
+    if argv[:1] == ["ready"]:
+        return ready()
     if argv[:1] == ["run"] and len(argv) > 1:
         return run(argv[1:], HERE)
     print(__doc__)
