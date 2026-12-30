@@ -109,11 +109,11 @@ SOURCE_TEXT = 12000                           # characters of a move's source ke
 MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a link
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
 # Hook limits (invented): point, headline and teaser in characters (the subject and inbox preview), the rest in words.
-LIMITS = {"point": 60, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25,
+LIMITS = {"point": 60, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25, "title": 70,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
-MAX_NUMBERS = {"point": 0, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1,
+MAX_NUMBERS = {"point": 0, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
                "question": 1, "choice": 1, "how": 3, "next": 1, "why": 2, "sketch": 0}
 MAX_PARAGRAPHS = 3
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
@@ -121,7 +121,7 @@ MAX_PARAGRAPHS = 3
 # limit is 10, so this is a first step toward it, not the end.
 EMAIL_GRADE = 12.0
 QUOTE_WORDS = 4                               # a source quote shorter than this backs nothing (invented)
-GRADED = ("headline", "paragraph", "question", "why", "insight", "point")
+GRADED = ("headline", "title", "paragraph", "question", "why", "insight", "point")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
 # A line that only says a post exists adds nothing to its title (26 Dec: "The title doesn't say more").
@@ -641,10 +641,10 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         if not isinstance(text, str) or not text.strip():
             dropped.append(f"{name}: empty")
             return False
-        chars = key in ("point", "headline", "teaser")
+        chars = key in ("point", "headline", "teaser", "title")
         size = len(text) if chars else len(text.split())
         bad = sorted(numbers(text) - numbers(source))
-        plain = text if chars else NAMES.sub("", text)       # a headline still has no numbers at all, names included
+        plain = text if chars and key != "title" else NAMES.sub("", text)       # a headline still has no numbers at all, names included
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
         why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] else []) \
@@ -750,6 +750,18 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         stories.append({"id": rid, "also": also})
     if "news" in hooks:
         kept["news"] = stories                   # an empty list means the task found none worth showing
+    # Plain headlines (2026-12-29): the bold words under "From labs and tools" were the posts' own titles, such as
+    # "Turns out OpenAI's agents going rogue and creating a daughter was bologna", which say little at a glance.
+    may = {u["id"] for u in (ups or releases)} | {u["id"] for u in (stories if "news" in hooks else news)}      # none chosen: the script shows its own
+    for rid, text in (hooks.get("titles") or {}).items():
+        if rid not in may:
+            dropped.append(f"title {rid}: only for an update or news story you chose")
+        elif rid in hearsay:
+            dropped.append(f"title {rid}: its page couldn't be read, so it keeps its own headline")
+        elif rid not in kept["lines"]:
+            dropped.append(f"title {rid}: needs a line under it that passes")
+        elif ok(f"title {rid}", text, lines_src[rid], "title"):
+            kept.setdefault("titles", {})[rid] = text.strip().rstrip(".")
     # The day's insight goes first (2026-12-28: "at first glance, i should gain an important insight about the
     # day"). It must come from something shown below it, so the reader can follow it up.
     ins = hooks.get("insight")
@@ -1325,6 +1337,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     listed += from_week
     stories = chosen_news(news, kept)
+    plain_titles = kept.get("titles", {})                    # the page keeps each post's own title
+    shown, stories = ([r | {"title": plain_titles.get(r["id"], r["title"])} for r in rs] for rs in (shown, stories))
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories, papers)
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
     subject = f"BleedingEdge: {kept.get('point') or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""

@@ -52,6 +52,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "answer": {"choice": 2, "why": "<yesterday's answer, in one or two plain sentences>"},
   "updates": [{"id": "<update id>", "tag": "Try", "also": ["<id of another post on the same news>"]}],
   "news": [{"id": "<news id>", "also": ["<id of another story on the same news>"]}],
+  "titles": {"<chosen update's or news story's id>": "<its news as a plain headline>"},
   "lines": {"<arXiv id, update id or news id>": "<one plain sentence>"},
   "skip": ["<arXiv id of a paper that isn't about RL or robot learning>"]
 }
@@ -85,7 +86,7 @@ You said: "at first glance, i should gain an important insight about the day." T
   - The first says the problem and the idea, plainly. Define any term a reader in RL or robotics might not know.
   - The next says why it matters, or what's surprising about it: to an applied AI engineer when the story is a move or an update, to someone doing RL or robot learning when it's a robotics paper.
   - On days without a step, end with the catch: what the paper doesn't show, from its abstract (for example "compared only with…", "in simulation").
-  - On step days, end with why it's worth your 30 minutes today, with any catch in the same breath ("it's one benchmark, so test it on your own agent"). Don't give away the answer to today's bet: when the story is the study's main result, bet on a detail the step has you look at.
+  - On step days, end with why it's worth your 30 minutes today, with any catch in the same breath ("it's one benchmark, so test it on your own agent"). Don't give away the answer to today's bet: when the story is the study's main result, bet on a detail the step has you look at. On a day you make something, say why to do it, not what to do: the whole task is shown in big type just below.
 
 ### Source words (2026-12-29)
 
@@ -134,6 +135,11 @@ When the piece has you read something:
   - **also**: ids of other posts about the same news, so one launch never takes two places. The one exception is the day's most discussed post, which always stands by itself; choose at most one other post on its news, and only if it gives the reader something to do or the company's own account.
 - **lines** for updates use the update's id (it starts with "r"), at most 25 words (aim for 20) and at most one number. A model's name ("Qwen3-32B") doesn't count as a number. Say what changed and what an applied AI engineer could do with it this week, using only the update's title, summary and `opening`. **Every update you choose gets a line when it has a summary or an opening** (2026-12-27): three bare headlines gave no reason to click. Lead with the finding or what it does, not "This post looks at…". Say whose claim it is when it's a claim ("Epoch AI finds…", "its authors say…"), and say so when they sell what they recommend ("E2B, which sells Firecracker sandboxes, says…"). Between two equally useful updates, choose the one you can explain. Never write that people are reading it, or that the title doesn't say more; the script drops those lines. An update with neither gets no line rather than a guess.
 
+- **titles** (2026-12-29): the bold words the reader scans, one for each update and news story you choose that has a line. At most 70 characters and at most one number. The post's own title is often a joke, a teaser or a spec list ("Turns out OpenAI's agents going rogue and creating a daughter was bologna"). Say the news itself, so someone who reads only the bold words still learns something: "OpenAI's 'rogue' agents were told to do it, says Futurism".
+  - Say who claims it when it's a claim, and keep the source's doubt: a plain headline must never be surer than the source. No question, no teaser.
+  - The line under it then adds what the headline leaves out: how, the catch, or what to do. Don't say the same thing twice.
+  - Leave it out when the post's own title is already plain, and for a post you only have `comments` for: it keeps its own headline, since nothing checks it.
+
 ### In the news (2026-12-26)
 
 You asked for relevant news too. `news` in the draft holds headlines from free news feeds that match your fields and report an event.
@@ -161,8 +167,9 @@ It keeps a part only if:
 - it has none of the harness's hype words (`HYPE` in `bleedingedge/harness.py`);
 - the story is about the right paper (the step's paper on step days that have one, one of today's papers or `story_updates` otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
 - the question and "next" end in "?"; on a day you make something there's no `how`, and no question with `choices`;
+- a title is for an update or news story you chose, with a line that passed and a page that could be read;
 - a sketch has 2 to 4 steps, an update is one of today's and listed once, and its line says more than that the post exists;
-- the headline, story paragraphs, question and answer read at grade 12 or below;
+- the headline, titles, story paragraphs, question and answer read at grade 12 or below;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
 It prints what it dropped and why. If the insight, the story, the question or a chosen update's line was dropped, fix it and rerun once. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. Otherwise send what's kept. Put the dropped parts in your report.

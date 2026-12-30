@@ -717,6 +717,23 @@ def test_three_updates_are_chosen_tagged_and_merged_and_the_rest_are_on_the_page
     assert len(e["day"]["releases"]) == 6
 
 
+def test_updates_and_news_get_plain_headlines_and_the_page_keeps_the_originals(paths, monkeypatch):
+    from bleedingedge.latest import item_id
+    i = [item_id(f"https://n.example/{k}") for k in range(6)]
+    monkeypatch.setattr(daily, "new_news", lambda day, fetch: [story(0, "Company A raises money")])
+    run = lambda titles, **kw: daily.compose(SAT, "https://site", many_hn(6), hooks={"updates": [{"id": i[4]}, {"id": i[0]}], "titles": titles,
+        "lines": {i[4]: "It adds a tool to try.", i[5]: "It is faster.", "r0": "It makes test tools."}} | kw)
+    e = run({i[4]: "A new model you can run at home.", "r0": "A test-tool maker raised money"})
+    assert e["dropped"] == [] and e["subject"] == "BleedingEdge: A new model you can run at home"
+    for part in (e["text"], e["html"]):
+        assert "A new model you can run at home" in part and "A test-tool maker raised money" in part
+        assert "New LLM number 4" not in part and "Company A raises money" not in part and "New LLM number 0" in part
+    assert {r["title"] for r in e["day"]["releases"]} >= {"New LLM number 4", "Company A raises money"}
+    bad = run({i[0]: "No line under it", i[5]: "Not shown", i[4]: "It is 40 times faster", "r0": "x" * 71})
+    assert "titles" not in bad["hooks"] and "New LLM number 4" in bad["text"]
+    assert [d.split(": ")[1][:14] for d in bad["dropped"]] == ["needs a line u", "only for an up", "numbers not in", "over 70 charac"]
+
+
 def test_an_update_can_be_the_story_on_a_day_without_a_step(paths):
     from bleedingedge.latest import item_id
     i = [item_id(f"https://n.example/{k}") for k in range(4)]
@@ -911,6 +928,7 @@ def test_an_unreadable_posts_line_comes_from_its_comments_and_says_so(paths):
     assert up["line"] == f"{said} {daily.HEARSAY}" and up["discussion"].endswith("item?id=7")
     bad = run("The app shipped an encrypted file.")
     assert any("say it's from the comments" in d for d in bad["dropped"]) and "The app shipped" not in bad["text"]
+    assert "LLM app hides a trojan" in run(said, updates=[{"id": i}], titles={i: "An app is safe after all"})["text"]      # nothing checks a new headline
     assert any("rests only on comments" in d for d in run(said, updates=[{"id": i}], insight={"from": i, "text": "Commenters say your app may send reports."})["dropped"])
     read = daily.compose(SAT, "", f, page=lambda url: "<article>" + "Real words about it. " * 60 + "</article>")
     assert "comments" not in read["draft"]["releases"][0]                         # a readable page needs no comments
