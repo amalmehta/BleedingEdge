@@ -1015,13 +1015,13 @@ def week_strip(steps: dict, day: date) -> list[tuple[str, str, str]]:
 
 
 # Email layout (redesigned 2026-12-13, mockup B, then trimmed the same day): one story told well, then
-# the step as a bet, then one line per other new paper. A warm page, a small masthead, a serif story,
+# the step as a bet, then one line per other new paper. A tinted page, a small masthead, a serif story,
 # the paper's own figure, the bet's choices as chips, and nothing a click away repeated on the page
 # (no dates or arXiv ids under titles: the title is the link). Inline styles only: Gmail drops <style>.
-# Design rules (2026-12-30, "find 10 ways to improve", all 10 built): WARM marks only the day's insight and today's task;
+# Design rules (2026-12-30, "find 10 ways to improve", all 10 built): MARK marks only the day's insight and today's task;
 # text is one of five sizes (13, 16, 18, 20, 30); explanations are INK and only small print is MUTED; every colour
 # used for text has a contrast of at least 4.5 on PAGE.
-INK, MUTED, LINE, ACCENT, WARM, PAGE = "#1f1f1d", "#6b6a66", "#e4e2dc", "#2f5d8a", "#9a4e2c", "#faf8f3"
+INK, MUTED, LINE, ACCENT, MARK, PAGE = "#1b2124", "#5b676b", "#d9e2e4", "#3b4fa3", "#0b6b6a", "#f3f8f8"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 SERIF = "Georgia,'Newsreader',serif"
 BOX = (f"max-width:600px;margin:0 auto;padding:0 28px 28px;background:{PAGE};border-top:4px solid {INK};"
@@ -1037,7 +1037,7 @@ CHOICE = (f"display:inline-block;white-space:nowrap;margin:0 8px 8px 0;padding:5
           f"background:{PAGE};border:1px solid {LINE};font-size:16px")
 LINK = f"color:{ACCENT};text-decoration:none"
 # An update's, story's or paper's headline is a link, so it's underlined like one.
-TITLE = f"color:{INK};font-weight:600;text-decoration:underline;text-decoration-color:#b9b5aa;text-underline-offset:3px"
+TITLE = f"color:{INK};font-weight:600;text-decoration:underline;text-decoration-color:#a3b3b7;text-underline-offset:3px"
 FIGURE = "<!--figure-->"                       # where html_figure puts the attached image
 
 
@@ -1045,7 +1045,7 @@ def week_bar(strip) -> str:
     """One bar per day of the step, filled for days that were sent and for today, then "Day 2 of 4: …". Drawn with
     borders: a sent email can lose its background colours."""
     k, label = next(((i, l) for i, (m, _, l) in enumerate(strip, 1) if m == "●"), (0, ""))
-    cells = "".join(f'<td width="{100 // len(strip)}%" style="padding:0 {4 if i < len(strip) else 0}px 0 0"><div style="border-top:5px solid {WARM if m in "✓●" else LINE};'
+    cells = "".join(f'<td width="{100 // len(strip)}%" style="padding:0 {4 if i < len(strip) else 0}px 0 0"><div style="border-top:5px solid {MARK if m in "✓●" else LINE};'
                     f'font-size:1px;line-height:1px">&nbsp;</div></td>' for i, (m, _, _) in enumerate(strip, 1))
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 6px"><tr>{cells}</tr></table>'
             f'<p style="margin:0 0 16px;font-size:13px;color:{MUTED}">Day {k} of {len(strip)}{": " + html.escape(label, quote=False) if label else ""}</p>')
@@ -1115,7 +1115,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     if hooks.get("insight"):
         point, at = hooks.get("point", ""), hooks.get("insight_url", "")
         T += ["", "TODAY'S INSIGHT"] + ([point] if point else []) + [hooks["insight"]] + ([f"  {at}"] if at else []) + [""]
-        Hh += [f'<div style="margin:0 0 20px;padding:2px 0 2px 16px;border-left:4px solid {WARM}"><p style="{LABEL};color:{WARM}">Today\'s insight</p>'
+        Hh += [f'<div style="margin:0 0 20px;padding:2px 0 2px 16px;border-left:4px solid {MARK}"><p style="{LABEL};color:{MARK}">Today\'s insight</p>'
                + (f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.01em">{e(point)}</p>' if point else "")
                + f'<p style="margin:0;{"font-size:16px;line-height:1.5" if point else f"font-family:{SERIF};font-size:20px;line-height:1.4"}">{e(hooks["insight"])}'
                + (f' <a href="{ea(at)}" style="{LINK};white-space:nowrap">Source →</a>' if at else "") + "</p></div>"]
@@ -1127,7 +1127,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         soon = min(due, key=lambda x: x["days"]) if due else None
         soon = f"{soon['name']}, in {plural(soon['days'], 'day')}" if soon else ""
         T += [f"Today, 30 min: {now}"] + ([f"Closing soon: {soon}"] if soon else [])
-        Hh += [f'<div style="margin:0 0 32px;padding:12px 16px;border:1px solid {LINE};border-radius:8px;background:#fff"><b style="color:{WARM}">Today, 30 min:</b> {e(now)}'
+        Hh += [f'<div style="margin:0 0 32px;padding:12px 16px;border:1px solid {LINE};border-radius:8px;background:#fff"><b style="color:{MARK}">Today, 30 min:</b> {e(now)}'
                + (f"<br><b>Closing soon:</b> {e(soon)}" if soon else "") + "</div>"]
     elif len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
@@ -1136,7 +1136,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                f' &nbsp;{e(" · ".join(contents))}</p>']
     if week:
         T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
-        Hh += [f'<div style="{CARD};margin:0 0 32px"><p style="{LABEL};color:{WARM}">The week ahead</p>'] \
+        Hh += [f'<div style="{CARD};margin:0 0 32px"><p style="{LABEL};color:{MARK}">The week ahead</p>'] \
             + ([f'<p style="margin:0 0 8px;font-family:{SERIF};font-size:20px;font-weight:700;line-height:1.3">{e(week["point"])}</p>'] if week["point"] else []) \
             + ([f'<p style="margin:0 0 14px;{"" if week["point"] else f"font-family:{SERIF};font-size:18px;line-height:1.4"}">{e(week["insight"])} '
                 f'<a href="{ea(week["url"])}" style="{LINK};white-space:nowrap">Source →</a></p>'] if week["insight"] else [])
@@ -1218,7 +1218,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             + [label[:1].upper() + label[1:]] + words \
             + ([f"{opens.rstrip(':')}: {at_name}\n  {at}"] if at else []) \
             + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) + [""]
-        Hh += [f'<div style="{CARD};border:2px solid {WARM};margin-top:40px">', f'<p style="{LABEL};color:{WARM}">{e(head)}</p>'] \
+        Hh += [f'<div style="{CARD};border:2px solid {MARK};margin-top:40px">', f'<p style="{LABEL};color:{MARK}">{e(head)}</p>'] \
             + ([week_bar(strip)] if strip else []) \
             + ([f'<p style="margin:0 0 8px;font-size:13px;color:{MUTED}">{e(label[:1].upper() + label[1:])}</p>'] if not story_is_step else []) \
             + ([f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(task)}</p>']
