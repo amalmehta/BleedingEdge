@@ -734,6 +734,17 @@ def test_updates_and_news_get_plain_headlines_and_the_page_keeps_the_originals(p
     assert [d.split(": ")[1][:14] for d in bad["dropped"]] == ["needs a line u", "only for an up", "numbers not in", "over 70 charac"]
 
 
+def test_a_paper_gets_a_plain_headline_with_its_own_title_below(paths):
+    run = lambda titles, **kw: daily.compose(SAT, "", fetch_map(HOOKED), hooks={"lines": {"2611.00001": "No policy finished."}, "titles": titles} | kw)
+    e = run({"2611.00001": "Robots failed at every site"})
+    assert e["dropped"] == [] and "- Robots failed at every site\n  No policy finished.\n  Paper: A flow paper\n" in e["text"]
+    assert e["subject"] == "BleedingEdge: Robots failed at every site"
+    assert e["html"].index("Robots failed at every site") < e["html"].index("A flow paper") and "Paper: Another" not in e["text"]
+    assert any(p["title"] == "A flow paper" for t in e["day"]["topics"] for p in t["papers"])           # the page keeps the real title
+    told = run({"2611.00001": "Robots failed at every site"}, story=STORY)
+    assert any("title 2611.00001: only for" in d for d in told["dropped"])                               # it's the story already
+
+
 def test_an_update_can_be_the_story_on_a_day_without_a_step(paths):
     from bleedingedge.latest import item_id
     i = [item_id(f"https://n.example/{k}") for k in range(4)]

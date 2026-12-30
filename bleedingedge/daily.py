@@ -752,10 +752,11 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         kept["news"] = stories                   # an empty list means the task found none worth showing
     # Plain headlines (2026-12-29): the bold words under "From labs and tools" were the posts' own titles, such as
     # "Turns out OpenAI's agents going rogue and creating a daughter was bologna", which say little at a glance.
-    may = {u["id"] for u in (ups or releases)} | {u["id"] for u in (stories if "news" in hooks else news)}      # none chosen: the script shows its own
+    # Papers too (a Saturday rehearsal led three papers with names like "NeSyKC: Neurosymbolic Knowledge Compilation").
+    may = {i for i in by_id if i != st.get("paper")} | {u["id"] for u in (ups or releases)} | {u["id"] for u in (stories if "news" in hooks else news)}      # none chosen: the script shows its own
     for rid, text in (hooks.get("titles") or {}).items():
         if rid not in may:
-            dropped.append(f"title {rid}: only for an update or news story you chose")
+            dropped.append(f"title {rid}: only for an update, news story or paper listed in this email")
         elif rid in hearsay:
             dropped.append(f"title {rid}: its page couldn't be read, so it keeps its own headline")
         elif rid not in kept["lines"]:
@@ -1253,10 +1254,11 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                + (f'<br><span style="font-weight:400;font-size:12px;color:{FAINT}">{e(term)}</span>' if term else "")
                + (f' &nbsp;<span style="font-weight:400;color:{WARM}">{bar}</span>' if bar else "") + "</p>"]
         for p in shown:
-            why = lines.get(p["id"], "")
-            T += [f"- {p['title']}" + (f"\n  {why}" if why else "") + f"\n  {p['url']}"]
-            Hh += [f'<p style="margin:0 0 14px"><a href="{ea(p["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(p["title"])}</a>'
-                   + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "") + "</p>"]
+            why, plain = lines.get(p["id"], ""), hooks.get("titles", {}).get(p["id"], "")       # the paper's own title stays, small
+            T += [f"- {plain or p['title']}" + (f"\n  {why}" if why else "") + (f"\n  Paper: {p['title']}" if plain else "") + f"\n  {p['url']}"]
+            Hh += [f'<p style="margin:0 0 14px"><a href="{ea(p["url"])}" style="color:{INK};font-weight:600;text-decoration:none">{e(plain or p["title"])}</a>'
+                   + (f'<br><span style="font-size:15px;color:{MUTED}">{e(why)}</span>' if why else "")
+                   + (f'<br><span style="font-size:13px;color:{MUTED}">{e(p["title"])}</span>' if plain else "") + "</p>"]
         T += [""]
     if n_rest > n_papers:
         more = n_rest - n_papers
@@ -1339,7 +1341,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     stories = chosen_news(news, kept)
     plain_titles = kept.get("titles", {})                    # the page keeps each post's own title
     shown, stories = ([r | {"title": plain_titles.get(r["id"], r["title"])} for r in rs] for rs in (shown, stories))
-    title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories, papers)
+    title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories,
+                           {t: [p | {"title": plain_titles.get(p["id"], p["title"])} for p in ps] for t, ps in papers.items()})
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
     subject = f"BleedingEdge: {kept.get('point') or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""
     rec = record()[0]
