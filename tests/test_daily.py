@@ -721,7 +721,7 @@ def test_three_updates_are_chosen_tagged_and_merged_and_the_rest_are_on_the_page
     assert len(e["day"]["releases"]) == 6
 
 
-def test_updates_and_news_get_plain_headlines_and_the_page_keeps_the_originals(paths, monkeypatch):
+def test_updates_and_news_get_plain_headlines_and_the_page_gets_both_titles(paths, monkeypatch):
     from bleedingedge.latest import item_id
     i = [item_id(f"https://n.example/{k}") for k in range(6)]
     monkeypatch.setattr(daily, "new_news", lambda day, fetch: [story(0, "Company A raises money")])
@@ -732,7 +732,8 @@ def test_updates_and_news_get_plain_headlines_and_the_page_keeps_the_originals(p
     for part in (e["text"], e["html"]):
         assert "A new model you can run at home" in part and "A test-tool maker raised money" in part
         assert "New LLM number 4" not in part and "Company A raises money" not in part and "New LLM number 0" in part
-    assert {r["title"] for r in e["day"]["releases"]} >= {"New LLM number 4", "Company A raises money"}
+    page = {r["title"]: r["plain"] for r in e["day"]["releases"]}                      # the page gets both
+    assert page["New LLM number 4"] == "A new model you can run at home" and page["Company A raises money"] == "A test-tool maker raised money" and page["New LLM number 0"] == ""
     bad = run({i[0]: "No line under it", i[5]: "Not shown", i[4]: "It is 40 times faster", "r0": "x" * 71})
     assert "titles" not in bad["hooks"] and "New LLM number 4" in bad["text"]
     assert [d.split(": ")[1][:14] for d in bad["dropped"]] == ["needs a line u", "only for an up", "numbers not in", "over 70 charac"]
@@ -744,7 +745,7 @@ def test_a_paper_gets_a_plain_headline_with_its_own_title_below(paths):
     assert e["dropped"] == [] and "- Robots failed at every site\n  No policy finished.\n  Paper: A flow paper\n" in e["text"]
     assert e["subject"] == "BleedingEdge: Robots failed at every site"
     assert e["html"].index("Robots failed at every site") < e["html"].index("A flow paper") and "Paper: Another" not in e["text"]
-    assert any(p["title"] == "A flow paper" for t in e["day"]["topics"] for p in t["papers"])           # the page keeps the real title
+    assert [(p["title"], p["plain"]) for t in e["day"]["topics"] for p in t["papers"]] == [("A flow paper", "Robots failed at every site"), ("Another", "")]
     told = run({"2611.00001": "Robots failed at every site"}, story=STORY)
     assert any("title 2611.00001: only for" in d for d in told["dropped"])                               # it's the story already
 
