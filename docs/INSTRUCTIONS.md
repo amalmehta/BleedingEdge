@@ -142,7 +142,8 @@ feel like homework. So:
   It has a plain headline (also the subject, with no numbers), one of the paper's own figures with
   a plain caption, and two or three short paragraphs on the problem, the idea and why it matters.
   Today's 30 minutes then comes as a bet: a question with choices (① ② ③), and where to check the
-  answer. It never gives the answer away.
+  answer. It never gives the answer away. On a day you make or run something, the task itself comes
+  first, then "Done when", and at most a guess about your own result.
 - **Saturday to Monday:** the same story shape, about the best new paper of the day, ending with
   the catch.
 - **When there's no story:** the headline and subject are the best item itself, never a count.

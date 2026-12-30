@@ -475,6 +475,25 @@ def names_a_file(how: str, step: str) -> bool:
     return not files_in(step) or any(f in how for f in files_in(step))
 
 
+MAKING = re.compile(r"(make|write|run|build|create|reset|install|add|try|implement|train|record)\b", re.I)
+
+
+def makes(step: str) -> bool:
+    """Whether today's piece has you make or run something rather than read (2026-12-29). A rehearsed email for
+    "write 10 requests" led with a riddle about one missing word in a data file and pushed the task into small
+    print. On these days the email leads with the task itself, and a guess can only be about your own work."""
+    return bool(MAKING.match(step.strip()))
+
+
+def task_and_done(step: str) -> tuple[str, str]:
+    """A piece ends with what to have at the end ("Have a list of 10 requests."): (the task, "you have a list of
+    10 requests."). The second is "" when it doesn't."""
+    said = sentences(step)
+    if len(said) > 1 and said[-1].startswith("Have "):
+        return " ".join(said[:-1]), "you have " + said[-1][5:]
+    return step, ""
+
+
 def numbers(text: str) -> set[str]:
     return {n.replace(",", "") for n in NUM.findall(text)}
 
@@ -766,6 +785,10 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             continue
         if not source:
             dropped.append(f"{key}: no step piece to base it on")
+        elif key == "how" and makes(step):
+            dropped.append("how: today's piece has you make something, so the email shows all of it; leave this out")
+        elif key == "question" and makes(step) and hooks.get("choices"):
+            dropped.append("question: today's piece has you make something, so ask what you'll find in your own work, with no choices, or leave it out")
         elif key != "how" and not text.strip().endswith("?"):
             dropped.append(f"{key}: not a question")
         elif key == "how" and not names_a_file(text, step):
@@ -1119,9 +1142,14 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         at = steps.get("first_step") or ""
         at = "" if not at.startswith("https://") or (story and paper_id(at) == story["paper"]) else at
         at_name = urlparse(at).netloc.removeprefix("www.") + urlparse(at).path.rstrip("/")
+        # On a day you make something, the task comes first and the guess after it (2026-12-29).
+        making = makes(step)
+        task, done = task_and_done(step) if making else ("", "")
+        words = ([task] + ([f"Done when: {done}"] if done else []) + ([f"Guess first: {q}"] if q else [])) if making else [x for x in (q, mark, how or step) if x]
+        opens = "This week's project:" if making else "Open"              # today's own work may not need it
         T += ["", head.upper()] + ([" · ".join(f"{d} {m}" + (f" {l}" if l else "") for m, d, l in strip) + "  (✓ = sent)"] if strip else []) \
-            + [label[:1].upper() + label[1:]] + [x for x in (q, mark, how or step) if x] \
-            + ([f"Open: {at_name}\n  {at}"] if at else []) \
+            + [label[:1].upper() + label[1:]] + words \
+            + ([f"{opens.rstrip(':')}: {at_name}\n  {at}"] if at else []) \
             + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) + [""]
         Hh += [f'<div style="{CARD};margin-top:40px">', f'<p style="{LABEL};color:{WARM}">{e(head)}</p>'] \
             + (['<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>' + "".join(
@@ -1130,11 +1158,14 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                 + (f"<br>{e(l)}" if l else "") + "</td>" for m, d, l in strip) + "</tr></table>",
                 f'<p style="margin:0 0 12px;font-size:12px;color:{MUTED}">✓ sent · ● today · ○ to come</p>'] if strip else []) \
             + ([f'<p style="margin:0 0 8px;font-size:13px;color:{MUTED}">{e(label[:1].upper() + label[1:])}</p>'] if not story_is_step else []) \
-            + ([f'<p style="margin:0 0 14px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(q)}</p>'] if q else []) \
+            + ([f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(task)}</p>']
+               + ([f'<p style="margin:0;font-size:15px"><b>Done when:</b> {e(done)}</p>'] if done else [])
+               + ([f'<p style="margin:10px 0 0;font-size:15px"><b>Guess first:</b> {e(q)}</p>'] if q else []) if making else []) \
+            + ([f'<p style="margin:0 0 14px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(q)}</p>'] if q and not making else []) \
             + ([f'<p style="margin:0 0 6px">' + "".join(f'<span style="{CHOICE}">{CIRCLED[i]} {e(c)}</span>' for i, c in enumerate(choices))
                 + "</p>"] if choices else []) \
-            + [f'<p style="margin:0;{"font-size:14px;color:" + MUTED if q else ""}">{e(how or step)}</p>'] \
-            + ([f'<p style="margin:12px 0 0;font-size:14px"><a href="{ea(at)}" style="{LINK}">Open {e(at_name)} →</a></p>'] if at else []) \
+            + ([] if making else [f'<p style="margin:0;{"font-size:14px;color:" + MUTED if q else ""}">{e(how or step)}</p>']) \
+            + ([f'<p style="margin:12px 0 0;font-size:14px"><a href="{ea(at)}" style="{LINK}">{e(opens)} {e(at_name)} →</a></p>'] if at else []) \
             + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><span style="{LABEL};margin:0">Tomorrow</span><br>'
                 f'<span style="font-family:{SERIF};font-size:17px;line-height:1.4">{e(hooks["next"])}</span></p>'] if hooks.get("next") else []) \
             + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE};font-size:15px">{e(ask)}</p>'] if ask else []) \

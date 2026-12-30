@@ -471,6 +471,27 @@ def test_yesterdays_answer_must_not_hint_at_todays_bet(paths):
     assert "hints" not in wed("Each sentence covers the main projects only.", choices=[])["hooks"]
 
 
+def test_a_day_you_make_something_leads_with_the_task(paths):
+    piece = "Make a repo & write 10 requests for it. Have a list of 10 requests."
+    assert daily.task_and_done(piece) == ("Make a repo & write 10 requests for it.", "you have a list of 10 requests.")
+    assert daily.task_and_done("Run them.") == ("Run them.", "") and daily.task_and_done("Have a look.") == ("Have a look.", "")
+    assert [daily.makes(x) for x in ("Write one.", "Run it.", "Reset the repo.", "Read section 1.", "Runtime notes: read them.", "")] == [True, True, True, False, False, False]
+    with_move(paths, pieces={"2026-11-24": piece, "2026-11-25": "Read data/a.csv."})
+    tue = lambda **h: daily.compose(TUE, "", lambda url: EMPTY, hooks=h)
+    e = tue(question="How many will trip your agent?", how="Write your 10.")
+    assert "Make a repo & write 10 requests for it.\nDone when: you have a list of 10 requests.\nGuess first: How many will trip your agent?\nThis week's project: h.example/start" in e["text"]
+    assert [d[:4] for d in e["dropped"]] == ["how:"] and "Write your 10." not in e["text"]
+    h = e["html"]
+    assert h.count("Make a repo &amp; write 10") == 1 and h.index("Make a repo") < h.index("Done when:") < h.index("Guess first:")
+    assert e["day"]["step"] == piece and e["day"]["how"] == ""                      # the Today page shows the whole piece
+    riddle = tue(question="Which word changed?", choices=["my", "stale"])
+    assert riddle["dropped"][0].startswith("question: today's piece has you make") and "Which word" not in riddle["text"]
+    assert "Done when: you have a list" in riddle["text"] and "Guess first" not in riddle["text"]
+    assert "Done when" in daily.compose(TUE, "", lambda url: EMPTY)["text"]             # with no hooks at all, too
+    wed = daily.compose(date(2026, 11, 25), "", lambda url: EMPTY, hooks={"question": "What breaks?", "choices": ["A", "B"], "how": "Open a.csv."})
+    assert wed["dropped"] == [] and "① A   ② B\nOpen a.csv." in wed["text"] and "Done when" not in wed["text"]
+
+
 def test_the_step_links_to_its_material_once(paths):
     with_move(paths)
     f = lambda url: EMPTY
@@ -909,7 +930,10 @@ def test_a_bet_on_your_own_work_is_followed_up(paths):
     assert e["day"]["step_url"] == repo
     said = wed(answer={"why": "Most of them name a file."})["text"]                 # the task did find an answer
     assert "Most of them name a file." in said and daily.OWN_BET not in said
+    steps = paths / "steps" / "2026-11-23.json"
+    steps.write_text(steps.read_text().replace("Write 10 requests.", "Read the requests."))
     ask(choices=["Two", "Five"])
+    assert json.loads((paths / "thread.json").read_text())["choices"] == ["Two", "Five"]
     assert daily.OWN_BET not in wed(lines={})["text"]                                       # a source should have settled that one
 
 
