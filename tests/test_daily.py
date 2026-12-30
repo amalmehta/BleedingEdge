@@ -197,7 +197,7 @@ def test_on_a_step_day_the_story_must_be_the_picks_paper(paths):
     assert other["dropped"][0].startswith("story: paper '2611.00001' isn't this week's pick paper")
     story = {"paper": "2611.00009", "headline": "Why a robot hand has to imagine the object",
              "paragraphs": [{"text": "The full method reaches 42.7% with two hands."}]}
-    hooks = {"story": story, "question": "Which removed part hurts most?", "choices": ["Geometry", "Tokens", "World model"],
+    hooks = {"story": story, "today": "Read section 1 and check a table", "question": "Which removed part hurts most?", "choices": ["Geometry", "Tokens", "World model"],
              "how": "Guess first, then read section 1 and check Table 3."}
     e = daily.compose(TUE, "", f, hooks=hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Why a robot hand has to imagine the object"
@@ -423,7 +423,8 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     assert daily.compose(TUE, "", f, hooks={"story": STORY})["dropped"][0].startswith("story: paper '2611.00001' isn't this week's move")
     story = {"paper": "move", "headline": "Your tests may be easy to cheat", "sketch": ["Write a test", "Cheat it", "Fix it"],
              "paragraphs": [{"text": "An audit looked at 41 graders."}]}
-    e = daily.compose(TUE, "", f, hooks={"story": story})
+    story_hooks = {"story": story, "today": "Do the first piece"}
+    e = daily.compose(TUE, "", f, hooks=story_hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
     assert "THIS WEEK'S MOVE · CHEAT YOUR TESTS · PART 1 OF 4" in e["text"] and "Read the source: s1.example" in e["text"]
     assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and e["html"].count("Cheat it") == 1
@@ -431,7 +432,7 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
     four = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["Write a test", "Cheat it", "Fix it", "Run it"]}})["html"]
     assert four.count("<tr><td width=\"28\"") == 4 and four.index(">1</td>") < four.index("Write a test") < four.index(">4</td>") < four.index("Run it")
-    long = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["one two three four five six", "b"]}})
+    long = daily.compose(TUE, "", f, hooks=story_hooks | {"story": story | {"sketch": ["one two three four five six", "b"]}})
     assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
 
 
@@ -1031,3 +1032,15 @@ def test_todays_task_and_the_nearest_deadline_come_before_the_story(paths):
     t = e["text"]
     assert "Today, 30 min: RL basics\nClosing soon: Soon, in 7 days" in t and "In this email" not in t
     assert t.index("Today, 30 min") < t.index("Why a robot hand") < t.index("TODAY'S STEP") < t.index("DEADLINES")
+
+
+def test_todays_task_line_is_written_plainly_or_falls_back_to_the_label(paths):
+    with_move(paths, labels={"2026-11-24": "Run without scope"})
+    piece = daily.compose(TUE, "", lambda url: EMPTY)["day"]["step"]
+    story = {"paper": "move", "headline": "Why agents need a plain limit", "paragraphs": [{"text": "Agents need limits."}]}
+    line = lambda today: daily.compose(TUE, "", lambda url: EMPTY, hooks={"story": story, **({"today": today} if today else {})})
+    e = line("Do the first part and note what you see.")
+    assert piece and "Today, 30 min: do the first part and note what you see\n" in e["text"] and "Run without scope" in e["html"]    # still in the week's strip
+    for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 12, "over 70")):
+        e = line(bad)
+        assert "Today, 30 min: run without scope\n" in e["text"] and any(why in x for x in e["dropped"]), (bad, e["dropped"])
