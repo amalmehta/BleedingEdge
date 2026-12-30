@@ -145,12 +145,16 @@ def test_the_evening_check_warns_only_when_the_morning_is_at_risk(monkeypatch, c
     monkeypatch.setattr(m, "bounded", bounded)
     monkeypatch.setattr(m.os, "getloadavg", lambda: (0, now["load"], 0))
     monkeypatch.setattr(m.os, "cpu_count", lambda: 16)
-    for fine in (batt("AC Power", 4, "charging"), batt("AC Power", 80, "AC attached"), batt("AC Power", 100, "charged"), "Now drawing from 'AC Power'"):
+    for fine in (batt("AC Power", 4, "charging; 2:10 remaining"), batt("AC Power", 60, "charging; 9:49 remaining"), batt("AC Power", 30, "charging; (no estimate)"), batt("AC Power", 80, "AC attached"), batt("AC Power", 100, "charged"), "Now drawing from 'AC Power'"):
         now["batt"] = fine
         assert m.main(["ready"]) == 0 and capsys.readouterr().out == "READY\n" and not sent, fine
     now["batt"] = batt("AC Power", 5, "AC attached")
     m.main(["ready"])
     assert "plugged in but not charging (5%)" in sent[-1] and "overloaded" not in sent[-1]
+    for slow, says in ((batt("AC Power", 5, "charging; 13:05 remaining"), "at 5% and charging slowly (13 hours to full)"), (batt("AC Power", 5, "charging; (no estimate)"), "at 5% and charging slowly.")):
+        now["batt"] = slow
+        m.main(["ready"])
+        assert says in sent.pop()
     now["batt"] = batt("Battery Power", 90, "discharging")
     m.main(["ready"])
     assert "on battery (90%)" in sent[-1]

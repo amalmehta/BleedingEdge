@@ -42,6 +42,8 @@ WAITS = 15           # looks before giving up
 PROBE = 15           # seconds for `uv --version` to answer before the Mac is blamed
 AWAKE = 1500         # seconds the Mac is asked to stay awake once a morning run starts
 LOW = 50             # percent: below this, plugged in without charging is worth a warning (invented)
+SLOW = 8             # hours to full: a battery below LOW that needs this long is barely charging (invented)
+VERY_LOW = 20        # percent: below this, charging with no estimate from macOS counts as slow too (invented)
 BUSY = 3             # programs waiting per processor, over 5 minutes, that count as overloaded (invented)
 LINKS = ("data/cache", "data/private", "site")
 KEPT_DIRS = ("data/steps", "data/briefs", "data/latest", "data/moves")   # one new file per Monday
@@ -150,6 +152,12 @@ def power(text):
         return "The Mac is on battery (%s%%). Plug it in tonight." % m[1]
     if int(m[1]) < LOW and m[2].strip() in ("AC attached", "discharging"):
         return "The Mac is plugged in but not charging (%s%%). Try another outlet, cable or charger." % m[1]
+    if int(m[1]) < LOW and m[2].strip() == "charging":
+        # On 2026-12-30 it sat at 4 to 5% for an hour, "charging", with 13 hours to full.
+        left = re.search(r"(\d+):\d\d remaining", text)
+        if int(left[1]) >= SLOW if left else int(m[1]) < VERY_LOW:
+            return "The Mac's battery is at %s%% and charging slowly%s. Use a stronger charger or close what you don't need." % (
+                m[1], " (%s hours to full)" % left[1] if left else "")
     return ""
 
 
