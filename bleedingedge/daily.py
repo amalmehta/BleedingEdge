@@ -580,6 +580,26 @@ def unsupported(name: str, text: str, support, source: str) -> list[str]:
     return out
 
 
+SMALL_WORDS = set("about after also before both does each else from have into just less many more most much must none only other "
+                  "over same some than that their them then there these they this those what when where which will with your".split())
+
+
+def hints(answer: dict, question: str, choices: list[str]) -> list[str]:
+    """The choices of today's bet that yesterday's answer names (2026-12-29). It sits right above the bet, and both can
+    come from the same file: a rehearsed answer said each rule names a project, and the next bet asked which limit
+    the rule leaves out, with "Which project it belongs to" as a choice. Only words that set a choice apart
+    count, not those in the question or in two choices. It reports, and drops nothing: a shared word can be harmless."""
+    words = lambda t: {w[:-1] if w.endswith("s") else w for w in re.findall(r"[a-z]{4,}", str(t).lower()) if w not in SMALL_WORDS}
+    said = words(f"{answer['question']} {answer['label']} {answer['why']}")
+    each = [words(c) for c in choices]
+    out = []
+    for i, c in enumerate(each):
+        others = set().union(*each[:i], *each[i + 1:])
+        if shared := sorted((c - others - words(question)) & said):
+            out.append(f'choice {i + 1} "{choices[i]}": yesterday\'s answer already says {", ".join(shared)}')
+    return out
+
+
 def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step: str,
                 story_paper: dict | None = None, figs: dict | None = None,
                 releases: list[dict] = (), yesterday: dict | None = None, news: list[dict] = (),
@@ -775,6 +795,8 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         # A bet on your own work has no source to answer it; it used to vanish from the next email (2026-12-28).
         kept["answer"] = {"question": y["question"], "choice": None, "label": "", "why": OWN_BET,
                           "first": y["step"] if step and y.get("same") else ""}
+    if "answer" in kept and "choices" in kept and (told := hints(kept["answer"], kept["question"], kept["choices"])):
+        kept["hints"] = told
     story_id = kept.get("story", {}).get("paper")
     kept["skip"] = [i for i in hooks.get("skip") or [] if i in by_id and i != story_id]
     if "story" in kept or "insight" in kept:
@@ -1430,5 +1452,7 @@ if __name__ == "__main__":
                 print(f"dropped {d}")
             for d in k.get("unsupported", []):
                 print(f"unsupported {d}")
+            for d in k.get("hints", []):
+                print(f"hint {d}")
             if e["late"]:
                 print(f"note: new since your draft, so no line yet: {', '.join(e['late'])}. Read them under draft.papers, add their lines and rerun")
