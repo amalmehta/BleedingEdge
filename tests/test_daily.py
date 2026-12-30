@@ -811,6 +811,36 @@ def test_mondays_email_opens_the_week_once_the_brief_is_ready(paths, monkeypatch
     assert daily.new_brief(MON) == {}                                                      # caught while being written
 
 
+def test_each_claim_shows_the_source_words_behind_it():
+    src = "Across live deployment, attacks went through 4x less often than with a purely AI-based monitor. Code decides most actions."
+    text = "Attacks got past it 4x less often. A guard that stops you all day gets turned off."
+    check = lambda *q: daily.unsupported("p", text, list(q), src)
+    ok = "attacks went through 4x less often"
+    assert check(ok, "Code decides most actions.") == []                             # real words, whatever they mean
+    assert check(ok, None) == ['p: no source words for "A guard that stops you all day gets turned off."']
+    assert "aren't in the source" in check(ok, "a guard nobody wants gets turned off")[0]
+    assert "no source words" in check("4x less", "Code decides most actions")[0]      # too short to back anything
+    assert check("Attacks went through 4x ... purely AI based monitor", "code decides most actions") == []
+    tip = daily.unsupported("p", "Code decides most actions. Test it on your own agent.", ["Code decides most actions", "advice"], src)
+    assert tip == [] and len(check("advice", "Code decides most actions")) == 1        # a sentence with a number needs a source
+    assert len(daily.unsupported("p", "Test it. Then test it again.", ["advice", "advice"], src)) == 1    # one per part
+    assert "1 source quotes for 2 sentences" in check(ok)[0] and "0 source quotes" in daily.unsupported("p", text, None, src)[0]
+
+
+def test_a_claim_without_source_words_is_reported_and_never_costs_the_story(paths):
+    from bleedingedge.latest import item_id
+    i = item_id("https://n.example/0")
+    page = lambda url: "<article><p>" + "The new model refuses some security requests, its makers say. " * 20 + "</p></article>"
+    said = "The new model refuses some security requests"
+    def run(q):
+        story = {"paper": i, "headline": "Why some requests now fail", "paragraphs": [{"text": "It turns some requests down.", "support": q}]}
+        return daily.compose(SAT, "", many_hn(2), page=page, hooks={"story": story, "insight": {
+            "from": i, "point": "Plan for refusals", "text": "Its makers say it turns some security work down.", "support": q}})
+    assert run([said])["hooks"]["unsupported"] == []
+    e = run([None])
+    assert e["hooks"]["story"] and e["hooks"]["insight"] and [u.split(":")[0] for u in e["hooks"]["unsupported"]] == ["insight text", "story paragraph 1"]
+
+
 def test_a_missed_monday_brief_is_named_on_its_step_days(paths, monkeypatch):
     note, wed, papers = "Monday's brief (23 Nov) wasn't made", date(2026, 11, 25), fetch_map({"%22flow%20policies%22": feed(("2611.00010", "B0"))})
     assert daily.no_brief(wed) == ""                                               # it was made; Wednesday just has no piece
