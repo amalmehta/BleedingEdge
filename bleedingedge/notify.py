@@ -106,12 +106,15 @@ def last_pick_question(day: date) -> str:
 
 
 def insight(path) -> str:
-    """The brief's opening insight, first here too (2026-12-28), or "" if it has none."""
+    """The brief's opening insight, first here too (2026-12-28): its one-line point when it has one, since a
+    notification shows only a few lines. "" if the brief has none."""
     text = path.read_text()
     if br.INSIGHT_START not in text or br.INSIGHT_END not in text:
         return ""
     body = text.split(br.INSIGHT_START, 1)[1].split(br.INSIGHT_END, 1)[0]
-    return body.partition("insight:**")[2].strip()
+    said = body.partition("insight:**")[2].strip()
+    point = re.match(r"\*\*(.+?)\*\*", said)
+    return point[1] if point else said
 
 
 def moves_line(day: date) -> str:

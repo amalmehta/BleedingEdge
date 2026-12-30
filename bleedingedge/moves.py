@@ -19,7 +19,8 @@ email's hooks:
     left out and reported, but never costs the move (2026-12-26);
   - a pool line's numbers must all appear in the item's own title or summary;
   - the week's insight, the brief's first line (2026-12-28), rests on a kept item or a kept move's source,
-    says more than the first move, and is short and plain. Without one the brief opens with its box.
+    says more than the first move, and is short and plain. Without one the brief opens with its box. Its
+    one-line `point` leads it (2026-12-29); a bad one is left out and the insight stays.
 Kept moves are logged in data/Moves.csv with a check date 90 days on, where you mark whether you did it
 and whether it held. The model never grades a move. Moves are judgement from evidence, not a backtested
 forecast, and the brief says so.
@@ -36,7 +37,7 @@ from urllib.parse import urlparse
 
 from . import brief as br
 from . import latest
-from .daily import EMAIL_GRADE, NAMES, NUM, REFS, numbers
+from .daily import EMAIL_GRADE, LIMITS, NAMES, NUM, REFS, numbers
 from .harness import HYPE, grade
 from .http import ROOT
 
@@ -181,6 +182,17 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
             bad.append("insight: repeats the first move; say what the week changed")
     dropped += [f"{b} (the brief opens without one)" for b in bad]
     kept["insight"] = "" if bad else text.strip()
+    # Its one-line version (2026-12-29), as in the daily email: the brief's first words and the notification's.
+    point, off = (ins.get("point") if isinstance(ins, dict) else None) or "", []
+    if kept["insight"]:
+        point = str(point).strip().rstrip(".")
+        off = (["missing"] if not point else []) \
+            + ([f"over {LIMITS['point']} characters (it has {len(point)})"] if len(point) > LIMITS["point"] else []) \
+            + (["has a number"] if NUM.search(point) else []) + (["a question; state the takeaway"] if point.endswith("?") else []) \
+            + ([f"hype: {', '.join(hype(point))}"] if hype(point) else []) \
+            + (["repeats the first move"] if point and kept["moves"] and len(words(point) & words(kept["moves"][0]["move"])) > .8 * max(1, len(words(point))) else [])
+        dropped += [f"insight point: {o} (the insight is kept without it)" for o in off]
+    kept["point"] = point if kept["insight"] and not off else ""
     return kept, dropped
 
 
@@ -207,7 +219,8 @@ def render(kept: dict, prof: dict) -> dict[str, str]:
         L.append(f"- [{it['title']}]({it['url']}) ({meta}). {it['line']}")
     if not L:
         L = ["Nothing from the week's feed was picked."]
-    insight = f"> **This week's insight:** {kept['insight']}" if kept.get("insight") else br.INSIGHT_DRAFT
+    point = f"**{kept['point']}.**\n>\n> " if kept.get("point") else ""
+    insight = f"> **This week's insight:** {point}{kept['insight']}" if kept.get("insight") else br.INSIGHT_DRAFT
     return {"insight": insight, "moves": "\n".join(M).rstrip(), "latest": "\n".join(L)}
 
 
