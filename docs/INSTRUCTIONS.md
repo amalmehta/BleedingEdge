@@ -170,9 +170,7 @@ uv run python -m bleedingedge.daily compose --hooks site/hooks.json
 It prints what was kept (story, paragraphs, figure, paper lines, choices) and every dropped part with
 the reason.
 
-**Figures inside the email** are attached by the 6:30 task, because Gmail's send tool removes any other
-image. Its step 3 (updated 2026-12-26) sends `html_figure` with the one image in `attachments` when
-`site/email.json` has them, and `html`, which links to the figure, when it doesn't or the attachment is refused.
+**No figures in the email** since 2026-12-31: it shows short blocks, and a story's figure is linked in the plain-text version.
 
 ## Read the day on one page
 
