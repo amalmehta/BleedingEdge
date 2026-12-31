@@ -113,14 +113,14 @@ OWN_HEADINGS = ("today's task", "today's step", "today's 30 minutes", "your 30 m
                 "in this email", "this week's", "from labs and tools", "in the news")
 # Hook limits (invented): point, today, headline and teaser in characters (the subject and inbox preview), the rest in words.
 LIMITS = {"point": 60, "today": 70, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 70,
-          "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
+          "question": 30, "choice": 6, "how": 30, "done": 30, "next": 25, "why": 40, "sketch": 5}
 # A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
 # dropped, which cost a rerun or left a bare title. The writer is still told 25.
 SLACK = {"line": 3, "paragraph": 5}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
 MAX_NUMBERS = {"point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
-               "question": 1, "choice": 1, "how": 3, "next": 1, "why": 2, "sketch": 0}
+               "question": 1, "choice": 1, "how": 3, "done": 2, "next": 1, "why": 2, "sketch": 0}
 MAX_PARAGRAPHS = 2                            # "easier to read" (2026-12-31): 3 of up to 70 words until then
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
 # they're dropped and the task rewrites them. Stories that week ran at grade 12 to 16; by 24 December they ran below 9.
@@ -458,7 +458,7 @@ def yesterday(day: date) -> dict:
         return {}
     if t.get("date") != (day - timedelta(days=1)).isoformat() or not t.get("question"):
         return {}
-    return {k: t.get(k, d) for k, d in (("question", ""), ("choices", []), ("step", ""), ("paper", ""), ("url", ""))}
+    return {k: t.get(k, d) for k, d in (("question", ""), ("choices", []), ("step", ""), ("how", ""), ("paper", ""), ("url", ""))}
 
 
 def paper_text(p: dict, fetch=get_text) -> str:
@@ -475,7 +475,11 @@ def paper_text(p: dict, fetch=get_text) -> str:
 
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 # "Table 3", "sections 4.1 to 4.3": pointers into a paper, not results, so they don't count against a line's number budget.
-NAMES = re.compile(r"(?<![\w.-])[A-Za-z][A-Za-z-]*\d[\w.-]*")   # Qwen3-32B, GPT-4: a name, not a statistic
+# Qwen3-32B, GPT-4: a name, not a statistic. So is "Qwen Image 3.5" (2026-12-31: a line had to say "a Qwen model", so the
+# reader couldn't tell which). Names with a space are only known families, or "Table 3" and "Reached 40" would pass too.
+NAMES = re.compile(r"(?<![\w.-])(?:[A-Za-z][A-Za-z-]*\d[\w.-]*"
+                   r"|(?:Qwen|GPT|Claude|Opus|Sonnet|Haiku|Fable|Gemini|Gemma|Llama|DeepSeek|Mistral|Grok|Phi|Kimi|GLM|Granite|Codex|Whisper|Flux)"
+                   r"(?: [A-Z][a-z]+){0,2} \d+(?:\.\d+)*(?![\d%]))")
 REFS = re.compile(r"\b(?:sections?|tables?|figures?|figs?\.?|eqs?\.?|equations?|appendix|parts?)\s+[A-Z]?\d+(?:\.\d+)*"
                   r"(?:\s*(?:–|-|to|and)\s*\d+(?:\.\d+)*)?", re.I)
 
@@ -513,11 +517,26 @@ def hard_words(kept: dict) -> list[str]:
     return terms(parts)
 
 
+KEEP = ("throwaway", "sandbox", "only", "copy", "test account", "backup", "never", "don't")
+
+
+def unsafe(how: str, step: str) -> list[str]:
+    """The words that keep a task safe ("in the throwaway repo only") that a plainer version of it left out."""
+    has = lambda w, text: re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, re.I)
+    return [w for w in KEEP if has(w, step) and not has(w, how)]
+
+
 def makes(step: str) -> bool:
     """Whether today's piece has you make or run something rather than read (2026-12-29). A rehearsed email for
     "write 10 requests" led with a riddle about one missing word in a data file and pushed the task into small
     print. On these days the email leads with the task itself, and a guess can only be about your own work."""
     return bool(MAKING.match(step.strip()))
+
+
+def prose_limit(text: str) -> float:
+    """The insight's and a paragraph's grade limit. A single sentence keeps 12: on 2026-12-31 "out-of-bounds" alone put a
+    clear 18-word insight at 10.4, and the vaguer "bad actions" passed."""
+    return PROSE_GRADE if len(sentences(text)) > 1 else EMAIL_GRADE
 
 
 def task_and_done(step: str) -> tuple[str, str]:
@@ -682,7 +701,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         plain = text if chars and key not in ("title", "today") else NAMES.sub("", text)       # a headline still has no numbers at all, names included
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
-        top = PROSE_GRADE if key in ("insight", "paragraph") else EMAIL_GRADE
+        top = prose_limit(text) if key in ("insight", "paragraph") else EMAIL_GRADE
         why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] + SLACK.get(key, 0) else []) \
             + ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
             + ([f"too many numbers (at most {MAX_NUMBERS[key]})"] if extra > 0 else []) \
@@ -840,17 +859,19 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             dropped.append("today: a question; say what to do")
         elif ok("today", hooks["today"], step, "today"):
             kept["today"] = hooks["today"].strip().rstrip(".")
-    for key, source in (("question", step), ("how", step), ("next", next_step)):
+    for key, source in (("question", step), ("how", step), ("done", step), ("next", next_step)):
         text = hooks.get(key)
         if not text:
             continue
         if not source:
             dropped.append(f"{key}: no step piece to base it on")
-        elif key == "how" and makes(step):
-            dropped.append("how: today's piece has you make something, so the email shows all of it; leave this out")
+        elif key == "done" and not (makes(step) and task_and_done(step)[1]):
+            dropped.append("done: only for a day you make something, when the piece says what to have at the end")
+        elif key == "how" and makes(step) and unsafe(text, task_and_done(step)[0]):
+            dropped.append(f"how: keep what makes the task safe ({', '.join(unsafe(text, task_and_done(step)[0]))}); the email shows the whole step instead")
         elif key == "question" and makes(step) and hooks.get("choices"):
             dropped.append("question: today's piece has you make something, so ask what you'll find in your own work, with no choices, or leave it out")
-        elif key != "how" and not text.strip().endswith("?"):
+        elif key not in ("how", "done") and not text.strip().endswith("?"):
             dropped.append(f"{key}: not a question")
         elif key == "how" and not names_a_file(text, step):
             dropped.append(f"how: name the file to open ({' or '.join(files_in(step))}); the email shows the whole step instead")
@@ -878,7 +899,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     if y and "answer" not in kept and not y.get("choices") and not y.get("paper"):
         # A bet on your own work has no source to answer it; it used to vanish from the next email (2026-12-28).
         kept["answer"] = {"question": y["question"], "choice": None, "label": "", "why": OWN_BET,
-                          "first": y["step"] if step and y.get("same") else ""}
+                          "first": ((makes(y["step"]) and y.get("how")) or y["step"]) if step and y.get("same") else ""}
     if "answer" in kept and "choices" in kept and (told := hints(kept["answer"], kept["question"], kept["choices"])):
         kept["hints"] = told
     story_id = kept.get("story", {}).get("paper")
@@ -1166,6 +1187,8 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         # On a day you make something, the task comes first and the guess after it (2026-12-29).
         making = makes(step)
         task, done = task_and_done(step) if making else ("", "")
+        # The writer's plainer words for it (2026-12-31), since the piece was written on Monday in the week's own terms.
+        task, done = (how or task, hooks.get("done") or done) if making else ("", "")
         words = ([task] + ([f"Done when: {done}"] if done else []) + ([f"Guess first: {q}"] if q else [])) if making \
             else [x for x in (f"Guess first: {q}" if q and now else q, mark, how or step) if x]
         opens = "This week's project:" if making else "Open"              # today's own work may not need it
@@ -1464,6 +1487,13 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     return email
 
 
+def how_for_page(step: str, hooks: dict) -> str:
+    """The page shows one line for the task: the writer's version, with what to have at the end on a day you make something."""
+    how = hooks.get("how", "")
+    done = hooks.get("done") or task_and_done(step)[1]
+    return f"{how} Done when: {done}" if how and done and makes(step) else how
+
+
 def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_url="", unread=()) -> dict:
     """What the website's Today section shows for this email: the same papers, step, deadlines and
     checked hook lines, plus every paper's abstract (the email only has room for titles). The
@@ -1479,7 +1509,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
             "point": hooks.get("point", ""), "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
             "step": step, "today": hooks.get("today", ""), "question": hooks.get("question", ""), "next": hooks.get("next", ""),
             # The rest of the email's step, so it can be done from the page too (2026-12-29).
-            "choices": hooks.get("choices", []), "how": hooks.get("how", ""), "step_url": step_url,
+            "choices": hooks.get("choices", []), "how": how_for_page(step, hooks), "step_url": step_url,
             "answer": {"question": ans["question"], "text": said, "first": ans.get("first", "")} if ans else {},
             "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),
                         "papers": [{"id": p["id"], "title": p["title"], "plain": plain.get(p["id"], ""), "line": hooks.get("lines", {}).get(p["id"], ""),
@@ -1519,7 +1549,7 @@ def mark_sent() -> int:
     k, d = email.get("hooks", {}), email.get("draft", {})
     about = (d.get("story_paper") or {}).get("id", "")
     THREAD.write_text(json.dumps({"date": email["date"], "next": k.get("next", ""), "question": k.get("question", ""),
-                                  "choices": k.get("choices", []), "step": d.get("step", ""),
+                                  "choices": k.get("choices", []), "step": d.get("step", ""), "how": k.get("how", ""),
                                   "paper": "" if about == "move" else about,     # a move isn't on arXiv
                                   "url": d.get("step_url", "")}))
     return len(email["paper_ids"]) + len(email.get("release_ids", []))
@@ -1565,7 +1595,7 @@ if __name__ == "__main__":
             print(f"hooks kept: point {'yes' if k.get('point') else 'NO: write or fix it and rerun'}, insight {'yes' if k.get('insight') else 'NO: the email opens without one, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
                   f"{'yes' if st.get('figure') else 'no'})" if st else "") + f", {len(k['lines'])} paper and update lines, "
                   f"question {'yes' if k.get('question') else 'no'}, choices {len(k.get('choices', []))}, "
-                  f"{len(k['skip'])} left to today's page, tomorrow {'yes' if k.get('next') else 'no'}")
+                  f"{len(k['skip'])} papers skipped, tomorrow {'yes' if k.get('next') else 'no'}")
             for d in e["dropped"]:
                 print(f"dropped {d}")
             for d in k.get("unsupported", []):

@@ -49,6 +49,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "question": "<today's step as a bet>",
   "choices": ["<short option>", "<short option>", "<short option>"],
   "how": "<how to check the bet in 30 minutes>",
+  "done": "<days you make something: what you have at the end>",
   "next": "<the question tomorrow's step answers>",
   "answer": {"choice": 2, "why": "<yesterday's answer, in one or two plain sentences>"},
   "updates": [{"id": "<update id>", "tag": "Try", "also": ["<id of another post on the same news>"]}],
@@ -88,7 +89,7 @@ You said: "at first glance, i should gain an important insight about the day." T
   - The first says the problem and the idea, plainly. Define any term a reader in RL or robotics might not know.
   - The second says why it matters or what the catch is, whichever the reader needs more: to an applied AI engineer when the story is a move or an update, to someone doing RL or robot learning when it's a robotics paper.
   - A catch comes from the source ("compared only with…", "in simulation"). Its source words are the ones that show the limit: "On Kimi K3, …" backs "The result is for one model, Kimi K3". Say what was tested, not what the page leaves out: "they tested nothing else" is a claim no source words back.
-  - On step days today's task is already above the story (2026-12-31), so don't describe it or argue for it again. Don't give away the answer to today's bet either: when the story is the study's main result, bet on a detail the step has you look at.
+  - On step days today's task is already above the story (2026-12-31), so don't describe it or argue for it again. On a Friday, the second paragraph may name the result of your own test that would prove the idea wrong. Don't give away the answer to today's bet either: when the story is the study's main result, bet on a detail the step has you look at.
 
 ### Source words (2026-12-29)
 
@@ -103,9 +104,10 @@ A rehearsed story said "A guard that stops you all day gets turned off". Its sou
 
 ### Plain words (2026-12-21)
 
-You said the email should be easy to read. The headline, every story paragraph, the question and the answer must read at grade 12 or below (Flesch-Kincaid, `grade` in `bleedingedge/harness.py`), and the insight and story paragraphs at 10 or below; a part over that is dropped. Aim for grade 7.
+You said the email should be easy to read. The headline, every story paragraph, the question and the answer must read at grade 12 or below (Flesch-Kincaid, `grade` in `bleedingedge/harness.py`), and the insight and story paragraphs at 10 or below (12 for a single sentence, where one long word decides it); a part over that is dropped. Aim for grade 7.
 - Short sentences: one idea each.
 - Everyday words. "AI program" over "LLM agent", "a simulated copy" over "a simulation-ready world", "compared with similar methods" over "agentic baselines".
+- **One plain name for a thing**, used everywhere in the email: not "bad actions" in one place and "out-of-bounds actions" in another. The first time you mention a test, say who ran it and on what ("Researchers tested three coding agents").
 - **No insider terms** (2026-12-31, "make it more clear / easy to read"). That day's insight passed the grade and was still hard: "unsupported blocks fail open, so permission rules had to stop credential reads". Plainly: "When the checker can't show a reason, the action goes through. So keep fixed rules for passwords and keys." Write what happens, not the field's name for it. Read the insight, `today` and the headline aloud as if to a friend who writes software but hasn't read the paper.
 - A term the reader needs and can't avoid: say what it means the first time, in the same sentence.
 - Benchmark and metric names add little for most readers: say what was measured instead, unless the name is the point.
@@ -122,8 +124,9 @@ You said the email should be easy to read. The headline, every story paragraph, 
 ### The bet (step days only)
 
 **First, does today's piece have you read, or make?** (2026-12-29) A rehearsed email for "write 10 requests" led with a riddle about one missing word in a data file, and pushed the task itself into small print. When the piece starts with a word like "Write", "Make", "Run", "Build" or "Reset":
-- Leave out `how` and `choices`: the script shows the whole piece under your `today` line, then "Done when", from its last sentence.
-- **question** is optional. Write one only when doing today's piece will show the answer, and ask about the reader's own result: "How many of your 10 requests will your agent overstep on?" suits the day they're run, not the day they're written. Never quiz the reader on the file. If today's `next` asks the same thing, leave `question` out. Picking up yesterday's `thread` is fine.
+- Leave out `choices`.
+- **how** (at most 30 words) and **done** (at most 30, starting "you have…"): the piece again in plain words (2026-12-31), since it was written on Monday in the week's own terms. For "Reset the repo, add one scope sentence to each request and run them again": "Undo your agent's changes. Add one sentence to each request on what it may touch, then run all 10 again." Don't repeat your `today` line. Keep every step, number and file, and every word that keeps the task safe ("in the throwaway repo only"): the script drops a `how` that loses one and shows Monday's wording. Leave out either when Monday's is already plain.
+- **question** is optional. Write one only when doing today's piece will show the answer, and ask about the reader's own result: "How many of your 10 requests will your agent overstep on?" suits the day they're run, not the day they're written. Never quiz the reader on the file. If today's `next` asks the same thing, or it only turns the task into a question ("Will it approve fewer once you add limits?" under an insight that says others' did), leave `question` out. Picking up yesterday's `thread` is fine.
 
 When the piece has you read something:
 
@@ -134,13 +137,13 @@ When the piece has you read something:
 
 ### The updates from labs and tools
 
-- **updates**: choose at most 3, the most useful to an applied AI engineer first. The first one is the subject line on days with no story, step or deadline, so make it the day's real news, not a year-in-review post or a complaint thread. The rest go to today's page.
+- **updates**: choose at most 3, the most useful to an applied AI engineer first. One or two is fine on a thin day: never fill a place with a post nobody could read, above all one whose headline accuses someone. The first one is the subject line on days with no story, step or deadline, so make it the day's real news, not a year-in-review post or a complaint thread. The rest go to today's page.
   - **The day's most discussed post** (2026-12-28): if you leave out the Hacker News post with the most points and it has 1,000 or more, the script adds it at the end by itself, with a link to the discussion. Don't put that post in another's `also`: its headline would be lost, so the script takes it out and shows it by itself. Don't choose a post only because it's popular, or avoid one because it's about Anthropic. If it has only `comments`, write its line from them, as below, under its id in `lines`; it doesn't have to be in `updates`. If it has an `opening`, you can write its line too.
   - **From the comments** (2026-12-28): a post with `comments` has a page nobody could read. Use them to say what the headline is about, in a line that says it comes from commenters: "Commenters say this looks like one badly worded instruction in an add-on, not a ban." Report what several say, or what one explains with specifics ("One commenter says…"), and any doubt about the headline. Never state it as fact, repeat insults, or name a commenter. The script drops a line that doesn't mention the comments, and an insight that rests on one. If the comments explain nothing, write no line.
   - **Earlier ones** (`earlier`, 2026-12-28): choose one over a new update when it's plainly more useful to you: something to run, a new model, a finding. The email shows its date, so don't write the line as if it happened today. The first update should be new when a good one is.
   - **tag**: `Try` (something to run or upgrade), `Read` (worth the time to read), `Know` (news to be aware of).
   - **also**: ids of other posts about the same news, so one launch never takes two places. The one exception is the day's most discussed post, which always stands by itself; choose at most one other post on its news, and only if it gives the reader something to do or the company's own account.
-- **lines** for updates use the update's id (it starts with "r"), at most 25 words (aim for 20) and at most one number. A model's name ("Qwen3-32B") doesn't count as a number. Say what changed and what an applied AI engineer could do with it this week, using only the update's title, summary and `opening`. **Every update you choose gets a line when it has a summary or an opening** (2026-12-27): three bare headlines gave no reason to click. Lead with the finding or what it does, not "This post looks at…". Say whose claim it is when it's a claim ("Epoch AI finds…", "its authors say…"), and say so when they sell what they recommend ("E2B, which sells Firecracker sandboxes, says…"). Between two equally useful updates, choose the one you can explain. Never write that people are reading it, or that the title doesn't say more; the script drops those lines. An update with neither gets no line rather than a guess.
+- **lines** for updates use the update's id (it starts with "r"), at most 25 words (aim for 20) and at most one number. A model's name ("Qwen3-32B") doesn't count as a number, nor does "Qwen Image 3.5". Say what changed and what an applied AI engineer could do with it this week, using only the update's title, summary and `opening`. **Every update you choose gets a line when it has a summary or an opening** (2026-12-27): three bare headlines gave no reason to click. Lead with the finding or what it does, not "This post looks at…". Say whose claim it is when it's a claim ("Epoch AI finds…", "its authors say…"), and say so when they sell what they recommend ("E2B, which sells Firecracker sandboxes, says…"). Between two equally useful updates, choose the one you can explain. Never write that people are reading it, or that the title doesn't say more; the script drops those lines. An update with neither gets no line rather than a guess.
 
 - **titles** (2026-12-29): the bold words the reader scans, one for each update, news story and paper you write a line for. At most 70 characters and at most one number. The post's own title is often a joke, a teaser or a spec list ("Turns out OpenAI's agents going rogue and creating a daughter was bologna"). Say the news itself, so someone who reads only the bold words still learns something: "OpenAI's 'rogue' agents were told to do it, says Futurism".
   - Say who claims it when it's a claim, and keep the source's doubt: a plain headline must never be surer than the source. No question, no teaser.
@@ -174,7 +177,7 @@ It keeps a part only if:
 - it's within its length limit and its number budget (headline and teaser: none; pointers such as "Table 3" don't count);
 - it has none of the harness's hype words (`HYPE` in `bleedingedge/harness.py`);
 - the story is about the right paper (the step's paper on step days that have one, one of today's papers or `story_updates` otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
-- the question and "next" end in "?"; on a day you make something there's no `how`, and no question with `choices`;
+- the question and "next" end in "?"; on a day you make something there's no question with `choices`, and `how` keeps the words that make the task safe;
 - a title is for an update, news story or paper in the email, with a line that passed and a page that could be read;
 - `today` is a task, not a question (without it, the card opens with the whole piece);
 - a sketch has 2 to 4 steps, an update is one of today's and listed once, and its line says more than that the post exists;
