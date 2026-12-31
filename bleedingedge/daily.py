@@ -1094,12 +1094,12 @@ def week_strip(steps: dict, day: date) -> list[tuple[str, str, str]]:
 # Design rules (2026-12-30, "find 10 ways to improve", all 10 built): MARK marks only the day's insight and today's task;
 # text is one of five sizes (13, 16, 18, 20, 30); explanations are INK and only small print is MUTED; every colour
 # used for text has a contrast of at least 4.5 on PAGE.
-INK, MUTED, LINE, ACCENT, MARK, PAGE = "#14191b", "#4c575b", "#d9e2e4", "#2f43c4", "#075e5c", "#f5faf9"
+INK, MUTED, LINE, ACCENT, MARK, PAGE = "#14191b", "#4c575b", "#d9e2e4", "#3f4f9e", "#2a6562", "#f5faf9"
 # One hue per kind of thing, as on the page (2026-12-31, "not boring"): (border, label, tint behind it). The text stays dark
 # on every tint, so a mail app that drops the tint loses nothing.
-HUES = {"Learn": ("#0e8f88", "#075e5c", "#e2f5f2"), "This week": ("#ffc63d", "#6b4700", "#fff3d1"), "Do": ("#ffc63d", "#6b4700", "#fff3d1"),
-        "News": ("#4457e8", "#2f3fc0", "#f0f2ff"), "New papers": ("#a63db8", "#84289a", "#fbf0fc"), "Deadlines": ("#e0492f", "#a92c16", "#fff0ec"),
-        "Yesterday's guess": ("#1c86c7", "#0f5f92", "#edf6fc")}
+HUES = {"Learn": ("#43958d", "#2a6562", "#e3f0ed"), "This week": ("#dcb96f", "#664a17", "#faf0da"), "Do": ("#dcb96f", "#664a17", "#faf0da"),
+        "News": ("#6678c8", "#4252a0", "#eceffa"), "New papers": ("#9c68ab", "#774886", "#f5ecf7"), "Deadlines": ("#cb6f57", "#96432f", "#fbece7"),
+        "Yesterday's guess": ("#4a8db8", "#2f6286", "#e8f2f8")}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 SERIF = "Georgia,'Newsreader',serif"
 BOX = (f"max-width:600px;margin:0 auto;padding:0 14px 28px;background:{PAGE};"
