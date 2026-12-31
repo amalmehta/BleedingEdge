@@ -180,3 +180,8 @@ def test_the_page_opens_with_the_days_insight_then_its_task():
     page = (site.br.ROOT / "web" / "radar.html").read_text()
     at = [page.index(f'id="{x}"') for x in ("td-insight", "td-step", "td-lead", "td-bet", "td-updates", "td-papers", "radar", "record", "pick")]
     assert at == sorted(at)
+
+
+def test_the_page_shows_the_days_plain_task_line():
+    page = (site.br.ROOT / "web" / "radar.html").read_text()
+    assert page.index('id="td-today"') < page.index('data-draw="td-question"') and "dayText('td-today', 'today'" in page

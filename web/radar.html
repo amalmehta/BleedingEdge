@@ -153,6 +153,8 @@
 .br-today-task { border: 2px solid var(--br-mark); border-radius: var(--cds-radius); padding: 14px 16px; gap: 6px; }
 .br-today-task .br-eyebrow { color: var(--br-mark); font-weight: 600; }
 .br-today-task [data-draw="td-step"] { font-size: 1.08em; }
+.br-today-task .br-step-today { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: 1.35em; line-height: 1.3; text-wrap: balance; }
+.br-today-task .br-step-today:not([hidden]) ~ p { font-size: 1em; }
 .br-insight .br-eyebrow { font-weight: 600; }
 .br-step-q { font-size: 1.08em; font-weight: var(--cds-font-weight-medium); }
 .br-step-q:empty, .br-step-choices:empty { display: none; }
@@ -208,6 +210,7 @@
     </div>
     <div class="br-today-step br-today-task" id="td-step">
       <p class="br-eyebrow">Today's task · about 30 minutes · <span data-draw="td-step-topic" data-source="days" data-field="pick">—</span></p>
+      <p class="br-step-today" id="td-today" data-draw="td-today" data-source="days" data-field="today" hidden></p>
       <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
       <p class="br-step-choices" data-draw="td-choices" data-source="days" data-field="choices"></p>
       <p data-draw="td-step" data-source="days" data-field="step">—</p>
@@ -232,7 +235,7 @@
       <p class="br-eyebrow">Deadlines</p>
       <ul class="br-today-list" data-draw="td-dl-list" data-source="days"></ul>
     </div>
-    <p class="br-help">Papers submitted in the last 7 days whose title or abstract contains the topic's words, each shown on one day only. Open a paper to read its abstract. The insight, the headline and the line under a paper or an update are written by Claude from its source, and kept only if every number in them appears there. Beside each topic: its papers per 4 weeks over about 3 years, so you can see whether today's papers sit on a rise.</p>
+    <p class="br-help">Papers here are from the last 7 days, and each shows up on one day only. Tap one to read its summary. The insight, headlines and short lines are written by Claude from the source, and kept only if every number in them is in that source. The small line beside a topic shows its papers over about 3 years.</p>
   </section>
 
   <section class="br-head" id="radar" aria-labelledby="radar-h">
@@ -270,7 +273,7 @@
 
   <section class="br-section" id="history" aria-labelledby="history-h">
     <h2 class="br-h2" id="history-h">Topic history</h2>
-    <p class="br-help">Choose a topic to see about three years of its papers and new code projects. The bar and number show growth: 7× means about seven times as many papers as a year ago, after allowing for growth in papers overall. The grey words are the exact phrase we count. ★ marks a past pick.</p>
+    <p class="br-help">Choose a topic to see about three years of its papers and new code projects. 7× means about seven times as many papers as a year ago, after allowing for growth in papers overall. The grey words are the exact phrase we count. ★ marks a past pick.</p>
     <div class="br-explore">
       <div class="br-side">
         <input type="search" class="br-filter" id="topic-filter" placeholder="Filter topics" aria-label="Filter topics" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
@@ -308,14 +311,14 @@
 
   <section class="br-section" id="cooling" aria-labelledby="cooling-h">
     <h2 class="br-h2" id="cooling-h">Cooling down</h2>
-    <p class="br-help">Topics whose score fell on each of the last two Mondays, biggest drop first. Small drops are within week-to-week noise. Tap one to see its history.</p>
+    <p class="br-help">Topics whose score fell two Mondays in a row, biggest drop first. A small drop may mean nothing. Tap one to see its history.</p>
     <p class="br-help" id="cooling-none" hidden>No topic's score fell on both of the last two Mondays.</p>
     <ol class="br-cool" data-draw="cooling" data-source="cooling" aria-label="Cooling topics"></ol>
   </section>
 
   <section class="br-section" id="picks-section" aria-labelledby="picks-h">
     <h2 class="br-h2" id="picks-h">Every pick and its test</h2>
-    <p class="br-help">Each pick is right if its papers per 12 weeks pass the "must pass" number within a year of the pick. Graded every Monday. Your marks save as you change them, and only you see them.</p>
+    <p class="br-help">A pick is right if its papers over 12 weeks pass the "must pass" number within a year. We check every Monday. Your marks save by themselves, and only you see them.</p>
     <p class="br-help br-bad" id="unsaved" hidden>That wasn't saved. Try again.</p>
     <div class="br-tablewrap">
       <table class="br-table" data-source="picks" data-row-key="date">
@@ -961,6 +964,7 @@
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
     set('#td-step-link', !(r && r.step && safe(r.step_url)));
+    set('#td-today', !(r && r.today));
     set('#td-bet', !(r && r.answer));
     set('#td-first', !(r && r.first));
     set('#td-updates', !(r && num(r.updates) > 0));
@@ -993,7 +997,8 @@
   // The words are daily.MAKING's: a missing short version isn't enough, since days saved before 30 Dec have none.
   const MAKING = /^(make|write|run|build|create|reset|install|add|try|implement|train|record)\b/i;
   const taskFirst = (r) => !!(r && r.question && !r.choices && MAKING.test(r.step || ''));
-  dayText('td-question', 'question', (v, r) => taskFirst(r) ? 'Guess first: ' + v : v);
+  dayText('td-question', 'question', (v, r) => taskFirst(r) || r.today ? 'Guess first: ' + v : v);
+  dayText('td-today', 'today', (v) => v);
   dayText('td-choices', 'choices', (v) => v);
   dayText('td-bet', 'bet', (v) => v);
   dayText('td-answer', 'answer', (v) => v);

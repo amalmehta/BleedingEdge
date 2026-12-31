@@ -132,7 +132,8 @@ QUOTE_WORDS = 4                               # a source quote shorter than this
 # that morning's insight passed with "unsupported blocks fail open, so permission rules had to stop credential reads".
 # Each comes with plainer words. Reported, never dropped: sometimes the term is the news, and then it needs explaining.
 HARD = {"fail open": "lets it through when unsure", "fails open": "lets it through when unsure", "credential": "passwords and keys",
-        "credentials": "passwords and keys", "upstream": "before that step", "downstream": "after that step", "out-of-scope": "you didn't ask for",
+        "credentials": "passwords and keys", "upstream": "before that step", "downstream": "after that step", "out-of-scope": "you didn't ask for", "scope rule": "a rule for what it may touch",
+        "scope sentence": "a sentence on what it may touch",
         "injected": "hidden", "attack success": "attacks that worked", "clean action": "harmless action", "clean actions": "harmless actions",
         "safe completion": "tasks finished safely", "supervisor": "a second AI that checks the first", "subprocessor": "a company it shares data with",
         "auto-approve mode": "the mode where it doesn't ask you first", "vision-language model": "an AI that reads pictures and text",
@@ -496,6 +497,12 @@ def names_a_file(how: str, step: str) -> bool:
 MAKING = re.compile(r"(make|write|run|build|create|reset|install|add|try|implement|train|record)\b", re.I)
 
 
+def terms(parts) -> list[str]:
+    """The insider terms in (name, text) pairs, each with plainer words. The Monday moves use it too (bleedingedge/moves.py)."""
+    return [f'{name}: "{w}" (try: {plain})' for name, text in parts if text for w, plain in HARD.items()
+            if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
+
+
 def hard_words(kept: dict) -> list[str]:
     """Insider terms in what the reader sees first: the insight, today's task, the story, the next question, the answer, and each headline and its line."""
     st, ans = kept.get("story") or {}, kept.get("answer") or {}
@@ -503,8 +510,7 @@ def hard_words(kept: dict) -> list[str]:
         + [(f"story sketch {i}", x) for i, x in enumerate(st.get("sketch") or [], 1)] \
         + [(f"story paragraph {i}", p["text"]) for i, p in enumerate(st.get("paragraphs") or [], 1)] + [("answer", ans.get("why"))] \
         + [(f"{k[:-1]} {i}", x) for k in ("titles", "lines") for i, x in (kept.get(k) or {}).items()]
-    return [f'{name}: "{w}" (try: {plain})' for name, text in parts if text for w, plain in HARD.items()
-            if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
+    return terms(parts)
 
 
 def makes(step: str) -> bool:
@@ -1471,7 +1477,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
     plain = hooks.get("titles", {})                          # shown first on the page too, with the real title below
     return {"date": day.isoformat(), "pick": (step and label) or (pick["topic"] if pick else ""),
             "point": hooks.get("point", ""), "insight": hooks.get("insight", ""), "lead": story.get("headline", ""), "lead_paper": story.get("paper", ""), "story": story,
-            "step": step, "question": hooks.get("question", ""), "next": hooks.get("next", ""),
+            "step": step, "today": hooks.get("today", ""), "question": hooks.get("question", ""), "next": hooks.get("next", ""),
             # The rest of the email's step, so it can be done from the page too (2026-12-29).
             "choices": hooks.get("choices", []), "how": hooks.get("how", ""), "step_url": step_url,
             "answer": {"question": ans["question"], "text": said, "first": ans.get("first", "")} if ans else {},

@@ -1040,6 +1040,7 @@ def test_todays_task_line_is_written_plainly_or_falls_back_to_the_whole_task(pat
     story = {"paper": "move", "headline": "Why agents need a plain limit", "paragraphs": [{"text": "Agents need limits."}]}
     line = lambda today: daily.compose(TUE, "", lambda url: EMPTY, hooks={"story": story, **({"today": today} if today else {})})
     e = line("Do the first part and note what you see.")
+    assert e["day"]["today"] == "Do the first part and note what you see"            # the Today page shows it too
     assert piece and f"TODAY'S TASK · ABOUT 30 MINUTES\nDo the first part and note what you see\n{piece}" in e["text"] and e["text"].count(piece) == 1    # told once
     for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 12, "over 70")):
         e = line(bad)
