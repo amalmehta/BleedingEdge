@@ -209,3 +209,14 @@ def test_each_kind_of_block_has_its_own_colour_and_the_lower_half_is_blocks_too(
     for folded in ("pick-plain", "plain", "chart-repos", "sel-scores", "chg-new-names"):
         before = low[:low.index(f'data-draw="{folded}"')]
         assert before.count("<details") > before.count("</details>"), folded
+
+
+def test_past_picks_are_rows_with_a_bar_and_your_marks_open_with_a_tap():
+    page = (site.br.ROOT / "web" / "radar.html").read_text()
+    block = page[page.index('id="picks-section"'):]
+    assert "<table" not in block[:block.index("</section>")] and 'data-draw="picks-score"' in block
+    draw = page[page.index("dash.draw('picks-rows'"):]
+    draw = draw[:draw.index("</script>")]
+    assert "saveMark(p.date, { taste:" in draw and "saveMark(p.date, { acted:" in draw      # both marks still save
+    assert "...justSaved[date] };" in page                                                   # a second quick mark keeps the first
+    assert "row.open = open.has(" in draw                                                    # saving one doesn't close the row
