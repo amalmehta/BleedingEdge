@@ -311,8 +311,14 @@ def new_brief(day: date) -> dict:
         return {}
     if not kept["insight"] and not kept["moves"]:
         return {}
+    try:
+        steps = json.loads((STEPS / f"{day}.json").read_text())
+        named = {steps["first_step"]: steps["pick"]}              # the project's short name, at most a few plain words
+    except (OSError, ValueError, KeyError, TypeError):
+        named = {}
     return {"insight": kept["insight"], "point": kept.get("point", ""), "url": draft["insight"]["from"] if kept["insight"] else "",
-            "moves": [{"move": m["move"].rstrip("."), "plain": m["plain"], "url": m["first_step"]["url"]} for m in kept["moves"]],
+            "moves": [{"move": m["move"].rstrip("."), "plain": m["plain"], "url": m["first_step"]["url"], "name": named.get(m["first_step"]["url"], "")}
+                      for m in kept["moves"]],
             "pieces": (STEPS / f"{day}.json").exists()}
 
 
@@ -1363,13 +1369,17 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         B += block("Learn", [f'<p style="{HEAD}">{e(big)}</p>'] + ([f'<p style="{BODY}">{e(hooks["insight"])}</p>'] if point and hooks.get("insight") else [])
                    + ([link(at, "Source")] if at else []))
     if week:
-        head = week["point"] or week["insight"]
-        B += block("This week", ([f'<p style="{HEAD}">{e(head)}</p>'] if head else [])
-                   + ([f'<p style="{BODY}">{e(week["insight"])}</p>'] if week["point"] and week["insight"] else [])
-                   + ([link(week["url"], "Source")] if week["insight"] else [])
-                   + [f'<p style="{BODY}"><b>{"Your move" if k == 0 else "Also worth doing"}:</b> <a href="{ea(m["url"])}" style="{LINK}">{e(m["move"])}</a></p>'
-                      for k, m in enumerate(week["moves"])]
-                   + ([f'<p style="{BODY}">The move\'s first 30-minute piece comes tomorrow.</p>'] if week["moves"] and week["pieces"] else []))
+        # The project first, by its short name and plain words, then the week's insight (2026-12-31): the move's own
+        # wording ("count the out-of-scope actions it still approves") is for the brief.
+        said, m = week["point"] or week["insight"], next(iter(week["moves"]), None)
+        big = lambda text: f'<p style="{HEAD}">{e(text)}</p>'
+        idea = ([f'<p style="{BODY}">{e(week["insight"])}</p>'] if week["point"] and week["insight"] else []) + ([link(week["url"], "Source")] if week["insight"] else [])
+        B += block("This week", ([big(m.get("name") or m["move"])] + ([f'<p style="{BODY}">{e(m["plain"])}</p>'] if m["plain"] else [])
+                                 + ([f'<p style="{BODY}">The first 30-minute piece comes tomorrow.</p>'] if week["pieces"] else [])
+                                 + [link(m["url"], "Open " + urlparse(m["url"]).netloc.removeprefix("www."))]
+                                 + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE};font-size:18px;font-weight:600;line-height:1.35">{e(said)}</p>', *idea] if said else [])
+                                 + ([f'<p style="{BODY};{SMALL}">This week\'s brief has one more project idea.</p>'] if len(week["moves"]) > 1 else [])) if m
+                   else ([big(said)] if said else []) + idea, "your project" if m else "")
     if step:
         label = named.get(steps.get("pick", ""), steps.get("pick", ""))
         big = hooks.get("today") or label[:1].upper() + label[1:]
