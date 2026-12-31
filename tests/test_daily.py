@@ -1121,3 +1121,15 @@ def test_a_style_slip_keeps_the_insight_and_a_failed_morning_still_has_something
     assert daily.spare_insight({"date": "2026-12-28", "first_step": "u"}) == {
         "point": "Some tools approve their own actions", "insight": "Tell yours what it may touch. Yours may differ.", "insight_url": "https://e.org/a"}
     assert daily.spare_insight({"date": "2026-12-28", "first_step": "other"}) == daily.spare_insight({}) == {}
+
+
+def test_a_day_without_a_project_falls_back_to_the_weeks_topic_in_plain_words(monkeypatch, tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "Explainers.json").write_text(json.dumps({"whole-body humanoid": {
+        "what": "It is a robot. " + "It moves with all of its body at once. " * 6, "why": "Homes are cluttered.", "sources": [{"url": "https://e.org/p"}]}}))
+    monkeypatch.setattr(daily.br, "ROOT", tmp_path)
+    monkeypatch.setattr(daily, "plain_names", lambda: {"whole-body humanoid": "humanoids that use their whole body"})
+    sat, sun = (daily.spare_topic(date(2027, 1, d), "whole-body humanoid") for d in (2, 3))
+    assert sat["point"] == "Humanoids that use their whole body" and sat["insight"].startswith("It is a robot.") and len(sat["insight"].split()) <= 40
+    assert sun["insight"] == "Homes are cluttered." and sun["insight_url"] == "https://e.org/p"
+    assert daily.spare_topic(date(2027, 1, 2), "unknown") == {}
