@@ -114,6 +114,10 @@ LIMITS = {"point": 60, "today": 70, "insight": 25, "headline": 80, "teaser": 90,
 # A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
 # dropped, which cost a rerun or left a bare title. The writer is still told 25.
 SLACK = {"line": 3, "paragraph": 5}
+# The parts you see first outlive a style slip (2026-12-31): 31 December's own insight, 3 words over, would have cost the
+# email its Learn block and its subject. Up to these sizes and grades a part is kept and reported as "fix", so the
+# writer still shortens it. A wrong number, hype or too many numbers still drops it. (Invented.)
+SOFT = {"insight": (40, 13), "point": (80, 14), "today": (90, 14), "paragraph": (70, 13)}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
 MAX_NUMBERS = {"point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
@@ -666,7 +670,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     from .harness import HYPE, grade
     figs, story_src = figs or {}, ""
     by_id = {p["id"]: p for ps in papers.values() for p in ps}
-    kept, dropped, bare = {"lines": {}, "skip": []}, [], []
+    kept, dropped, bare, weak = {"lines": {}, "skip": []}, [], [], []
 
     def ok(name: str, text, source: str, key: str) -> bool:
         if not isinstance(text, str) or not text.strip():
@@ -679,15 +683,19 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
         top = prose_limit(text) if key in ("insight", "paragraph") else EMAIL_GRADE
-        why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] + SLACK.get(key, 0) else []) \
-            + ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
+        wrong = ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
             + ([f"too many numbers (at most {MAX_NUMBERS[key]})"] if extra > 0 else []) \
-            + ([f"hype: {', '.join(hype)}"] if hype else []) \
+            + ([f"hype: {', '.join(hype)}"] if hype else [])
+        style = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] + SLACK.get(key, 0) else []) \
             + ([f"reads at grade {grade(text):.1f} (at most {top:.0f}): shorter sentences, plainer words"]
                if key in GRADED and grade(text) > top else [])
-        if why:
-            dropped.append(f"{name}: {'; '.join(why)}")
-        return not why
+        most, hardest = SOFT.get(key, (0, 0))
+        if style and not wrong and size <= most and grade(text) <= hardest:
+            weak.append(f"{name}: {'; '.join(style)}")
+            return True
+        if wrong or style:
+            dropped.append(f"{name}: {'; '.join(style + wrong)}")
+        return not (wrong or style)
 
     if hooks.get("lead"):
         dropped.append("lead: no longer used; write a story (prompts/DailyHooks.md)")
@@ -885,7 +893,21 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         kept["unsupported"] = bare
     if told := hard_words(kept):
         kept["hard"] = told
+    if weak:
+        kept["weak"] = weak
     return kept, dropped
+
+
+def spare_insight(steps: dict) -> dict:
+    """What Learn says on a project day when the writing gave neither an insight nor a story (2026-12-31): the project's
+    own "plain" lines, written and checked on Monday. The first sentence is the big one. {} without them."""
+    try:
+        moves = json.loads((MOVES / f"{steps['date']}.json").read_text())["moves"]
+        m = next(m for m in moves if m["first_step"]["url"] == steps.get("first_step"))
+        said = sentences(m["plain"])
+        return {"point": said[0].rstrip("."), "insight": " ".join(said[1:]), "insight_url": m["evidence"][0]["url"]} if len(said) > 1 else {}
+    except (OSError, ValueError, KeyError, IndexError, TypeError, StopIteration):
+        return {}
 
 
 def limited_to(r: dict) -> str:
@@ -1424,6 +1446,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     texts = {} if story_paper else story_texts(offered, pages)
     offered = with_comments(with_openings(offered + older, pages), fetch)
     kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y, offered_news, texts) if hooks else ({"lines": {}}, [])
+    written = kept.get("point")                                 # the subject never comes from the spare
+    if step and steps.get("kind") == "move" and not kept.get("insight") and not kept.get("story") and (spare := spare_insight(steps)):
+        kept = kept | spare | {"spare": True}
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
         + (["today's step"] if step else []) + ([plural(len(due), "deadline")] if due else []) \
@@ -1448,7 +1473,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories,
                            {t: [p | {"title": plain_titles.get(p["id"], p["title"])} for p in ps] for t, ps in papers.items()})
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
-    subject = f"BleedingEdge: {kept.get('point') or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""
+    subject = f"BleedingEdge: {written or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""
     rec = record()[0]
     caveat = f"Flags are long shots: {rec['took_off']} of {rec['flagged']} took off in the backtest."
     # The last step of a move asks whether you did it (2026-12-26); your reply is the only record of that.
@@ -1600,12 +1625,15 @@ if __name__ == "__main__":
         if hooks:
             k = e["hooks"]
             st = k.get("story")
-            print(f"hooks kept: point {'yes' if k.get('point') else 'NO: write or fix it and rerun'}, insight {'yes' if k.get('insight') else 'NO: the email opens without one, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
+            opens = "with Monday's words on the project" if k.get("spare") else "without one"
+            print(f"hooks kept: point {'yes' if k.get('point') and not k.get('spare') else 'NO: write or fix it and rerun'}, insight {'yes' if k.get('insight') and not k.get('spare') else f'NO: the email opens {opens}, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
                   f"{'yes' if st.get('figure') else 'no'})" if st else "") + f", {len(k['lines'])} paper and update lines, "
                   f"question {'yes' if k.get('question') else 'no'}, choices {len(k.get('choices', []))}, "
                   f"{len(k['skip'])} papers skipped, tomorrow {'yes' if k.get('next') else 'no'}")
             for d in e["dropped"]:
                 print(f"dropped {d}")
+            for d in k.get("weak", []):
+                print(f"fix {d}")
             for d in k.get("unsupported", []):
                 print(f"unsupported {d}")
             for d in k.get("hard", []):
