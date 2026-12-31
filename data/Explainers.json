@@ -302,5 +302,43 @@
       }
     ],
     "written": "2026-12-30"
+  },
+  "unified world": {
+    "what": "Most robot programs do one job. One kind picks the robot's next move. Another kind, called a world model, guesses what the robot's cameras will see after a move. A unified world model is one AI program that learns both jobs together. Researchers train it on video and on the moves a robot made. One team's program can be asked different things: pick the next moves, show as video what those moves would lead to, or score how close a task is to done.",
+    "why": "Recording examples on real robots is costly. One team says a program that learns to predict and act together can also learn from recordings of people and from computer simulation. They report that more video shot through the eyes of whoever does the task made it better at choosing moves. One program with this name only predicts: it shows, as video, what would happen if a car drove or a robot handled things as told. So far the proof is scores on standard tests, plus one team's real-robot trials.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.30630",
+        "title": "Solis: Streaming Unified World Models for Robotic Interaction"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.24933",
+        "title": "HWM-0 Technical Report: Scaling Robot Learning through Unified World Modeling"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.28983",
+        "title": "Pelican-Sim 2.0: A Unified World Model Simulator for Open-World Embodied Interaction"
+      }
+    ],
+    "written": "2026-12-31"
+  },
+  "humanoid whole-body control": {
+    "what": "A humanoid robot has many joints, from ankles to wrists. Whole-body control is the program that decides how every joint should move so the robot does what it is asked and stays on its feet. Many teams teach it by having the robot copy recordings of people moving, called imitation learning. But a recording shows only how a body moved. It doesn't show how hard the person pushed or pulled. So a robot that copies a move well with empty hands may fail once it has to push something heavy.",
+    "why": "Many jobs mean pushing, pulling or carrying. One team recorded people's movements together with how hard their hands pressed, and trained the control program on both. Another calculated how hard the hands could push or pull in each recorded move while keeping balance, so it could reuse recordings that already exist. Its real robot then pushed and pulled loads heavier than itself. A third team trains the program to copy a move less exactly when that keeps the robot safe. Each result comes from the team's own tests.",
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2612.05666",
+        "title": "Thor2: Force-Aware Humanoid Whole-Body Control from Aligned Motion-Force Priors"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.12764",
+        "title": "Motion2Force: Motion-Conditioned Interaction-Force Augmentation for Humanoid Whole-Body Control"
+      },
+      {
+        "url": "https://arxiv.org/abs/2612.22962",
+        "title": "SuperSafe: Safe Humanoid Whole-Body Control via Constrained Reinforcement Learning"
+      }
+    ],
+    "written": "2026-12-31"
   }
 }
