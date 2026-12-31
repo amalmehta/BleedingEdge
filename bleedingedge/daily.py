@@ -910,6 +910,21 @@ def spare_insight(steps: dict) -> dict:
         return {}
 
 
+def spare_topic(day: date, topic: str) -> dict:
+    """The same for a day without a project (2026-12-31): the week's robotics pick in plain words from data/Explainers.json,
+    already checked against its papers. Sunday says why it matters, other days what it is. {} without an explainer."""
+    try:
+        x = json.loads((br.ROOT / "data" / "Explainers.json").read_text())[topic]
+        name, said = plain_names().get(topic, topic), []
+        for s in sentences(x["why" if day.weekday() == 6 else "what"]):
+            if said and len(" ".join([*said, s]).split()) > SOFT["insight"][0]:
+                break
+            said.append(s)
+        return {"point": name[:1].upper() + name[1:], "insight": " ".join(said), "insight_url": x["sources"][0]["url"]} if said else {}
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return {}
+
+
 def limited_to(r: dict) -> str:
     """Who an opportunity is limited to, from the brief that listed it; "" when it's open to anyone or unknown."""
     try:
@@ -1447,8 +1462,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     offered = with_comments(with_openings(offered + older, pages), fetch)
     kept, dropped = check_hooks(hooks, papers, step, next_step, story_paper, figs, offered, y, offered_news, texts) if hooks else ({"lines": {}}, [])
     written = kept.get("point")                                 # the subject never comes from the spare
-    if step and steps.get("kind") == "move" and not kept.get("insight") and not kept.get("story") and (spare := spare_insight(steps)):
-        kept = kept | spare | {"spare": True}
+    if send and not kept.get("insight") and not kept.get("story"):
+        spare = spare_insight(steps) if step and steps.get("kind") == "move" else {} if step else spare_topic(day, (pick or {}).get("topic", ""))
+        kept = kept | (spare | {"spare": True} if spare else {})
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
         + (["today's step"] if step else []) + ([plural(len(due), "deadline")] if due else []) \
@@ -1625,7 +1641,7 @@ if __name__ == "__main__":
         if hooks:
             k = e["hooks"]
             st = k.get("story")
-            opens = "with Monday's words on the project" if k.get("spare") else "without one"
+            opens = "with words written earlier (the project's, or the week's robotics topic)" if k.get("spare") else "without one"
             print(f"hooks kept: point {'yes' if k.get('point') and not k.get('spare') else 'NO: write or fix it and rerun'}, insight {'yes' if k.get('insight') and not k.get('spare') else f'NO: the email opens {opens}, so write or fix it and rerun'}, story {'yes' if st else 'no'}" + (f" ({len(st['paragraphs'])} paragraphs, figure "
                   f"{'yes' if st.get('figure') else 'no'})" if st else "") + f", {len(k['lines'])} paper and update lines, "
                   f"question {'yes' if k.get('question') else 'no'}, choices {len(k.get('choices', []))}, "
