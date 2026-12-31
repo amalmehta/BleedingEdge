@@ -868,6 +868,10 @@ def test_mondays_email_opens_the_week_once_the_brief_is_ready(paths, monkeypatch
     assert "comes tomorrow" not in e["text"]                                               # its pieces aren't written
     (paths / "steps" / "2026-11-30.json").write_text(json.dumps({"pick": "Write a rule", "kind": "move", "pieces": {}}))
     assert "first 30-minute piece comes tomorrow" in daily.compose(MON, "", papers)["html"]
+    (paths / "steps" / "2026-11-30.json").write_text(json.dumps({"pick": "Set limits for your agent", "kind": "move", "first_step": "https://g.example/x", "pieces": {}}))
+    h = daily.compose(MON, "", papers)["html"]                                             # the block: its short name, plain words, then the week's insight
+    assert h.index("Set limits for your agent") < h.index("Write a rule., in plain words.") < h.index("Write limits down") < h.index("one more project idea")
+    assert "Count errors" not in h
     assert daily.new_brief(date(2026, 12, 1)) == {}                                        # Monday only
     kept.update(insight="", moves=[])
     assert daily.new_brief(MON) == {}                                                      # nothing passed the check
