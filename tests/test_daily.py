@@ -649,12 +649,12 @@ def test_the_days_insight_comes_first_and_rests_on_something_shown(paths):
     e = run({"from": i[0], "point": point + ".", "text": good})
     assert e["dropped"] == [] and e["subject"] == f"BleedingEdge: {point}" and e["day"]["point"] == point
     assert e["text"].index(point) < e["text"].index(good) and e["html"].count("Source →") == 1 and "https://n.example/0" in e["html"]
-    for bad, why in (("Will your app break?", "a question"), ("It refuses 9 times", "numbers"), ("word " * 13, "over 60 characters")):
+    for bad, why in (("Will your app break?", "a question"), ("It refuses 9 times", "numbers"), ("word " * 17, "over 60 characters")):
         e = run({"from": i[0], "point": bad, "text": good})
         assert "point" not in e["hooks"] and good in e["text"] and any("insight point" in d and why in d for d in e["dropped"])
     for bad, why in (({"from": i[1], "text": good}, "shown in this email"), (good, "shown in this email"),
                      ({"from": i[0], "text": "It refuses 73 requests."}, "numbers not in its source"),
-                     ({"from": i[0], "text": "word " * 26}, "over 25 words")):
+                     ({"from": i[0], "text": "word " * 41}, "over 25 words")):
         e = run(bad)
         assert "INSIGHT" not in e["text"] and any(why in d for d in e["dropped"])
     story = {"paper": i[0], "headline": "Your coding agent may cross limits you never wrote down", "paragraphs": [{"text": "It refuses some requests."}]}
@@ -1029,7 +1029,7 @@ def test_todays_task_line_is_written_plainly_or_falls_back_to_the_whole_task(pat
     e = line("Do the first part and note what you see.")
     assert e["day"]["today"] == "Do the first part and note what you see"            # the Today page shows it too
     assert piece and f"TODAY'S TASK · ABOUT 30 MINUTES\nDo the first part and note what you see\n{piece}" in e["text"] and e["text"].count(piece) == 1    # told once
-    for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 12, "over 70")):
+    for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 18, "over 70")):
         e = line(bad)
         assert f"TODAY'S TASK · ABOUT 30 MINUTES\n{piece}" in e["text"] and any(why in x for x in e["dropped"]), (bad, e["dropped"])
 
@@ -1046,7 +1046,7 @@ def test_insider_terms_are_named_with_plainer_words_and_nothing_is_dropped(paths
 def test_a_story_is_two_short_paragraphs(paths):
     three = STORY | {"paragraphs": [{"text": "It failed."}, {"text": "It failed again."}, {"text": "And again."}]}
     assert len(daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": three})["hooks"]["story"]["paragraphs"]) == 2
-    long = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": STORY | {"paragraphs": [{"text": "It ran. " * 26}, {"text": "It failed."}]}})
+    long = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": STORY | {"paragraphs": [{"text": "It ran. " * 40}, {"text": "It failed."}]}})
     assert any("over 45 words" in d for d in long["dropped"])
 
 
@@ -1106,3 +1106,18 @@ def test_a_sources_own_title_is_tidied_and_one_story_gets_one_row():
     assert [(r["id"], r["others"]) for r in rows] == [("r0", ["https://e.org/2"]), ("r1", []), ("r3", ["https://e.org/4"])]
     both = daily.folded(items, [{"id": "r0"}, {"id": "r2"}])            # what the email shows keeps its own row
     assert [r["id"] for r in both] == ["r0", "r1", "r2", "r3", "r4"]
+
+
+def test_a_style_slip_keeps_the_insight_and_a_failed_morning_still_has_something_to_learn(paths, tmp_path, monkeypatch):
+    papers = {"t": [{"id": "1", "title": "A guard", "abstract": "It cut attacks by 40 percent.", "url": "https://e.org"}]}
+    run = lambda text, point="Write the limits down": daily.check_hooks({"lines": {"1": "It cut attacks."}, "insight": {"from": "1", "point": point, "text": text}}, papers, "", "")
+    kept, dropped = run("It cut the bad ones by a lot and " + "so on " * 11)                # 30 words: kept, and told to shorten
+    assert kept["insight"] and kept["point"] and any("over 25 words" in w for w in kept["weak"]) and not dropped
+    kept, dropped = run("It cut attacks by 90 percent and " + "so on " * 11)                 # long and wrong: a wrong number always goes
+    assert "insight" not in kept and any("numbers not in its source: 90" in d for d in dropped)
+    monkeypatch.setattr(daily, "MOVES", tmp_path)
+    m = {"plain": "Some tools approve their own actions. Tell yours what it may touch. Yours may differ.", "first_step": {"url": "u"}, "evidence": [{"url": "https://e.org/a"}]}
+    (tmp_path / "2026-12-28.json").write_text(json.dumps({"moves": [m]}))
+    assert daily.spare_insight({"date": "2026-12-28", "first_step": "u"}) == {
+        "point": "Some tools approve their own actions", "insight": "Tell yours what it may touch. Yours may differ.", "insight_url": "https://e.org/a"}
+    assert daily.spare_insight({"date": "2026-12-28", "first_step": "other"}) == daily.spare_insight({}) == {}
