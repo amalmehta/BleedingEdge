@@ -123,7 +123,7 @@ added before "compose" (`--to` on the compose command is accepted but no longer 
 
 ## Say whether you did the week's move
 
-Friday's email, the last step of the week's move, asks "Did you do this week's move?" Reply "did it",
+Friday's email, the last step of the week's project, asks "Did you do this week's project?" Reply "did it",
 "partly" or "not this week". The next morning's run records it in `data/private/MovesDone.csv`, on
 this Mac only, and the next Friday's email shows the count so far. A later reply replaces an earlier
 one. The moves are reviewed on 8 February 2027: fewer than 2 done means cutting them back or stopping.

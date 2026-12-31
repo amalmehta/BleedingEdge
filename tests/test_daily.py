@@ -178,7 +178,8 @@ def test_a_checked_story_leads_on_a_day_without_a_step(paths):
     t = e["text"]
     assert t.index("No robot finished") < t.index("THE IDEA") < t.index("ALSO NEW") < t.index("A second take.")
     assert html.index(">Learn<") < html.index("No robot finished") < html.index(">New papers") < html.index("Another")
-    assert "The idea" not in html and "A second take." not in html and "A flow paper" not in html      # the long parts are on the page
+    assert "The idea" not in html and "A flow paper" not in html                              # the long parts are on the page
+    assert html.index(">New papers") < html.index("Another") < html.index("A second take.")   # the first paper says what it found
     assert e["day"]["lead"] == STORY["headline"] and e["day"]["lead_paper"] == "2611.00001"
 
 
@@ -537,7 +538,7 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
 
 def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
     with_move(paths)
-    ask = "Did you do this week's move?"
+    ask = "Did you do this week's project?"
     fri, thu = (daily.compose(date(2026, 11, d), "", lambda url: EMPTY) for d in (27, 26))
     assert ask in fri["text"] and ask in fri["html"] and "done so far" not in fri["text"]
     assert thu["send"] and ask not in thu["text"] + thu["html"]
@@ -1137,3 +1138,16 @@ def test_a_day_without_a_project_falls_back_to_the_weeks_topic_in_plain_words(mo
     assert sat["point"] == "Humanoids that use their whole body" and sat["insight"].startswith("It is a robot.") and len(sat["insight"].split()) <= 40
     assert sun["insight"] == "Homes are cluttered." and sun["insight_url"] == "https://e.org/p"
     assert daily.spare_topic(date(2027, 1, 2), "unknown") == {}
+
+
+def test_only_the_first_story_of_a_block_says_what_happened():
+    items = [("https://a.example/1", "First headline", "Lab"), ("https://a.example/2", "Second headline", "Lab")]
+    h = "".join(daily.rows(items, 2, "", "What happened & why."))
+    assert h.index("First headline") < h.index("What happened &amp; why.") < h.index("Lab") < h.index("Second headline")
+    assert h.count("What happened") == 1
+    ups = [{"id": k, "url": f"https://a.example/{k}", "title": f"Story {k}", "source": "Lab"} for k in "ab"]
+    papers = {"small new": [{"id": k, "url": f"https://p.example/{k}", "title": f"Paper {k}"} for k in "cd"]}
+    said = {"b": "B happened.", "d": "D was found."}                                       # the explained one leads its block
+    h = daily.as_blocks(TUE, papers, "", [], "", "", {"lines": said}, {}, ups, ups)
+    assert h.index("Story b") < h.index("B happened.") < h.index("Story a") < h.index("Paper d") < h.index("D was found.") < h.index("Paper c")
+    assert "happened" not in daily.as_blocks(TUE, papers, "", [], "", "", {"lines": {}}, {}, ups, ups)

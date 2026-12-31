@@ -1164,17 +1164,19 @@ def block(label: str, body: list[str], small: str = "") -> list[str]:
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>", *body, "</div>"]
 
 
-def row(url: str, title: str, small: str = "", first: bool = False) -> str:
-    """One line of a block: a linked headline, with where it's from under it."""
+def row(url: str, title: str, small: str = "", first: bool = False, line: str = "") -> str:
+    """One line of a block: a linked headline, with where it's from under it. `line` says what happened, in a sentence or two."""
     return (f'<p style="margin:0;padding:{0 if first else 14}px 0 14px;{"" if first else f"border-top:1px solid {LINE};"}line-height:1.35">'
             f'<a href="{html.escape(url)}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{html.escape(title, quote=False)}</a>'
-            + (f'<br><span style="{SMALL}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>")
+            + (f'<span style="display:block;margin:8px 0;font-size:17px;line-height:1.5">{html.escape(line, quote=False)}</span>' if line else "<br>" if small else "")
+            + (f'<span style="{SMALL}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>")
 
 
-def rows(items: list[tuple[str, str, str]], total: int, site: str) -> list[str]:
-    """The first few of a block's lines, then a link to the rest."""
+def rows(items: list[tuple[str, str, str]], total: int, site: str, line: str = "") -> list[str]:
+    """The first few of a block's lines, then a link to the rest. Only the first says what happened (`line`, 2026-12-31):
+    a headline alone doesn't tell you why it matters, and a sentence under each was the dense list you couldn't read."""
     more = total - len(items[:ROWS])
-    return [row(*x, first=k == 0) for k, x in enumerate(items[:ROWS])] \
+    return [row(*x, first=k == 0, line="" if k else line) for k, x in enumerate(items[:ROWS])] \
         + ([f'<p style="margin:0">' + (f'<a href="{html.escape(site)}" style="{LINK};font-weight:600">{more} more →</a>' if site
                                        else f'<span style="{SMALL}">{more} more</span>') + "</p>"] if more > 0 else [])
 
@@ -1183,7 +1185,7 @@ def _short(d: str) -> str:
     return f"{date.fromisoformat(d):%-d %b}"
 
 
-ASK = "Did you do this week's move? Reply \"did it\", \"partly\" or \"not this week\"."
+ASK = "Did you do this week's project? Reply \"did it\", \"partly\" or \"not this week\"."
 FEEDBACK_TEXT = "Reply in your own words to see more or less of a topic."
 
 
@@ -1355,7 +1357,8 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
 
 def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), shown=(), strip=(), news=(), stories=(), ask="", missed=(),
               unmade="", week=None, preview="") -> str:
-    """The email you see (2026-12-31): the same blocks as the Today page, in the same order, with one short line an item.
+    """The email you see (2026-12-31): the same blocks as the Today page, in the same order, with one short line an item;
+    the first news story and the first paper also say what happened.
     The story, "Done when", the choices and each update's explanation are one tap away on the page."""
     e, ea = (lambda v: html.escape(v, quote=False)), html.escape
     story, lines, titles = hooks.get("story"), hooks.get("lines", {}), hooks.get("titles", {})
@@ -1401,12 +1404,12 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         told = [*told[:ROWS - 1], top]
     if told:
         total = len(releases) + len(news)
-        B += block("News", rows([(r["url"], r["title"], said(r)) for r in told], total, site), str(total))
+        B += block("News", rows([(r["url"], r["title"], said(r)) for r in told], total, site, lines.get(told[0]["id"], "")), str(total))
     new = [(t, p) for t, ps in papers.items() for p in ps if not story or p["id"] != story["paper"]]
     new = sorted((x for x in new if x[1]["id"] not in hooks.get("skip", [])), key=lambda x: x[1]["id"] not in lines)
     if new:
         total = sum(len(ps) for ps in papers.values()) - any(story and p["id"] == story["paper"] for ps in papers.values() for p in ps)
-        B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site), str(total))
+        B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site, lines.get(new[0][1]["id"], "")), str(total))
     if due:
         B += block("Deadlines", [
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0"><tr><td width="120" style="padding:6px 14px 6px 0;font-family:{SERIF};'
