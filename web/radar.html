@@ -214,6 +214,7 @@
         <details class="br-fold" id="td-why">
           <summary>Why</summary>
           <p data-draw="td-insight" data-source="days" data-field="insight"></p>
+          <p class="br-step-choices" data-draw="td-story" data-source="days" data-field="story"></p>
           <p id="td-from" data-draw="td-from"></p>
         </details>
       </div>
@@ -1013,6 +1014,7 @@
   dayText('td-date', 'date', (v) => long(window.brFmt.parse(v)));
   dayText('td-point', 'point', (v) => v);
   dayText('td-insight', 'insight', (v) => v);
+  dayText('td-story', 'story', (v) => v);
   dayText('td-papers', 'papers');
   dayText('td-updates-n', 'updates');
   // On a day you make something there's no short version and no choices: the task comes first, then the guess, as in the email.

@@ -109,6 +109,7 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
                      "bet": d.get("answer", {}).get("question", ""), "answer": d.get("answer", {}).get("text", ""),
                      "first": d.get("answer", {}).get("first", ""),
                      # A story about a move links its source here: it has no paper row to link from.
+                     "story": "\n\n".join((f"{x['label']}: " if x.get("label") else "") + x["text"] for x in d.get("story", {}).get("paragraphs", [])),
                      "lead_title": d.get("story", {}).get("title", ""), "lead_url": d.get("story", {}).get("url", "")})
         for k, t in enumerate(d["topics"]):
             for p in t["papers"]:

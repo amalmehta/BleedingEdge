@@ -6,6 +6,8 @@ This file tells the daily task how to write the words that pull you into the ema
 
 **Applied AI first (2026-12-15):** you work as an applied AI engineer now (`data/Profile.json`: agents and LLM apps, evals, post-training, serving). The email also lists what labs, tools and people published in the last two days ("From labs and tools"), and the Tuesday-to-Friday step comes from this week's first move when it has one. Write the lines for those updates for an applied AI engineer, not a robotics researcher.
 
+**What the reader sees (2026-12-31, "dense tiny / not easily categorized info"):** the email is short blocks, so most of what you write is read on today's page or in the plain-text version. The email itself shows only `point` and the insight's `text`, `today`, `how` and `question`, three news headlines and three paper headlines (`titles`, or the source's own), and yesterday's question with its answer. A headline has to make sense with nothing under it. Write the rest just as carefully: it opens with a tap.
+
 **The rule that wins every conflict:** pull comes from a clear idea and a real question, never from overselling. Write nothing the paper's abstract, its figure caption or the step piece doesn't say. The "flags are long shots" line at the bottom stays, untouched.
 
 ## When

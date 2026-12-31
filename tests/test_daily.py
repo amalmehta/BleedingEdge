@@ -175,8 +175,10 @@ def test_a_checked_story_leads_on_a_day_without_a_step(paths):
     assert "FLOW POLICIES · A TOPIC YOU WATCH" not in e["text"] and "YOUR PICK · FLOW POLICIES" in e["text"]
     assert "and the winners in one place lost in the next" in e["html"].split("</div>")[0]      # the inbox preview
     html = e["html"]
-    assert html.index("No robot finished") < html.index("The idea") < html.index("Also new") < html.index("A second take.")
-    assert html.count("A flow paper") == 1                       # the story's paper isn't listed again
+    t = e["text"]
+    assert t.index("No robot finished") < t.index("THE IDEA") < t.index("ALSO NEW") < t.index("A second take.")
+    assert html.index(">Learn<") < html.index("No robot finished") < html.index(">New papers") < html.index("Another")
+    assert "The idea" not in html and "A second take." not in html and "A flow paper" not in html      # the long parts are on the page
     assert e["day"]["lead"] == STORY["headline"] and e["day"]["lead_paper"] == "2611.00001"
 
 
@@ -202,8 +204,8 @@ def test_on_a_step_day_the_story_must_be_the_picks_paper(paths):
     e = daily.compose(TUE, "", f, hooks=hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Why a robot hand has to imagine the object"
     assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "\nFlow policies" in e["text"]
-    assert f'<span style="{daily.CHOICE}">③ World model</span>' in e["html"]
-    assert "① Geometry" in e["html"] and "Check Table 3" not in e["html"] and "check Table 3." in e["html"]
+    assert "① Geometry   ② Tokens   ③ World model" in e["text"] and "① Geometry" not in e["html"]
+    assert "Read section 1 and check a table" in e["html"] and "check Table 3." in e["html"]
     assert e["draft"]["story_paper"]["title"] == "The pick paper"
 
 
@@ -263,13 +265,8 @@ def test_a_story_figure_is_one_the_paper_has(paths):
     page = '<figure><img src="2611.00001v1/f.png"><figcaption>Figure 3: Success at each of 124 sites.</figcaption></figure>'
     f = lambda url: page if url.startswith("https://arxiv.org/html/2611.00001") else fetch_map(HOOKED)(url)
     good = STORY | {"figure": 0, "caption": "Each bar is one of 124 sites."}
-    saved = {"path": "/x/figure.png", "filename": "figure.png", "mimeType": "image/png", "sha256": "0" * 64}
-    e = daily.compose(SAT, "", f, hooks={"story": good}, image=lambda url: saved if url.endswith("/f.png") else None)
-    # Gmail's send tool removes images that aren't attached: the plain html links to it, html_figure attaches it.
-    assert "<img" not in e["html"] and "See figure 3 →" in e["html"] and "Figure 3 of the paper" in e["text"]
-    assert '<img src="cid:att0"' in e["html_figure"] and e["attachments"] == [saved | {"inline": True}]
-    lost = daily.compose(SAT, "", f, hooks={"story": good})               # the image couldn't be read
-    assert lost["html_figure"] == "" and lost["attachments"] == [] and "See figure 3 →" in lost["html"]
+    e = daily.compose(SAT, "", f, hooks={"story": good})
+    assert "Figure 3 of the paper" in e["text"] and "<img" not in e["html"] and e["html_figure"] == "" and e["attachments"] == []
     e = daily.compose(SAT, "", f, hooks={"story": STORY | {"figure": 4, "caption": "x"}})
     assert "story figure: no figure 4 in the paper's list" in e["dropped"] and "<img" not in e["html"] and "story" in e["hooks"]
 
@@ -283,10 +280,10 @@ def test_tomorrows_question_is_carried_to_the_next_day(paths):
     assert daily.thread(date(2026, 11, 27)) == ""                         # only the day after
 
 
-def test_the_site_link_sits_at_the_top(paths):
+def test_the_email_links_to_todays_page(paths):
     e = daily.compose(TUE, "https://site", lambda url: EMPTY)
     assert e["text"].splitlines()[1] == "Today's page: https://site"
-    assert e["html"].index("Today's page") < e["html"].index("Today's task · about 30 minutes")
+    assert "Today's page: the details →" in e["html"] and "Today's page" not in daily.compose(TUE, "", lambda url: EMPTY)["html"]
 
 
 def test_sent_saves_the_day_for_the_website(paths, monkeypatch):
@@ -426,12 +423,10 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     story_hooks = {"story": story, "today": "Do the first piece"}
     e = daily.compose(TUE, "", f, hooks=story_hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
-    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "Day 1 of 4 · Cheat your tests" in e["html"] and "Read the source: s1.example" in e["text"]
-    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and e["html"].count("Cheat it") == 1
+    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "30 min · day 1 of 4" in e["html"] and "Read the source: s1.example" in e["text"]
+    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and "Cheat it" not in e["html"]
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
-    four = daily.compose(TUE, "", f, hooks={"story": story | {"sketch": ["Write a test", "Cheat it", "Fix it", "Run it"]}})["html"]
-    assert four.count("<tr><td width=\"28\"") == 4 and four.index(">1</td>") < four.index("Write a test") < four.index(">4</td>") < four.index("Run it")
     long = daily.compose(TUE, "", f, hooks=story_hooks | {"story": story | {"sketch": ["one two three four five six", "b"]}})
     assert "sketch" not in long["hooks"]["story"] and long["dropped"] == ["story sketch 1: over 5 words (it has 6)"]
 
@@ -496,7 +491,7 @@ def test_a_day_you_make_something_leads_with_the_task(paths):
     assert "Make a repo & write 10 requests for it.\nDone when: you have a list of 10 requests.\nGuess first: How many will trip your agent?\nThis week's project: h.example/start" in e["text"]
     assert e["dropped"] == []
     h = e["html"]
-    assert h.count("Make a repo &amp; write 10") == 1 and h.index("Make a repo") < h.index("Done when:") < h.index("Guess first:")
+    assert h.count("Make a repo &amp; write 10") == 1 and h.index("Make a repo") < h.index("Guess first:") and "Done when:" not in h
     assert e["day"]["step"] == piece and e["day"]["how"] == ""                      # the Today page shows the whole piece
     riddle = tue(question="Which word changed?", choices=["my", "stale"])
     assert riddle["dropped"][0].startswith("question: today's piece has you make") and "Which word" not in riddle["text"]
@@ -537,8 +532,7 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
     assert daily.week_strip(daily.week_steps(date(2026, 11, 26)), date(2026, 11, 26)) == [
         ("✓", "Tue", "Set up"), ("–", "Wed", ""), ("●", "Thu", "Cheat it"), ("○", "Fri", "")]
     e = daily.compose(date(2026, 11, 26), "", lambda url: EMPTY)
-    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "Day 3 of 4 · Cheat your tests" in e["html"]
-    assert e["html"].count(f"border-top:5px solid {daily.MARK}") == 2 and e["html"].count(f"border-top:5px solid {daily.LINE}") == 2   # Wed was missed
+    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "30 min · day 3 of 4" in e["html"]
 
 
 def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
@@ -682,7 +676,7 @@ def test_the_days_biggest_post_is_shown_even_when_the_task_leaves_it_out(paths):
     pick = lambda *ids, **kw: {"updates": [{"id": x} | kw for x in ids]}
     e = daily.compose(SAT, "https://site", hn(2049), hooks=pick(i[0]))
     assert e["release_ids"] == [i[0], i[4]] and "[Most discussed] New LLM number 4 (Hacker News · 2049 points)" in e["text"]
-    assert "Discussion: https://news.ycombinator.com/item?id=4" in e["text"] and ">discussion</a>" in e["html"] and "and 3 more" in e["text"]
+    assert "Discussion: https://news.ycombinator.com/item?id=4" in e["text"] and "New LLM number 4" in e["html"] and "and 3 more" in e["text"]
     assert e["subject"] == "BleedingEdge: New LLM number 0" and daily.UNREAD in e["text"]
     page = lambda url: "<article><p>" + "Real words about a model. " * 60 + "</p></article>"
     read = daily.compose(SAT, "", hn(2049), hooks=pick(i[0]), page=page)["text"]
@@ -755,7 +749,7 @@ def test_a_paper_gets_a_plain_headline_with_its_own_title_below(paths):
     e = run({"2611.00001": "Robots failed at every site"})
     assert e["dropped"] == [] and "- Robots failed at every site\n  No policy finished.\n  Paper: A flow paper\n" in e["text"]
     assert e["subject"] == "BleedingEdge: Robots failed at every site"
-    assert e["html"].index("Robots failed at every site") < e["html"].index("A flow paper") and "Paper: Another" not in e["text"]
+    assert "Robots failed at every site" in e["html"] and "A flow paper" not in e["html"] and "Paper: Another" not in e["text"]
     assert [(p["title"], p["plain"]) for t in e["day"]["topics"] for p in t["papers"]] == [("A flow paper", "Robots failed at every site"), ("Another", "")]
     told = run({"2611.00001": "Robots failed at every site"}, story=STORY)
     assert any("title 2611.00001: only for" in d for d in told["dropped"])                               # it's the story already
@@ -801,21 +795,11 @@ def test_topics_carry_a_text_trend_with_the_record_beside_it(paths):
     assert t.index("Flags are long shots") < t.index("▁▃▇")
 
 
-def test_a_figure_is_saved_only_if_it_is_an_image(paths, monkeypatch):
-    import io
-    body = {"v": b"\x89PNG..."}
-    monkeypatch.setattr(daily.urllib.request, "urlopen", lambda req, timeout: io.BytesIO(body["v"]))
-    got = daily.get_image("https://arxiv.org/html/x/f.png")
-    assert got["mimeType"] == "image/png" and (paths / "figure.png").read_bytes() == body["v"]
-    body["v"] = b"<html>not found"
-    assert daily.get_image("https://arxiv.org/html/x/f.png") is None
-
-
 def test_topic_headings_use_the_plain_name_and_the_data_keeps_the_real_phrase(paths, monkeypatch):
     monkeypatch.setattr(daily, "plain_names", lambda: {"flow policies": "Robot control by flow matching"})
     e = daily.compose(TUE, "https://site", fetch_map({"flow policies": feed(("2611.1", "A paper")), "b": feed(("2611.2", "B paper"))}))
     assert "YOUR PICK: ROBOT CONTROL BY FLOW MATCHING (flow policies)" in e["text"]
-    assert "Your pick: Robot control by flow matching" in e["html"] and ">flow policies</span>" in e["html"]
+    assert "Robot control by flow matching" in e["html"] and "flow policies" not in e["html"]
     assert e["draft"]["papers"][0]["topic"] == "flow policies"
     assert {p["topic"] for p in e["day"]["topics"]} == {"flow policies", "b"}
 
@@ -835,7 +819,7 @@ def test_news_alone_sends_and_the_task_picks_merges_or_drops_it(paths, monkeypat
     assert e["release_ids"] == ["r0", "r1", "r2"] and [n["id"] for n in e["draft"]["news"]] == ["r0", "r1", "r2", "r3", "r4"]
     assert [r["kind"] for r in e["day"]["releases"]] == ["news"] * 5      # today's page lists them all
     e = compose({"news": [{"id": "r3", "also": ["r4"]}, {"id": "gone"}], "lines": {"r3": "It makes test tools.", "r4": "It raised 9 million."}})
-    assert "Company D" in e["html"] and "also covered by 1 other" in e["html"] and "Company A" not in e["html"]
+    assert "Company D" in e["html"] and "also covered by 1 other" in e["text"] and "Company A" not in e["html"]
     assert e["release_ids"] == ["r3", "r4"]
     assert any("news 'gone'" in d for d in e["dropped"]) and any("numbers not in its source: 9" in d for d in e["dropped"])
     assert "IN THE NEWS" not in compose({"news": []})["text"]
@@ -970,7 +954,7 @@ def test_a_bet_on_your_own_work_is_followed_up(paths):
     ask()
     e = wed(lines={})
     assert "YESTERDAY'S BET\nHow many will you find?\n" + daily.OWN_BET + "\nNot done yet? Start with this piece: Write 10 requests." in e["text"]
-    assert "<b>Not done yet?</b> Start with this piece: Write 10 requests." in e["html"]
+    assert "Yesterday's guess" in e["html"] and daily.OWN_BET in e["html"]
     assert e["day"]["answer"] == {"question": "How many will you find?", "text": daily.OWN_BET, "first": "Write 10 requests."}
     assert e["day"]["step_url"] == repo
     said = wed(answer={"why": "Most of them name a file."})["text"]                 # the task did find an answer
@@ -1009,13 +993,12 @@ def test_a_second_run_the_same_day_sends_nothing(paths):
 def test_the_email_keeps_its_design_rules():
     code = open(daily.__file__).read()
     code = code[code.index("INK, MUTED, LINE"):]
-    assert set(re.findall(r"font-size:(\d+)px", code)) <= {"1", "13", "16", "18", "20", "30"}       # 1 is the empty cell of the week's bar
-    assert set(re.findall(r"font-size:\{(\d+) if .*? else (\d+)\}px", code)) == {("20", "30")}
+    assert set(re.findall(r"font-size:(\d+)px", code)) == {"15", "17", "18", "20", "28"}      # nothing smaller (2026-12-31: "dense tiny")
 
     def light(c):
         v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         return sum(k * (x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4) for k, x in zip((.2126, .7152, .0722), v))
-    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.MARK):
+    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.MARK, daily.SAND):
         assert (light(daily.PAGE) + .05) / (light(c) + .05) >= 4.5, c
 
 
@@ -1087,3 +1070,17 @@ def test_a_model_name_with_a_space_is_not_a_statistic():
 
 def test_one_sentence_keeps_the_looser_grade():
     assert daily.prose_limit("One sentence here.") == daily.EMAIL_GRADE and daily.prose_limit("One here. Two here.") == daily.PROSE_GRADE
+
+
+def test_the_email_is_short_labelled_blocks(paths, monkeypatch):
+    """2026-12-31: "impossible to look at ... dense tiny / not easily categorized info"."""
+    with_move(paths)
+    monkeypatch.setattr(daily, "new_news", lambda day, fetch: [story(i, f"Company {c} raises money") for i, c in enumerate("ABCDE")])
+    papers = feed(*((f"2611.0000{i}", f"Paper {i}") for i in range(5)))
+    e = daily.compose(TUE, "https://site", fetch_map({"flow policies": papers}), hooks={
+        "story": {"paper": "move", "headline": "Your tests may be easy to cheat", "paragraphs": [{"text": "A long paragraph of the story."}]}, "today": "Do the first piece"})
+    h = e["html"]
+    at = [h.index(f">{x}") for x in ("Learn", "Do <", "News <", "New papers <")]
+    assert at == sorted(at) and "A long paragraph" not in h and "A long paragraph" in e["text"]
+    assert h.count("raises money") == daily.ROWS and "2 more →" in h.split("New papers <")[0] and h.count(">Paper ") == daily.ROWS
+    assert e["day"]["story"]["paragraphs"][0]["text"] == "A long paragraph of the story."       # the page shows it under "Why"
