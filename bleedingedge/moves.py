@@ -37,7 +37,7 @@ from urllib.parse import urlparse
 
 from . import brief as br
 from . import latest
-from .daily import LIMITS, NAMES, NUM, PROSE_GRADE, REFS, numbers, terms
+from .daily import LIMITS, NAMES, NUM, REFS, numbers, prose_limit, terms
 from .harness import HYPE, grade
 from .http import ROOT
 
@@ -176,8 +176,8 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
             bad.append(f"insight: numbers not in its source: {', '.join(sorted(numbers(text) - numbers(below[about])))}")
         if len(NUM.findall(REFS.sub("", NAMES.sub("", text)))) > 1:
             bad.append("insight: more than one number")
-        if grade(text) > PROSE_GRADE:
-            bad.append(f"insight: reads at grade {grade(text):.1f} (at most {PROSE_GRADE:.0f}): shorter sentences, plainer words")
+        if grade(text) > prose_limit(text):
+            bad.append(f"insight: reads at grade {grade(text):.1f} (at most {prose_limit(text):.0f}): shorter sentences, plainer words")
         if kept["moves"] and len(words(text) & words(kept["moves"][0]["move"])) > .6 * len(words(text)):
             bad.append("insight: repeats the first move; say what the week changed")
     dropped += [f"{b} (the brief opens without one)" for b in bad]

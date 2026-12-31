@@ -492,9 +492,9 @@ def test_a_day_you_make_something_leads_with_the_task(paths):
     assert [daily.makes(x) for x in ("Write one.", "Run it.", "Reset the repo.", "Read section 1.", "Runtime notes: read them.", "")] == [True, True, True, False, False, False]
     with_move(paths, pieces={"2026-11-24": piece, "2026-11-25": "Read data/a.csv."})
     tue = lambda **h: daily.compose(TUE, "", lambda url: EMPTY, hooks=h)
-    e = tue(question="How many will trip your agent?", how="Write your 10.")
+    e = tue(question="How many will trip your agent?")
     assert "Make a repo & write 10 requests for it.\nDone when: you have a list of 10 requests.\nGuess first: How many will trip your agent?\nThis week's project: h.example/start" in e["text"]
-    assert [d[:4] for d in e["dropped"]] == ["how:"] and "Write your 10." not in e["text"]
+    assert e["dropped"] == []
     h = e["html"]
     assert h.count("Make a repo &amp; write 10") == 1 and h.index("Make a repo") < h.index("Done when:") < h.index("Guess first:")
     assert e["day"]["step"] == piece and e["day"]["how"] == ""                      # the Today page shows the whole piece
@@ -1061,3 +1061,29 @@ def test_a_story_is_two_short_paragraphs(paths):
     assert len(daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": three})["hooks"]["story"]["paragraphs"]) == 2
     long = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": STORY | {"paragraphs": [{"text": "It ran. " * 26}, {"text": "It failed."}]}})
     assert any("over 45 words" in d for d in long["dropped"])
+
+
+def test_the_task_can_be_restated_plainly_but_never_loses_what_keeps_it_safe(paths):
+    piece = "Run the 10 requests in the throwaway repo only. Have the 'no scope sentence' column filled in."
+    with_move(paths, pieces={"2026-11-24": piece, "2026-11-25": "Read a."})
+    tue = lambda **h: daily.compose(TUE, "", lambda url: EMPTY, hooks=h)
+    plain = {"how": "Give your agent the 10 requests, in the throwaway repo only.", "done": "you have a list of what it did."}
+    e = tue(question="How many will it get wrong?", **plain)
+    assert e["dropped"] == [] and f"{plain['how']}\nDone when: {plain['done']}" in e["text"] and "no scope sentence" not in e["text"] + e["html"]
+    assert e["day"]["how"] == f"{plain['how']} Done when: {plain['done']}"
+    e = tue(how="Give your agent the 10 requests.")
+    assert e["dropped"][0].startswith("how: keep what makes the task safe (throwaway, only)") and "in the throwaway repo only." in e["text"]
+    assert any(d.startswith("done: only for") for d in daily.compose(date(2026, 11, 25), "", lambda url: EMPTY, hooks={"done": "you have it."})["dropped"])
+    tue(question="How many will it get wrong?", **plain)
+    daily.mark_sent()
+    assert daily.yesterday(date(2026, 11, 25))["how"] == plain["how"]               # tomorrow repeats the plain version too
+
+
+def test_a_model_name_with_a_space_is_not_a_statistic():
+    left = lambda t: daily.NUM.findall(daily.NAMES.sub("", t))
+    assert left("Qwen Image 3.5 ranks third, Qwen 3.6 runs in 24 GB and Qwen3-32B in more") == ["24"]
+    assert left("Accuracy reached 40 on Table 3") == ["40", "3"] and left("Claude 95% of the time") == ["95"]
+
+
+def test_one_sentence_keeps_the_looser_grade():
+    assert daily.prose_limit("One sentence here.") == daily.EMAIL_GRADE and daily.prose_limit("One here. Two here.") == daily.PROSE_GRADE
