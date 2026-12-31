@@ -998,8 +998,11 @@ def test_the_email_keeps_its_design_rules():
     def light(c):
         v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         return sum(k * (x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4) for k, x in zip((.2126, .7152, .0722), v))
-    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.MARK, daily.SAND):
-        assert (light(daily.PAGE) + .05) / (light(c) + .05) >= 4.5, c
+    ratio = lambda bg, c: (light(bg) + .05) / (light(c) + .05)
+    for c in (daily.INK, daily.MUTED, daily.ACCENT, daily.MARK):
+        assert ratio(daily.PAGE, c) >= 4.5, c
+    for name, (_, label, tint) in daily.HUES.items():                 # text reads on its block's tint, and on white without it
+        assert all(ratio(bg, c) >= 5 for bg in (tint, "#ffffff") for c in (label, daily.INK, daily.MUTED, daily.ACCENT)), name
 
 
 def test_todays_task_and_the_nearest_deadline_come_before_the_story(paths):

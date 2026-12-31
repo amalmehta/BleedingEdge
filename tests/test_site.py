@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -195,4 +196,16 @@ def test_the_first_view_is_labelled_blocks_with_the_details_folded():
         assert f'class="br-label">{label}' in today
     for folded in ("td-insight", "td-step", "td-question", "td-answer", "td-next"):         # long text sits inside a <details>
         before = today[:today.index(f'data-draw="{folded}"')]
+        assert before.count("<details") > before.count("</details>"), folded
+
+
+def test_each_kind_of_block_has_its_own_colour_and_the_lower_half_is_blocks_too():
+    page = (site.br.ROOT / "web" / "radar.html").read_text()
+    hues = re.findall(r"^#td-(updates|papers|dl|bet)[^{]*\{ --c: (#\w+); \}", page, re.M)
+    assert len(hues) == 4 and len({c for _, c in hues}) == 4
+    for part in ("pick", "history", "cooling", "picks-section"):
+        assert f'<section class="br-block" id="{part}"' in page
+    low = page[page.index('id="radar"'):page.index('id="definitions"')]
+    for folded in ("pick-plain", "plain", "chart-repos", "sel-scores", "chg-new-names"):
+        before = low[:low.index(f'data-draw="{folded}"')]
         assert before.count("<details") > before.count("</details>"), folded

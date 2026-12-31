@@ -2,32 +2,27 @@
 <style>
 .br {
   --br-tint: #5FA9B5; --br-mark-raw: #12807F; --br-second-raw: #B07A20;
-  --br-paper: color-mix(in oklab, var(--color-bg, Canvas) 91%, var(--br-tint));
-  --br-sheet: color-mix(in oklab, var(--color-panel, Canvas) 95%, var(--br-tint));
-  --br-ink: color-mix(in oklab, var(--color-fg) 88%, #12343B);
-  --br-soft: color-mix(in oklab, var(--color-fg-muted, GrayText) 82%, #1F5A66);
+  --br-paper: color-mix(in oklab, var(--color-bg, Canvas) 94%, var(--br-tint));
+  --br-sheet: var(--color-panel, Canvas);
+  --br-ink: var(--color-fg);
+  --br-soft: color-mix(in oklab, var(--color-fg) 72%, var(--color-bg, Canvas));
   --br-line: color-mix(in oklab, var(--color-border-line, GrayText) 75%, var(--br-mark-raw));
-  --br-mark: color-mix(in oklab, var(--color-fg) 35%, var(--br-mark-raw));
+  --br-mark: color-mix(in oklab, var(--color-fg) 25%, #0E8F88);
   --br-bar: var(--br-mark-raw); --br-bar2: var(--br-second-raw);
   --br-wash: color-mix(in oklab, var(--br-mark-raw) 14%, transparent);
   display: grid; gap: var(--cds-gap-xl); color: var(--br-ink); font-family: var(--font-anthropic-sans);
   background: var(--br-paper); border-radius: 18px; padding: clamp(18px, 4vw, 44px); line-height: 1.6; }
 .br-head { display: grid; gap: var(--cds-gap-xs); }
 .br-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.35); line-height: 1.1; margin: 0; text-wrap: balance; }
-.br-lede { margin: 0; max-width: 65ch; }
-.br-caveat { margin: 0; max-width: 65ch; color: var(--br-soft); font-size: var(--cds-font-size-caption); }
 .br a { color: inherit; text-decoration-color: var(--br-mark); text-underline-offset: 3px; }
 .br-links a { color: var(--br-mark); }
 .br-h2 { font-family: var(--font-anthropic-serif); font-size: calc(var(--cds-font-size-heading) * 1.2); font-weight: 400; margin: 0; }
 .br-help { margin: 0; color: var(--br-soft); font-size: var(--cds-font-size-caption); max-width: 65ch; }
 .br-card { background: var(--br-sheet); box-shadow: 0 1px 0 var(--br-line); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-sm); }
 .br-eyebrow { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-mark); letter-spacing: 0.02em; }
-.br-pick-topic { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
 .br-pick-what { margin: 0; max-width: 60ch; font-size: 1.08em; }
-.br-test { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-meter { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; max-width: 360px; }
 .br-meter > div { height: 100%; }
-.br-section { display: grid; gap: var(--cds-gap-md); }
 .br-explore { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; }
 @media (max-width: 760px) { .br-explore { grid-template-columns: minmax(0, 1fr); } }
 .br-list { display: grid; gap: 2px; background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: 4px; }
@@ -49,25 +44,19 @@
 .br-more[open] > summary { padding-bottom: 2px; }
 .br-detail { display: grid; gap: var(--cds-gap-md); min-width: 0; }
 .br-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cds-gap-sm); }
-.br-sel { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); margin: 0; }
 .br-tag { font-size: var(--cds-font-size-caption); padding: 1px 10px; border-radius: 999px; background: var(--br-wash); color: var(--br-mark); }
 .br-tag:empty { display: none; }
-.br-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--cds-gap-sm); }
-.br-stat { display: grid; gap: 2px; }
-.br-stat-label { font-size: var(--cds-font-size-caption); color: var(--br-soft); }
-.br-stat-value { font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
 .br-fig { margin: 0; display: grid; gap: 4px; }
 .br-fig-title { font-size: var(--cds-font-size-caption); color: var(--br-soft); margin: 0; }
 .br-chart { position: relative; min-height: 170px; }
 .br-chart-sm { position: relative; min-height: 110px; }
 .br-chart svg text, .br-chart-sm svg text { fill: var(--cds-text-secondary); font-size: 12px; font-family: var(--font-anthropic-sans); }
 .br-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
-.br-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin: 0; }
+.br-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); margin: 0; }
 .br-plain { display: grid; gap: var(--cds-gap-xs); max-width: 65ch; }
 .br-plain p { margin: 0; }
 .br-plain-label { font-size: var(--cds-font-size-caption); color: var(--br-soft); }
 .br-sources { font-size: var(--cds-font-size-caption); color: var(--br-soft); }
-.br-scores { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); font-variant-numeric: tabular-nums; }
 .br-tablewrap { overflow-x: auto; }
 .br-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
 .br-table th, .br-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--br-line); vertical-align: middle; }
@@ -75,16 +64,9 @@
 .br-table select { font: inherit; }
 .br-ok { color: var(--color-ok); }
 .br-bad { color: var(--color-bad); }
-.br-foot { color: var(--br-soft); font-size: var(--cds-font-size-caption); max-width: 65ch; }
-.br-foot summary { cursor: pointer; }
-.br-foot dl { display: grid; gap: var(--cds-gap-xs); }
-.br-foot dt { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
-.br-foot dd { margin: 0 0 var(--cds-gap-xs); }
 
 /* Phone and home-screen use */
 .br { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-.br-changed > summary { padding-left: 0; }
-.br-changed { margin: 0; max-width: 65ch; font-size: var(--cds-font-size-caption); }
 .br-side { display: grid; gap: var(--cds-gap-sm); min-width: 0; }
 .br-filter { font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-ink); background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: 8px 10px; width: 100%; box-sizing: border-box; }
 .br-filter:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 1px; }
@@ -128,39 +110,66 @@
 .br-today p { margin: 0; }
 .br-today-date { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
 .br-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 18px; }
-.br-block { background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
-.br-label { margin: 0; font-family: var(--font-anthropic-sans); font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--br-mark); }
+/* 2026-12-31, "improve color scheme too (readability, clarity, but not boring)": one hue per kind of thing. --c is the hue;
+   labels mix it with the text colour, so they read in light and dark. Learn and Do are solid, with fixed text colours. */
+.br-block { --c: #0E8F88; --c-text: color-mix(in oklab, var(--color-fg) 32%, var(--c)); background: color-mix(in oklab, var(--br-sheet) 93%, var(--c)); border: 1px solid color-mix(in oklab, var(--br-sheet) 70%, var(--c)); border-top: 6px solid var(--c); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.br-label { margin: 0; font-family: var(--font-anthropic-sans); font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--c-text, var(--br-mark)); }
 .br-label i { font-style: normal; }
-.br-label span { font-weight: 400; opacity: 0.8; margin-left: 4px; }
+.br-label span { font-weight: 400; color: var(--br-soft); margin-left: 4px; }
 .br-big { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: clamp(28px, 3.4vw, 36px); line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
-.br-learn { background: #0f5f5e; border-color: #0f5f5e; color: #fff; }
-.br-learn .br-label { color: #c5ecea; }
-.br-learn a { text-decoration-color: #c5ecea; }
-.br-do { background: color-mix(in oklab, var(--br-sheet) 84%, var(--br-second-raw)); border-color: color-mix(in oklab, var(--br-sheet) 50%, var(--br-second-raw)); }
-.br-do .br-label { color: color-mix(in oklab, var(--color-fg) 50%, var(--br-second-raw)); }
+#td-updates { --c: #4457E8; }
+#td-papers, #history { --c: #A63DB8; }
+#td-dl, #cooling { --c: #E0492F; }
+#td-bet, #picks-section { --c: #1C86C7; }
+.br-learn { background: #075E5C; border-color: #075E5C; color: #fff; }
+.br-learn .br-label { color: #8FF0DF; }
+.br-learn a { text-decoration-color: #8FF0DF; }
+.br-do { background: #FFC63D; border-color: #FFC63D; color: #241A00; }
+.br-do .br-label, .br-do .br-label span { color: #5C3D00; }
+.br-do a { text-decoration-color: #5C3D00; }
 .br-fold > summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 4px 0; }
 .br-block h2, .br-block > p { margin: 0; }
-#pick { font-size: 18px; }
+.br-low { display: grid; gap: 18px; margin-top: 12px; }
+.br-low, #pick, #history, #cooling, #picks-section { font-size: 18px; line-height: 1.5; }
+.br-low p, #history p, #picks-section p { margin: 0; }
+.br-nums { display: flex; flex-wrap: wrap; gap: 14px 36px; }
+.br-nums p { max-width: 13rem; line-height: 1.35; }
+.br-nums b { display: block; font-family: var(--font-anthropic-serif); font-size: 34px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#history .br-big { font-size: 26px; }
+.br-links { font-size: 17px; font-weight: 600; }
+#cooling .br-fold { padding-left: 8px; }
+#history .br-grow { background: color-mix(in oklab, var(--br-sheet) 82%, var(--c)); }
+#history .br-grow > span { background: var(--c); }
+#history .br-item[aria-pressed="true"] { background: color-mix(in oklab, var(--br-sheet) 84%, var(--c)); box-shadow: inset 4px 0 0 var(--c); }
+#history .br-tag { background: color-mix(in oklab, var(--br-sheet) 82%, var(--c)); color: var(--br-ink); }
+#cooling .br-cool-chg { color: var(--c-text); }
+#history .br-list, #cooling .br-cool { background: none; border: 0; padding: 0; max-width: none; }
+#history .br-item, #cooling .br-cool-btn { font-size: 17px; padding: 10px 8px; }
+#history .br-more > summary { font-size: 17px; font-weight: 600; color: var(--br-ink); }
+.br-table { font-size: 16px; }
+.br-about dl { max-width: 65ch; } .br-about dt { font-weight: 600; color: var(--br-ink); } .br-about dd { margin: 0 0 12px; }
 .br-fold > .br-plain, .br-fold > .br-meter { margin-top: 10px; }
+.br-today .br-fold > p + p, .br-fold > p + p { margin-top: 10px; }
 .br-fold > p { margin-bottom: 0; max-width: 60ch; margin-top: 10px; }
 .br-fold > summary:focus-visible, .br-row > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
 .br-about { color: var(--br-soft); font-size: 16px; }
 .br-rows { list-style: none; margin: 0; padding: 0; }
-.br-row { border-top: 1px solid var(--br-line); }
+.br-row { border-top: 1px solid color-mix(in oklab, var(--br-sheet) 72%, var(--c)); }
 .br-row:first-child { border-top: 0; }
 .br-row > summary, .br-row > a, .br-row > .br-row-plain { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 14px 0; text-decoration: none; color: inherit; list-style: none; }
 .br-row > summary { cursor: pointer; }
 .br-row > summary::-webkit-details-marker { display: none; }
-.br-row > summary::after { content: "+"; font-size: 26px; line-height: 1; color: var(--br-mark); }
+.br-row > summary::after { content: "+"; font-size: 26px; line-height: 1; color: var(--c-text); }
 .br-row[open] > summary::after { content: "–"; }
-.br-row > a::after { content: "↗"; color: var(--br-mark); }
+.br-row > a::after { content: "↗"; color: var(--c-text); }
 .br-row-t { font-weight: 600; font-size: 19px; line-height: 1.35; overflow-wrap: anywhere; }
 .br-row-body { display: grid; gap: 10px; padding: 0 0 18px; max-width: 62ch; }
 .br-row-body .br-row-t { font-size: 18px; }
 .br-row > .br-days { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.br-days b, .br-nums b { color: var(--c-text); }
 .br-days b { white-space: nowrap; font-family: var(--font-anthropic-serif); font-size: 28px; line-height: 1; }
 .br-days b small { display: block; font: 400 15px/1.3 var(--font-anthropic-sans); color: var(--br-soft); }
-@media (hover: hover) { .br-row > a:hover .br-row-t, .br-row > summary:hover .br-row-t { text-decoration: underline; text-decoration-color: var(--br-mark); text-underline-offset: 4px; } }
+@media (hover: hover) { .br-row > a:hover .br-row-t, .br-row > summary:hover .br-row-t { text-decoration: underline; text-decoration-color: var(--c); text-underline-offset: 4px; } }
 @media (max-width: 560px) { .br-block { padding: 18px; } .br-today { gap: 14px; } }
 .br-today-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
 .br-daynav { display: flex; gap: 4px; }
@@ -260,34 +269,35 @@
     </details>
   </section>
 
-  <section class="br-head" id="radar" aria-labelledby="radar-h">
-    <h2 class="br-h2" id="radar-h">Robotics radar</h2>
-    <p class="br-lede">Robotics topics heating up on arXiv and GitHub, rescored every Monday. In the brief of <span data-draw="week" data-source="this_week" data-field="week" data-row="0">—</span>, <b data-draw="n-early" data-source="this_week" data-field="early" data-row="0">—</b> topics were early and <b data-draw="n-consensus" data-source="this_week" data-field="consensus" data-row="0">—</b> had reached the crowd.</p>
-    <details class="br-changed br-more" id="changed">
-      <summary>Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>: <span><b data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</b> new on the list, <b data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</b> dropped off</span></summary>
-      <p class="br-help">New: <span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span></p>
-      <p class="br-help">Dropped off: <span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span></p>
-    </details>
-    <p class="br-caveat" id="record">Read every flag as a long shot: in the backtest, <span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span> flagged robotics topics took off within a year. That is about as often as picking topics out of a hat. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
+  <section class="br-low" id="radar" aria-labelledby="radar-h">
+    <h2 class="br-today-date" id="radar-h">Robotics radar</h2>
+    <div class="br-block">
+      <p class="br-label">This week <span>brief of <i data-draw="week" data-source="this_week" data-field="week" data-row="0">—</i></span></p>
+      <div class="br-nums">
+        <p><b data-draw="n-early" data-source="this_week" data-field="early" data-row="0">—</b> topics growing early</p>
+        <p><b data-draw="n-consensus" data-source="this_week" data-field="consensus" data-row="0">—</b> already crowded</p>
+        <p id="record"><b><span data-draw="rec-hit" data-source="record" data-field="took_off" data-row="0">—</span> of <span data-draw="rec-flagged" data-source="record" data-field="flagged" data-row="0">—</span></b> past flags took off: each is a long shot</p>
+      </div>
+      <details class="br-fold" id="changed">
+        <summary><span data-draw="chg-new-n" data-source="this_week" data-field="new_count" data-row="0">—</span> new, <span data-draw="chg-drop-n" data-source="this_week" data-field="dropped_count" data-row="0">—</span> dropped off</summary>
+        <p>Since the brief of <span data-draw="chg-prev" data-source="this_week" data-field="prev_week" data-row="0">—</span>.</p>
+        <p><b>New:</b> <span data-draw="chg-new-names" data-source="this_week" data-field="new_topics" data-row="0"></span></p>
+        <p><b>Dropped off:</b> <span data-draw="chg-drop-names" data-source="this_week" data-field="dropped_topics" data-row="0"></span></p>
+      </details>
+      <details class="br-fold" id="how-to-read">
+        <summary>What this is</summary>
+        <p>Every Monday a script counts new robotics papers and code projects, and lists the topics growing fastest. It's a guess at what people will be talking about next, and most guesses are wrong: in the backtest, the flags did about as well as picking topics out of a hat. <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md#round-2-results">How it was tested</a></p>
+        <p>Papers come from arXiv ("archive"), a free site where researchers post them, often before other experts have checked them. Code comes from GitHub.</p>
+      </details>
+    </div>
   </section>
-
-  <details class="br-foot" id="how-to-read">
-    <summary>New here? How to read this page</summary>
-    <dl>
-      <dt>What it does</dt><dd>Every Monday a script counts new robotics papers and code projects, and lists the topics growing fastest. It's a guess at what people will be talking about next, and most guesses are wrong.</dd>
-      <dt>The day's email</dt><dd>What came out that morning. Tap a paper to read its summary.</dd>
-      <dt>This week's pick</dt><dd>One early topic to look into, with a test that will show whether it was a good call.</dd>
-      <dt>Topic history</dt><dd>Every topic on the list, in plain words, with its last three years. The small grey words are the exact phrase we count in papers.</dd>
-      <dt>Where the papers come from</dt><dd>arXiv ("archive") is a free site where researchers post papers, often before other experts have checked them. GitHub is where people share code; a "repo" is one project there.</dd>
-    </dl>
-  </details>
 
   <section class="br-block" id="pick" aria-labelledby="pick-topic">
     <p class="br-label">This week's pick <span>chosen <i data-draw="pick-date" data-source="picks" data-field="date">—</i></span></p>
     <h2 class="br-big" id="pick-topic" data-draw="pick-topic" data-source="picks" data-field="name">—</h2>
-    <p class="br-term" data-draw="pick-term" data-source="picks" data-field="topic"></p>
     <details class="br-fold" id="pick-about">
       <summary>What it is and why it matters</summary>
+    <p class="br-term" data-draw="pick-term" data-source="picks" data-field="topic"></p>
     <div class="br-plain" data-draw="pick-plain" data-source="topics"></div>
     <p class="br-pick-what" data-draw="pick-what" data-source="picks" data-field="what_it_is">—</p>
     </details>
@@ -299,9 +309,8 @@
     </details>
   </section>
 
-  <section class="br-section" id="history" aria-labelledby="history-h">
-    <h2 class="br-h2" id="history-h">Topic history</h2>
-    <p class="br-help">Choose a topic to see about three years of its papers and new code projects. 7× means about seven times as many papers as a year ago, after allowing for growth in papers overall. The grey words are the exact phrase we count. ★ marks a past pick.</p>
+  <section class="br-block" id="history" aria-labelledby="history-h">
+    <h2 class="br-label" id="history-h">Topics <span>tap one to see its last 3 years</span></h2>
     <div class="br-explore">
       <div class="br-side">
         <input type="search" class="br-filter" id="topic-filter" placeholder="Filter topics" aria-label="Filter topics" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
@@ -310,43 +319,45 @@
       <div class="br-detail" id="topic-detail">
         <button type="button" class="br-back" id="back-to-topics">↑ All topics</button>
         <div class="br-detail-head">
-          <h3 class="br-sel" data-draw="sel-topic" data-source="topics" data-field="name">—</h3>
-          <span class="br-term" data-draw="sel-term" data-source="topics" data-field="topic"></span>
+          <h3 class="br-big" data-draw="sel-topic" data-source="topics" data-field="name">—</h3>
           <span class="br-tag" data-draw="sel-status">—</span>
           <span class="br-tag" data-draw="sel-picked">—</span>
         </div>
-        <div class="br-plain" id="plain" data-draw="plain" data-source="topics"></div>
-        <div class="br-stats">
-          <div class="br-stat"><span class="br-stat-label">Score</span><span class="br-stat-value" data-draw="st-score" data-source="topics" data-field="score">—</span></div>
-          <div class="br-stat"><span class="br-stat-label">Papers, last 12 weeks</span><span class="br-stat-value" data-draw="st-papers" data-source="topics" data-field="papers_12w">—</span></div>
-          <div class="br-stat"><span class="br-stat-label">Papers vs a year ago</span><span class="br-stat-value" data-draw="st-ptrend" data-source="topics" data-field="papers_vs_year_ago">—</span></div>
-          <div class="br-stat"><span class="br-stat-label">New code projects, last 12 weeks</span><span class="br-stat-value" data-draw="st-repos" data-source="topics" data-field="repos_12w">—</span></div>
-          <div class="br-stat"><span class="br-stat-label">First flagged</span><span class="br-stat-value" data-draw="st-first" data-source="topics" data-field="first_flagged">—</span></div>
+        <div class="br-nums">
+          <p><b data-draw="st-ptrend" data-source="topics" data-field="papers_vs_year_ago">—</b> as many papers as a year ago</p>
+          <p><b data-draw="st-papers" data-source="topics" data-field="papers_12w">—</b> papers in the last 12 weeks</p>
         </div>
         <figure class="br-fig" id="papers-chart">
-          <p class="br-fig-title">Papers every 4 weeks (dashed line: when we first flagged it)</p>
+          <p class="br-fig-title">Papers every 4 weeks</p>
           <div class="br-chart" data-draw="chart-papers" data-source="series"></div>
         </figure>
-        <figure class="br-fig" id="repos-chart">
-          <p class="br-fig-title">New code projects on GitHub every 4 weeks</p>
-          <div class="br-chart-sm" data-draw="chart-repos" data-source="series"></div>
-        </figure>
-        <p class="br-scores">Score each Monday: <span data-draw="sel-scores" data-source="scores">—</span></p>
-        <p class="br-links"><a data-draw="sel-papers-link">—</a><a data-draw="sel-repos-link">—</a></p>
+        <details class="br-fold" id="topic-about">
+          <summary>What it is and why it matters</summary>
+          <div class="br-plain" id="plain" data-draw="plain" data-source="topics"></div>
+        </details>
+        <details class="br-fold" id="topic-more">
+          <summary>More numbers and links</summary>
+          <p><b data-draw="st-repos" data-source="topics" data-field="repos_12w">—</b> new code projects in the last 12 weeks. First flagged <b data-draw="st-first" data-source="topics" data-field="first_flagged">—</b>. Score now: <b data-draw="st-score" data-source="topics" data-field="score">—</b>.</p>
+          <figure class="br-fig" id="repos-chart">
+            <p class="br-fig-title">New code projects on GitHub every 4 weeks</p>
+            <div class="br-chart-sm" data-draw="chart-repos" data-source="series"></div>
+          </figure>
+          <p>Score each Monday: <span data-draw="sel-scores" data-source="scores">—</span></p>
+          <p>The phrase we count: <span data-draw="sel-term" data-source="topics" data-field="topic"></span></p>
+          <p class="br-links"><a data-draw="sel-papers-link">—</a><a data-draw="sel-repos-link">—</a></p>
+        </details>
       </div>
     </div>
   </section>
 
-  <section class="br-section" id="cooling" aria-labelledby="cooling-h">
-    <h2 class="br-h2" id="cooling-h">Cooling down</h2>
-    <p class="br-help">Topics whose score fell two Mondays in a row, biggest drop first. A small drop may mean nothing. Tap one to see its history.</p>
-    <p class="br-help" id="cooling-none" hidden>No topic's score fell on both of the last two Mondays.</p>
+  <section class="br-block" id="cooling" aria-labelledby="cooling-h">
+    <h2 class="br-label" id="cooling-h">Cooling down <span>score fell two Mondays in a row</span></h2>
+    <p id="cooling-none" hidden>Nothing this week.</p>
     <ol class="br-cool" data-draw="cooling" data-source="cooling" aria-label="Cooling topics"></ol>
   </section>
 
-  <section class="br-section" id="picks-section" aria-labelledby="picks-h">
-    <h2 class="br-h2" id="picks-h">Every pick and its test</h2>
-    <p class="br-help">A pick is right if its papers over 12 weeks pass the "must pass" number within a year. We check every Monday. Your marks save by themselves, and only you see them.</p>
+  <section class="br-block" id="picks-section" aria-labelledby="picks-h">
+    <h2 class="br-label" id="picks-h">Past picks <span>did they take off?</span></h2>
     <p class="br-help br-bad" id="unsaved" hidden>That wasn't saved. Try again.</p>
     <div class="br-tablewrap">
       <table class="br-table" data-source="picks" data-row-key="date">
@@ -356,9 +367,13 @@
         <tbody data-draw="picks-rows"></tbody>
       </table>
     </div>
+    <details class="br-fold">
+      <summary>How this works</summary>
+      <p>A pick is right if its papers over 12 weeks pass the "must pass" number within a year. We check every Monday. Your marks save by themselves, and only you see them.</p>
+    </details>
   </section>
 
-  <details class="br-foot" id="definitions">
+  <details class="br-fold br-about" id="definitions">
     <summary>What the numbers mean</summary>
     <dl>
       <dt>Score</dt><dd>How fast a topic is growing, as a weighted average of log₂ growth in papers and new repos. 1 means doubling, 2 means four times. Paper growth is measured against arXiv's own growth.</dd>
@@ -568,29 +583,29 @@
       return;
     }
     const sel = window.brSelected();
-    const extra = groups.slice(2).reduce((k, [st]) => k + t.filter((r) => r.status === st).length, 0);
-    let more = null;
+    const TOP = 5;
+    const asked = dash.params().topic;                   // a topic you chose is never left inside a closed group
+    let firstGroup = true;
     for (const [status, label] of groups) {
       const members = t.filter((r) => r.status === status)
         .sort((a, b) => (num(b.papers_vs_year_ago) || 0) - (num(a.papers_vs_year_ago) || 0));
       if (!members.length) continue;
-      let parent = el;
-      if (groups.findIndex((g) => g[0] === status) >= 2) {
-        if (!more) {
-          more = document.createElement('details');
-          more.className = 'br-more';
-          more.open = !!q || !!(sel && !['Early', 'Consensus'].includes(sel.status));
-          const sm = document.createElement('summary');
-          sm.textContent = `Show ${extra} more`;
-          more.appendChild(sm);
-          el.appendChild(more);
-        }
-        parent = more;
-      }
-      const h = document.createElement('div');
-      h.className = 'br-group';
-      h.textContent = label;
-      parent.appendChild(h);
+      const fold = (text, open) => {
+        const d = document.createElement('details');
+        d.className = 'br-more';
+        d.open = open;
+        const sm = document.createElement('summary');
+        sm.textContent = text;
+        d.appendChild(sm);
+        return d;
+      };
+      const has = (xs) => !!q || xs.some((r) => r.topic === asked);
+      let parent = fold(`${label} (${members.length})`, firstGroup || has(members));
+      el.appendChild(parent);
+      const rest = members.slice(TOP);
+      const cut = firstGroup && rest.length > 1 && !q;
+      const later = cut ? fold(`${rest.length} more`, has(rest)) : null;
+      firstGroup = false;
       for (const r of members) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -598,7 +613,7 @@
         b.setAttribute('aria-pressed', String(sel && sel.topic === r.topic));
         const name = document.createElement('span');
         name.className = 'br-item-name';
-        nameInto(name, r.topic, r.picked_on ? ' ★' : '');
+        name.textContent = plainName(r.topic) + (r.picked_on ? ' ★' : '');
         if (r.picked_on) name.title = 'Picked ' + day(r.picked_on);
         const g = num(r.papers_vs_year_ago);
         const grow = document.createElement('span');
@@ -613,8 +628,9 @@
         b.setAttribute('aria-label', `${plainName(r.topic)}${r.picked_on ? ', a past pick' : ''}: ${g === null ? 'no growth figure' : 'papers ' + g.toFixed(1) + ' times a year ago'}`);
         b.append(name, grow, sc);
         b.addEventListener('click', () => choose(r.topic));
-        parent.appendChild(b);
+        (later && rest.includes(r) ? later : parent).appendChild(b);
       }
+      if (later) parent.appendChild(later);
     }
   });
 
@@ -635,7 +651,7 @@
   });
   dash.draw('sel-term', (el) => {
     const r = window.brSelected();
-    el.textContent = r && plainName(r.topic).toLowerCase() !== r.topic.toLowerCase() ? r.topic : '';
+    el.textContent = r ? r.topic : '—';
     if (r) el.dataset.where = 'topic=' + enc(r.topic);
   });
   const plainStatus = { Early: 'Early', Consensus: 'Reached the crowd', Heating: 'Growing, but not new' };
@@ -794,8 +810,10 @@
       el.onpointerdown = (event) => { if (!event.target.classList || !event.target.classList.contains('br-hit')) tip.hidden = true; };
     };
   }
-  dash.draw('chart-papers', barChart('papers', 170, 'var(--br-bar)'));
+  dash.draw('chart-papers', barChart('papers', 170, 'var(--c, var(--br-bar))'));
   dash.draw('chart-repos', barChart('new_repos', 110, 'var(--br-bar2)'));
+  // A chart drawn while folded has no width, so it's drawn again when opened.
+  document.querySelectorAll('#topic-more').forEach((d) => d.addEventListener('toggle', () => { if (d.open) dash.draw('chart-repos'); }));
 })();
 </script>
 
@@ -851,6 +869,8 @@
       span.dataset.field = field;
       span.dataset.where = 'topic=' + enc(r.topic);
     };
+    const rest = document.createElement('ol');           // the five biggest drops show; small ones are mostly noise
+    rest.className = 'br-cool';
     for (const r of d.data) {
       const li = document.createElement('li');
       const b = document.createElement('button');
@@ -859,7 +879,7 @@
       b.setAttribute('aria-label', `${plainName(r.topic)}: score ${num(r.score_then).toFixed(2)} on ${day(r.from_date)}, ${num(r.score_now).toFixed(2)} on ${day(r.to_date)}`);
       const name = document.createElement('span');
       name.className = 'br-cool-name';
-      nameInto(name, r.topic);
+      name.textContent = plainName(r.topic);
       const from = document.createElement('span');
       from.className = 'br-cool-from';
       const then = document.createElement('span');
@@ -876,7 +896,17 @@
       b.append(name, from, chg);
       b.addEventListener('click', () => window.brChoose && window.brChoose(r.topic, true));
       li.appendChild(b);
-      el.appendChild(li);
+      (el.children.length < 5 ? el : rest).appendChild(li);
+    }
+    if (rest.children.length) {
+      const last = document.createElement('li');
+      const more = document.createElement('details');
+      more.className = 'br-fold';
+      const sm = document.createElement('summary');
+      sm.textContent = `${rest.children.length} more`;
+      more.append(sm, rest);
+      last.append(more);
+      el.appendChild(last);
     }
   });
 

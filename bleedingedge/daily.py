@@ -1050,7 +1050,12 @@ def week_strip(steps: dict, day: date) -> list[tuple[str, str, str]]:
 # Design rules (2026-12-30, "find 10 ways to improve", all 10 built): MARK marks only the day's insight and today's task;
 # text is one of five sizes (13, 16, 18, 20, 30); explanations are INK and only small print is MUTED; every colour
 # used for text has a contrast of at least 4.5 on PAGE.
-INK, MUTED, LINE, ACCENT, MARK, SAND, PAGE = "#1b2124", "#5b676b", "#d9e2e4", "#3b4fa3", "#0b6b6a", "#8a5a10", "#f3f8f8"
+INK, MUTED, LINE, ACCENT, MARK, PAGE = "#14191b", "#4c575b", "#d9e2e4", "#2f43c4", "#075e5c", "#f5faf9"
+# One hue per kind of thing, as on the page (2026-12-31, "not boring"): (border, label, tint behind it). The text stays dark
+# on every tint, so a mail app that drops the tint loses nothing.
+HUES = {"Learn": ("#0e8f88", "#075e5c", "#e2f5f2"), "This week": ("#ffc63d", "#6b4700", "#fff3d1"), "Do": ("#ffc63d", "#6b4700", "#fff3d1"),
+        "News": ("#4457e8", "#2f3fc0", "#f0f2ff"), "New papers": ("#a63db8", "#84289a", "#fbf0fc"), "Deadlines": ("#e0492f", "#a92c16", "#fff0ec"),
+        "Yesterday's guess": ("#1c86c7", "#0f5f92", "#edf6fc")}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 SERIF = "Georgia,'Newsreader',serif"
 BOX = (f"max-width:600px;margin:0 auto;padding:0 14px 28px;background:{PAGE};"
@@ -1062,12 +1067,13 @@ LINK = f"color:{ACCENT};text-decoration:none"
 ROWS = 3                                        # headlines a block shows; the rest are on today's page
 
 
-def block(label: str, body: list[str], small: str = "", color: str = "") -> list[str]:
+def block(label: str, body: list[str], small: str = "") -> list[str]:
     """One kind of thing in the email (2026-12-31, "dense tiny / not easily categorized info"): a big label, then its
-    lines. Colour is a thick border, never a filled background: a sent email can lose its background colours."""
-    edge = f"border:2px solid {color};border-top-width:8px" if color else f"border:1px solid {LINE}"
-    return [f'<div style="background:#fff;{edge};border-radius:12px;padding:20px 20px 22px;margin:0 0 16px">',
-            f'<p style="margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.2;color:{color or MARK}">{html.escape(label, quote=False)}'
+    lines. The colour that matters is the thick border: a sent email can lose its background colours."""
+    edge, ink, tint = HUES[label]
+    wide = 2 if label in ("Learn", "Do", "This week") else 1
+    return [f'<div style="background:{tint};border:{wide}px solid {edge};border-top-width:8px;border-radius:12px;padding:18px 20px 22px;margin:0 0 16px">',
+            f'<p style="margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.2;color:{ink}">{html.escape(label, quote=False)}'
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>", *body, "</div>"]
 
 
@@ -1274,7 +1280,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         big = point or hooks.get("insight") or story["headline"]
         at = hooks.get("insight_url", "") if hooks.get("insight") else story["url"]
         B += block("Learn", [f'<p style="{HEAD}">{e(big)}</p>'] + ([f'<p style="{BODY}">{e(hooks["insight"])}</p>'] if point and hooks.get("insight") else [])
-                   + ([link(at, "Source")] if at else []), color=MARK)
+                   + ([link(at, "Source")] if at else []))
     if week:
         head = week["point"] or week["insight"]
         B += block("This week", ([f'<p style="{HEAD}">{e(head)}</p>'] if head else [])
@@ -1282,7 +1288,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                    + ([link(week["url"], "Source")] if week["insight"] else [])
                    + [f'<p style="{BODY}"><b>{"Your move" if k == 0 else "Also worth doing"}:</b> <a href="{ea(m["url"])}" style="{LINK}">{e(m["move"])}</a></p>'
                       for k, m in enumerate(week["moves"])]
-                   + ([f'<p style="{BODY}">The move\'s first 30-minute piece comes tomorrow.</p>'] if week["moves"] and week["pieces"] else []), color=MARK)
+                   + ([f'<p style="{BODY}">The move\'s first 30-minute piece comes tomorrow.</p>'] if week["moves"] and week["pieces"] else []))
     if step:
         label = named.get(steps.get("pick", ""), steps.get("pick", ""))
         big = hooks.get("today") or label[:1].upper() + label[1:]
@@ -1293,7 +1299,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                    + ([f'<p style="{BODY}"><b>Guess first:</b> {e(hooks["question"])}</p>'] if hooks.get("question") else [])
                    + ([link(at, "Open " + urlparse(at).netloc.removeprefix("www."))] if at.startswith("https://") else [])
                    + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><b>{e(ask)}</b></p>'] if ask else []),
-                   "30 min" + (f" · day {k} of {len(strip)}" if k else ""), SAND)
+                   "30 min" + (f" · day {k} of {len(strip)}" if k else ""))
     # Those the email explains come first, as on the page.
     said = lambda r: r["source"] + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
                                                                         and not (r.get("summary") or r.get("opening"))) else "")
@@ -1313,7 +1319,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
     if due:
         B += block("Deadlines", [
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0"><tr><td width="120" style="padding:6px 14px 6px 0;font-family:{SERIF};'
-            f'font-size:28px;font-weight:700;line-height:1.2;white-space:nowrap">{r["days"]} day{"s" if r["days"] != 1 else ""}</td><td style="padding:6px 0;line-height:1.35">'
+            f'font-size:28px;font-weight:700;line-height:1.2;white-space:nowrap;color:{HUES["Deadlines"][1]}">{r["days"]} day{"s" if r["days"] != 1 else ""}</td><td style="padding:6px 0;line-height:1.35">'
             f'<a href="{ea(r["url"])}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{e(r["name"])}</a><br><span style="{SMALL}">by {_short(r["deadline"])}</span></td></tr></table>'
             for r in due])
     ans = hooks.get("answer")
