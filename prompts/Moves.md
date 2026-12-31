@@ -36,7 +36,7 @@ You said: "at first glance, i should gain an important insight." So the brief op
 
 - **What it is**: the one thing from this week that most changes what an applied AI engineer should do, expect or believe. Look across every move and item; it's often what two or three of them add up to.
 - **point** (2026-12-29: "make it more clear to get insights first glance"): the takeaway as one plain statement, at most 60 characters, with no numbers. It's the brief's first bold line, and all the desktop notification shows of the insight, so it must be useful alone. Say what to do, stop doing or believe: "Don't trust a benchmark score you haven't checked". It must follow from the `text`; when the evidence is one early or self-reported test, keep it to advice that's sound even if that test is wrong.
-- **text**: why, never the point again in other words. At most 30 words and at most one number, in one or two short sentences (grade 12 or below): "One audit found that broken graders can swing public scores a lot. Yours may be broken too." Find the source's words first, then write from them.
+- **text**: why, never the point again in other words. At most 25 words and at most one number, in one or two short sentences (grade 10 or below): "One audit found that broken graders can swing public scores a lot. Yours may be broken too." Find the source's words first, then write from them.
 - **Neither part** is a topic ("New eval tools came out"), a teaser, a question, or the first move again.
 - **from**: the link it rests on: a source of a move you're writing, or an item in `latest`. If that move or item is dropped, so is the insight. Its number must be in that source's text here.
 - Say whose claim it is when it's a claim, and keep the doubt ("may", "some"). In a thin week, give the most useful small thing plainly. Never inflate it.
@@ -47,7 +47,7 @@ Write `data/moves/YYYY-MM-DD.json` (this brief's date):
 
 ```json
 {
-  "insight": {"from": "<a link the brief shows>", "point": "<the takeaway in one line, at most 60 characters>", "text": "<why, at most 30 words>"},
+  "insight": {"from": "<a link the brief shows>", "point": "<the takeaway in one line, at most 60 characters>", "text": "<why, at most 25 words>"},
   "moves": [
     {
       "move": "<a verb and an object, at most 20 words>",
@@ -68,6 +68,7 @@ Write `data/moves/YYYY-MM-DD.json` (this brief's date):
 }
 ```
 
+- **move**, the name (2026-12-31, "make it more clear / easy to read"): four emails repeat its words, so name it as you would to a friend who writes software. "Tell your coding agent what it may touch, then count what it still does", not "Write an explicit scope rule for your coding agent's auto-approve mode".
 - **plain** (2026-12-26) comes first in the brief, above the first step; the rest is folded under it. In two or three short sentences, say what you'd do and why it's worth two hours. It must read at grade 10 or below (Flesch-Kincaid, `grade` in `bleedingedge/harness.py`). No product names, acronyms or field words ("verifier", "LoRA", "harness") unless you say what they mean. Any number must also be in the move. Keep the doubt: "may", "in their own tests". Good, for a move about cheating your own eval's verifiers: "Before you trust a test score for your AI agent, try to fool the test. Write a wrong answer on purpose and see if it still passes. If it does, your scores may be hiding mistakes."
 - **Order the evidence**: first the source the move rests on most, the one that shows the thing the move tells you to do. Tuesday's and Friday's emails tell the story from it, so a post that only sets the scene goes later.
 - `date` for a pool item is the pool's `published` date, exactly. For a Hacker News item you may cite either the story's link or its `discussion` link.
@@ -81,7 +82,7 @@ uv run python -m bleedingedge.moves YYYY-MM-DD
 
 It keeps a move only if it names a profile focus area, has at least 2 sources from 2 sites dated within the 30 days before the brief (one from this week's feed, with the feed's own date), says what it rests on and what would prove it wrong, has a first step with an https link not used in the last 8 weeks, keeps each part within its length, and has no hype words (`HYPE` in `bleedingedge/harness.py`). A plain line that's missing, too long or too hard to read is left out, but the move stays. It keeps a feed line only if the item is in the pool and every number in the line is in the item's title or summary. Then it writes both sections into the brief between their markers and logs the kept moves in `data/Moves.csv`, with a check date 90 days on.
 
-It prints what it dropped and why. Fix and rerun once if the insight, its point, a move or its plain line was dropped for a reason you can fix (a date, a length, the reading level). Put what's still dropped in your report.
+A line starting `hard word` names an insider term and plainer words: nothing is dropped, so use the plainer words in the same rerun, unless the term is the news and the sentence explains it. It prints what it dropped and why. Fix and rerun once if the insight, its point, a move or its plain line was dropped for a reason you can fix (a date, a length, the reading level). Put what's still dropped in your report.
 
 What the check can't catch: a source that doesn't say what the move claims, a move that's generic but well cited, two moves that are one bet, or a move that isn't early. So reread each kept move against its sources, and ask whether it would still read as specific if you removed the product names. If it wouldn't, cut it, even though it passed. Fewer moves is a fine week.
 

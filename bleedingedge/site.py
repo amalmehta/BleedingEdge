@@ -103,9 +103,9 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
                      "lead_paper": d["lead_paper"], "step": d["step"], "question": d["question"],
                      "next": d["next"], "papers": n, "topics": len(d["topics"]), "deadlines": len(d["deadlines"]),
                      "updates": len(d.get("releases", [])),
-                     # Days before 30 Dec 2026 have none of these.
+                     # Days before 30 Dec 2026 have none of these ("today": before 1 Jan 2027).
                      "choices": "\n".join(f"{CIRCLED[i]} {c}" for i, c in enumerate(d.get("choices", []))),
-                     "how": d.get("how", ""), "step_url": d.get("step_url", ""),
+                     "today": d.get("today", ""), "how": d.get("how", ""), "step_url": d.get("step_url", ""),
                      "bet": d.get("answer", {}).get("question", ""), "answer": d.get("answer", {}).get("text", ""),
                      "first": d.get("answer", {}).get("first", ""),
                      # A story about a move links its source here: it has no paper row to link from.

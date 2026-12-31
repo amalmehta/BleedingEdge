@@ -137,7 +137,7 @@ def test_no_moves_says_why_in_the_brief():
     (None, "insight: empty"),
     ("No link given.", '"from" must be a link the brief shows'),
     ({"from": "https://elsewhere.example", "text": INSIGHT}, '"from" must be a link the brief shows'),
-    ({"from": LAB["url"], "text": "word " * 31}, "over 30 words"),
+    ({"from": LAB["url"], "text": "word " * 26}, "over 25 words"),
     ({"from": LAB["url"], "text": "It is right 90 times."}, "numbers not in its source: 90"),
     ({"from": LAB["url"], "text": "It scores 71.2 now. It scores 71.2 again."}, "more than one number"),
     ({"from": LAB["url"], "text": "Operationalize heterogeneous evaluation infrastructure utilizing sophisticated instrumentation."}, "reads at grade"),
@@ -169,3 +169,15 @@ def test_a_brief_made_before_the_insight_still_fills():
     old = brief.render(DAY, 9, [], {}, DAY, [], [], None).replace(f"{brief.INSIGHT_START}\n{brief.INSIGHT_DRAFT}\n{brief.INSIGHT_END}\n", "")
     text = moves.fill(old, moves.render(check(DRAFT)[0], PROF))
     assert "Run one small RL fine-tune" in text and "insight" not in text.lower()
+
+
+def test_insider_terms_in_a_move_are_named_since_the_weeks_emails_repeat_them(capsys):
+    move = MOVE | {"move": "Write a scope rule for your agent", "plain": "Tell your agent what it may touch."}
+    kept = {"point": "Checks fail open", "insight": "", "moves": [move], "latest": [{"line": "A plain line."}]}
+    assert [t.split(" (")[0] for t in moves.hard(kept)] == ['insight point: "fail open"', 'move 1: "scope rule"']
+    moves.MOVES.mkdir()
+    (moves.MOVES / f"{DAY}.json").write_text(json.dumps(DRAFT | {"moves": [MOVE | {"move": "Write a scope rule for your agent"}]}))
+    latest.POOL.mkdir()
+    (latest.POOL / f"{DAY}.json").write_text(json.dumps({"items": list(POOL.values())}))
+    assert moves.main(DAY, only_check=True) == 0                   # reported, and the move is kept
+    assert 'hard word: move 1: "scope rule" (try: a rule for what it may touch)' in capsys.readouterr().out

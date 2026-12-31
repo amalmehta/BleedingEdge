@@ -37,7 +37,7 @@ from urllib.parse import urlparse
 
 from . import brief as br
 from . import latest
-from .daily import EMAIL_GRADE, LIMITS, NAMES, NUM, REFS, numbers
+from .daily import LIMITS, NAMES, NUM, PROSE_GRADE, REFS, numbers, terms
 from .harness import HYPE, grade
 from .http import ROOT
 
@@ -50,7 +50,7 @@ FRESH_DAYS = 30                                 # evidence older than this isn't
 CHECK_DAYS = 90                                 # when a move is checked
 NO_REPEAT_DAYS = 56                             # a first step can't come back within 8 weeks
 PLAIN_GRADE = 10                                # the plain line's reading level, the same limit as the explainers
-WORDS = {"insight": 30, "move": 20, "plain": 45, "why": 60, "what": 25, "rests_on": 30, "wrong_if": 30, "first_step": 50, "line": 25}
+WORDS = {"insight": 25, "move": 20, "plain": 45, "why": 60, "what": 25, "rests_on": 30, "wrong_if": 30, "first_step": 50, "line": 25}
 START = {"insight": br.INSIGHT_START, "moves": br.MOVES_START, "latest": br.LATEST_START}     # markers in the brief (bleedingedge/brief.py)
 END = {"insight": br.INSIGHT_END, "moves": br.MOVES_END, "latest": br.LATEST_END}
 CAVEAT = ("Judgement from this week's dated sources, aimed at your profile (data/Profile.json). "
@@ -176,8 +176,8 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
             bad.append(f"insight: numbers not in its source: {', '.join(sorted(numbers(text) - numbers(below[about])))}")
         if len(NUM.findall(REFS.sub("", NAMES.sub("", text)))) > 1:
             bad.append("insight: more than one number")
-        if grade(text) > EMAIL_GRADE:
-            bad.append(f"insight: reads at grade {grade(text):.1f} (at most {EMAIL_GRADE:.0f}): shorter sentences, plainer words")
+        if grade(text) > PROSE_GRADE:
+            bad.append(f"insight: reads at grade {grade(text):.1f} (at most {PROSE_GRADE:.0f}): shorter sentences, plainer words")
         if kept["moves"] and len(words(text) & words(kept["moves"][0]["move"])) > .6 * len(words(text)):
             bad.append("insight: repeats the first move; say what the week changed")
     dropped += [f"{b} (the brief opens without one)" for b in bad]
@@ -194,6 +194,15 @@ def check(day: date, draft: dict, pool: dict[str, dict], prof: dict) -> tuple[di
         dropped += [f"insight point: {o} (the insight is kept without it)" for o in off]
     kept["point"] = point if kept["insight"] and not off else ""
     return kept, dropped
+
+
+def hard(kept: dict) -> list[str]:
+    """Insider terms in what the brief shows first and the week's emails repeat (2026-12-31): that week's move was named
+    "Write an explicit scope rule for your coding agent's auto-approve mode", and four emails carried its words."""
+    return terms([("insight point", kept.get("point")), ("insight", kept.get("insight"))]
+                 + [(f"move {n}{name}", text) for n, m in enumerate(kept["moves"], 1)
+                    for name, text in (("", m["move"]), (" plain", m.get("plain")), (" first step", m["first_step"]["text"]))]
+                 + [(f"latest {n}", i["line"]) for n, i in enumerate(kept["latest"], 1)])
 
 
 def render(kept: dict, prof: dict) -> dict[str, str]:
@@ -267,6 +276,8 @@ def main(day: date, only_check: bool = False, brief_dir=None) -> int:
     print(f"kept {len(kept['moves'])} move{'s' if len(kept['moves']) != 1 else ''} and {len(kept['latest'])} feed lines")
     for d in dropped:
         print(f"dropped {d}")
+    for d in hard(kept):
+        print(f"hard word: {d}")
     if only_check:
         return 0 if kept["moves"] else 1
     brief = (brief_dir or ROOT / "briefs") / f"{day}.md"
