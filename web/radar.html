@@ -44,11 +44,7 @@
 .br-item-score { text-align: right; font-variant-numeric: tabular-nums; color: var(--br-soft); }
 .br-grow { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; }
 .br-grow > span { display: block; height: 100%; background: var(--br-bar); }
-.br-update { display: grid; gap: 2px; }
-.br-update > :first-child { font-weight: 600; justify-self: start; }
-#td-updates .br-today-list { gap: 14px; }
-.br-update-meta { font-size: var(--cds-font-size-caption); color: var(--br-soft); }
-.br-group { font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px 8px 2px; }
+#td-updates .br-group { font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px 8px 2px; }
 .br-more > summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--br-soft); padding: 8px; list-style-position: inside; }
 .br-more[open] > summary { padding-bottom: 2px; }
 .br-detail { display: grid; gap: var(--cds-gap-md); min-width: 0; }
@@ -64,7 +60,7 @@
 .br-fig-title { font-size: var(--cds-font-size-caption); color: var(--br-soft); margin: 0; }
 .br-chart { position: relative; min-height: 170px; }
 .br-chart-sm { position: relative; min-height: 110px; }
-.br-chart svg text, .br-chart-sm svg text { fill: var(--cds-text-secondary); font-size: 11px; font-family: var(--font-anthropic-sans); }
+.br-chart svg text, .br-chart-sm svg text { fill: var(--cds-text-secondary); font-size: 12px; font-family: var(--font-anthropic-sans); }
 .br-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
 .br-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin: 0; }
 .br-plain { display: grid; gap: var(--cds-gap-xs); max-width: 65ch; }
@@ -125,50 +121,58 @@
 }
 
 /* Today: the morning's email as one page */
-.br-today { gap: var(--cds-gap-md); }
+/* 2026-12-31, "impossible to look at ... dense tiny / not easily categorized": one block per kind of thing, each with
+   a big label and one line an item. Everything longer opens with a tap. */
+.br { --cds-font-size-caption: 15px; }
+.br-today { display: grid; gap: 18px; font-size: 18px; line-height: 1.5; }
+.br-today p { margin: 0; }
+.br-today-date { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
+.br-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 18px; }
+.br-block { background: var(--br-sheet); border: 1px solid var(--br-line); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.br-label { margin: 0; font-family: var(--font-anthropic-sans); font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--br-mark); }
+.br-label i { font-style: normal; }
+.br-label span { font-weight: 400; opacity: 0.8; margin-left: 4px; }
+.br-big { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: clamp(28px, 3.4vw, 36px); line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
+.br-learn { background: #0f5f5e; border-color: #0f5f5e; color: #fff; }
+.br-learn .br-label { color: #c5ecea; }
+.br-learn a { text-decoration-color: #c5ecea; }
+.br-do { background: color-mix(in oklab, var(--br-sheet) 84%, var(--br-second-raw)); border-color: color-mix(in oklab, var(--br-sheet) 50%, var(--br-second-raw)); }
+.br-do .br-label { color: color-mix(in oklab, var(--color-fg) 50%, var(--br-second-raw)); }
+.br-fold > summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 4px 0; }
+.br-block h2, .br-block > p { margin: 0; }
+#pick { font-size: 18px; }
+.br-fold > .br-plain, .br-fold > .br-meter { margin-top: 10px; }
+.br-fold > p { margin-bottom: 0; max-width: 60ch; margin-top: 10px; }
+.br-fold > summary:focus-visible, .br-row > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.br-about { color: var(--br-soft); font-size: 16px; }
+.br-rows { list-style: none; margin: 0; padding: 0; }
+.br-row { border-top: 1px solid var(--br-line); }
+.br-row:first-child { border-top: 0; }
+.br-row > summary, .br-row > a, .br-row > .br-row-plain { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 14px 0; text-decoration: none; color: inherit; list-style: none; }
+.br-row > summary { cursor: pointer; }
+.br-row > summary::-webkit-details-marker { display: none; }
+.br-row > summary::after { content: "+"; font-size: 26px; line-height: 1; color: var(--br-mark); }
+.br-row[open] > summary::after { content: "–"; }
+.br-row > a::after { content: "↗"; color: var(--br-mark); }
+.br-row-t { font-weight: 600; font-size: 19px; line-height: 1.35; overflow-wrap: anywhere; }
+.br-row-body { display: grid; gap: 10px; padding: 0 0 18px; max-width: 62ch; }
+.br-row-body .br-row-t { font-size: 18px; }
+.br-row > .br-days { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.br-days b { white-space: nowrap; font-family: var(--font-anthropic-serif); font-size: 28px; line-height: 1; }
+.br-days b small { display: block; font: 400 15px/1.3 var(--font-anthropic-sans); color: var(--br-soft); }
+@media (hover: hover) { .br-row > a:hover .br-row-t, .br-row > summary:hover .br-row-t { text-decoration: underline; text-decoration-color: var(--br-mark); text-underline-offset: 4px; } }
+@media (max-width: 560px) { .br-block { padding: 18px; } .br-today { gap: 14px; } }
 .br-today-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
 .br-daynav { display: flex; gap: 4px; }
 .br-navbtn { font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-mark); background: none; border: 1px solid var(--br-line); border-radius: 999px; padding: 2px 12px; cursor: pointer; }
 .br-navbtn:disabled { color: var(--br-soft); opacity: 0.5; cursor: default; }
 .br-navbtn:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 1px; }
 @media (hover: hover) { .br-navbtn:not(:disabled):hover { background: var(--br-wash); } }
-.br-today-lead { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.25; margin: 0; max-width: 34ch; text-wrap: balance; }
-.br-insight { border-left: 4px solid var(--br-mark); padding: 2px 0 2px 14px; display: grid; gap: 4px; max-width: 60ch; }
-.br-insight[hidden] { display: none; }
-.br-insight p { margin: 0; }
-.br-insight-text { font-family: var(--font-anthropic-serif); font-size: 1.3em; line-height: 1.4; }
-.br-insight-point { font-family: var(--font-anthropic-serif); font-size: 1.9em; font-weight: 700; line-height: 1.15; text-wrap: balance; }
-.br-insight-point:empty { display: none; }
-.br-insight-point:not(:empty) + .br-insight-text { font-family: inherit; font-size: 1.05em; }
-.br-today-from { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); }
-.br-today-counts { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-soft); font-variant-numeric: tabular-nums; }
-.br-today-counts span:not([hidden]) ~ span:not([hidden])::before { content: " · "; }
-.br-today-counts i { font-style: normal; }
-.br-today-counts b { color: var(--br-ink); font-weight: var(--cds-font-weight-medium); }
-.br-today-step { border-left: 3px solid var(--br-bar); padding: 2px 0 2px 14px; display: grid; gap: 4px; max-width: 65ch; }
-.br-today-step p { margin: 0; }
-/* As in the email (2026-12-30): the teal marks the day's insight and its task, and nothing else in the card. */
-.br-today-step { border-left-color: var(--br-line); }
-.br-today-step .br-eyebrow, #td-updates > .br-eyebrow, #td-dl > .br-eyebrow, #td-next .br-eyebrow { color: var(--br-soft); }
-.br-today-task { border: 2px solid var(--br-mark); border-radius: var(--cds-radius); padding: 14px 16px; gap: 6px; }
-.br-today-task .br-eyebrow { color: var(--br-mark); font-weight: 600; }
-.br-today-task [data-draw="td-step"] { font-size: 1.08em; }
-.br-today-task .br-step-today { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: 1.35em; line-height: 1.3; text-wrap: balance; }
-.br-today-task .br-step-today:not([hidden]) ~ p { font-size: 1em; }
-.br-insight .br-eyebrow { font-weight: 600; }
-.br-step-q { font-size: 1.08em; font-weight: var(--cds-font-weight-medium); }
+.br-step-q { font-weight: 600; }
 .br-step-q:empty, .br-step-choices:empty { display: none; }
 .br-step-choices { white-space: pre-line; }
-.br-today-step a { overflow-wrap: anywhere; }
-.br-step-first { color: var(--br-soft); font-size: var(--cds-font-size-caption); }
-.br-today-topics { display: grid; gap: var(--cds-gap-lg); min-height: 3rem; }
-.br-ttopic { display: grid; gap: 4px; }
-.br-ttopic-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); padding-bottom: 4px; border-bottom: 1px solid var(--br-line); }
-.br-ttopic-name { font-family: var(--font-anthropic-serif); font-weight: 600; font-size: var(--cds-font-size-heading); margin: 0; }
-.br-ttopic-name button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--br-line); text-underline-offset: 4px; }
-.br-ttopic-name button:hover { text-decoration-color: var(--br-mark); }
-.br-ttopic-name button:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: 2px; }
-.br-spark { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--br-soft); margin-left: auto; font-variant-numeric: tabular-nums; }
+.br-today a { overflow-wrap: anywhere; }
+.br-spark { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--br-soft); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .br-paper { border-bottom: 1px solid color-mix(in oklab, var(--br-line) 60%, transparent); }
 .br-paper > summary { list-style: none; cursor: pointer; padding: 8px 0; display: grid; gap: 2px; }
 .br-paper > summary::-webkit-details-marker { display: none; }
@@ -183,8 +187,6 @@
 .br-abstract { color: var(--br-ink); }
 .br-paper-meta { font-size: var(--cds-font-size-caption); color: var(--br-soft); display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); }
 .br-paper-meta a { color: var(--br-mark); }
-.br-today-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.br-today-next { margin: 0; max-width: 65ch; }
 @media (pointer: coarse) { .br-navbtn { min-height: 44px; padding: 2px 16px; } .br-paper > summary { min-height: 44px; } }
 </style>
 
@@ -193,49 +195,68 @@
     <h1 class="br-title">BleedingEdge</h1>
   </header>
 
-  <section class="br-card br-today" id="today" aria-labelledby="today-h">
+  <section class="br-today" id="today" aria-labelledby="today-h">
     <div class="br-today-top">
-      <p class="br-eyebrow" id="today-h">The day's email · <span data-draw="td-date" data-source="days" data-field="date">—</span></p>
+      <h2 class="br-today-date" id="today-h"><span data-draw="td-date" data-source="days" data-field="date">—</span></h2>
       <div class="br-daynav" role="group" aria-label="Choose a day (or use the ← and → keys)">
         <button type="button" class="br-navbtn" id="day-prev">‹ Earlier</button>
         <button type="button" class="br-navbtn" id="day-next">Later ›</button>
       </div>
     </div>
-    <p class="br-help" id="td-empty" hidden>No email has gone out in the last 14 days. When there's something new, it shows up here in the morning: new papers, updates from labs and tools, and deadlines.</p>
+    <p class="br-help" id="td-empty" hidden>No email has gone out in the last 14 days. When there's something new, it shows up here in the morning.</p>
     <p class="br-help br-bad" id="td-failed" hidden>The day's papers didn't load. Reload the page to try again.</p>
-    <div class="br-insight" id="td-insight" hidden>
-      <p class="br-eyebrow">The day's insight</p>
-      <p class="br-insight-point" data-draw="td-point" data-source="days" data-field="point"></p>
-      <p class="br-insight-text" data-draw="td-insight" data-source="days" data-field="insight"></p>
+
+    <div class="br-two">
+      <div class="br-block br-learn" id="td-insight">
+        <p class="br-label">Learn</p>
+        <p class="br-big" id="td-point" data-draw="td-point" data-source="days" data-field="point"></p>
+        <p class="br-big dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</p>
+        <details class="br-fold" id="td-why">
+          <summary>Why</summary>
+          <p data-draw="td-insight" data-source="days" data-field="insight"></p>
+          <p id="td-from" data-draw="td-from"></p>
+        </details>
+      </div>
+      <div class="br-block br-do" id="td-step">
+        <p class="br-label">Do <span>30 min</span></p>
+        <p class="br-big" id="td-today" data-draw="td-today" data-source="days" data-field="today"></p>
+        <details class="br-fold">
+          <summary>How</summary>
+          <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
+          <p class="br-step-choices" data-draw="td-choices" data-source="days" data-field="choices"></p>
+          <p data-draw="td-step" data-source="days" data-field="step">—</p>
+          <p id="td-step-link" data-draw="td-step-link" hidden></p>
+        </details>
+      </div>
     </div>
-    <div class="br-today-step br-today-task" id="td-step">
-      <p class="br-eyebrow">Today's task · about 30 minutes · <span data-draw="td-step-topic" data-source="days" data-field="pick">—</span></p>
-      <p class="br-step-today" id="td-today" data-draw="td-today" data-source="days" data-field="today" hidden></p>
-      <p class="br-step-q" data-draw="td-question" data-source="days" data-field="question"></p>
-      <p class="br-step-choices" data-draw="td-choices" data-source="days" data-field="choices"></p>
-      <p data-draw="td-step" data-source="days" data-field="step">—</p>
-      <p id="td-step-link" data-draw="td-step-link" hidden></p>
+
+    <div class="br-block" id="td-updates">
+      <h3 class="br-label">News <span data-draw="td-updates-n" data-source="days" data-field="updates"></span></h3>
+      <div data-draw="td-updates" data-source="days"></div>
     </div>
-    <p class="br-today-next" id="td-next"><span class="br-eyebrow">Tomorrow · </span><span data-draw="td-next" data-source="days" data-field="next">—</span></p>
-    <h2 class="br-today-lead dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</h2>
-    <p class="br-today-from" id="td-from" data-draw="td-from"></p>
-    <div class="br-today-step" id="td-bet" hidden>
-      <p class="br-eyebrow">Yesterday's bet</p>
-      <p class="br-step-q" data-draw="td-bet" data-source="days" data-field="bet"></p>
-      <p class="br-step-choices" data-draw="td-answer" data-source="days" data-field="answer"></p>
-      <p class="br-step-first" id="td-first" hidden>Not done yet? Start with this piece: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
+    <div class="br-block" id="td-papers">
+      <h3 class="br-label">New papers <span data-draw="td-papers" data-source="days" data-field="papers"></span></h3>
+      <div data-draw="td-topics" data-source="days series"></div>
     </div>
-    <p class="br-today-counts" id="td-counts"><span id="td-c-papers"><b data-draw="td-papers" data-source="days" data-field="papers">—</b> new paper<i>s</i></span><span id="td-c-topics"><b data-draw="td-topics-n" data-source="days" data-field="topics">—</b> topic<i>s</i></span><span id="td-c-updates"><b data-draw="td-updates-n" data-source="days" data-field="updates">—</b> update<i>s</i></span><span id="td-c-deadlines"><b data-draw="td-deadlines-n" data-source="days" data-field="deadlines">—</b> deadline<i>s</i></span></p>
-    <div id="td-updates">
-      <p class="br-eyebrow">Labs, tools and news</p>
-      <div class="br-today-topics" data-draw="td-updates" data-source="days"></div>
+    <div class="br-block" id="td-dl">
+      <h3 class="br-label">Deadlines</h3>
+      <ul class="br-rows" data-draw="td-dl-list" data-source="days"></ul>
     </div>
-    <div class="br-today-topics" id="td-papers" data-draw="td-topics" data-source="days series"></div>
-    <div id="td-dl">
-      <p class="br-eyebrow">Deadlines</p>
-      <ul class="br-today-list" data-draw="td-dl-list" data-source="days"></ul>
+    <div class="br-block" id="td-bet" hidden>
+      <h3 class="br-label">Yesterday's guess</h3>
+      <details class="br-row">
+        <summary><span class="br-row-t" data-draw="td-bet" data-source="days" data-field="bet"></span></summary>
+        <div class="br-row-body">
+          <p class="br-step-choices" data-draw="td-answer" data-source="days" data-field="answer"></p>
+          <p id="td-first" hidden>Not done yet? Start with this piece: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
+        </div>
+      </details>
     </div>
-    <p class="br-help">Papers here are from the last 7 days, and each shows up on one day only. Tap one to read its summary. The insight, headlines and short lines are written by Claude from the source, and kept only if every number in them is in that source. The small line beside a topic shows its papers over about 3 years.</p>
+    <details class="br-fold br-about">
+      <summary>About this page</summary>
+      <p id="td-next">Next up: <span data-draw="td-next" data-source="days" data-field="next">—</span></p>
+      <p>Papers here are from the last 7 days, and each shows up on one day only. The insight, headlines and short lines are written by Claude from the source, and kept only if every number in them is in that source. The small line beside a topic shows its papers over about 3 years.</p>
+    </details>
   </section>
 
   <section class="br-head" id="radar" aria-labelledby="radar-h">
@@ -260,15 +281,21 @@
     </dl>
   </details>
 
-  <section class="br-card" id="pick" aria-labelledby="pick-topic">
-    <p class="br-eyebrow">This week's pick · chosen <span data-draw="pick-date" data-source="picks" data-field="date">—</span></p>
-    <h2 class="br-pick-topic" id="pick-topic" data-draw="pick-topic" data-source="picks" data-field="name">—</h2>
+  <section class="br-block" id="pick" aria-labelledby="pick-topic">
+    <p class="br-label">This week's pick <span>chosen <i data-draw="pick-date" data-source="picks" data-field="date">—</i></span></p>
+    <h2 class="br-big" id="pick-topic" data-draw="pick-topic" data-source="picks" data-field="name">—</h2>
     <p class="br-term" data-draw="pick-term" data-source="picks" data-field="topic"></p>
+    <details class="br-fold" id="pick-about">
+      <summary>What it is and why it matters</summary>
     <div class="br-plain" data-draw="pick-plain" data-source="topics"></div>
     <p class="br-pick-what" data-draw="pick-what" data-source="picks" data-field="what_it_is">—</p>
+    </details>
     <p class="br-links"><a data-draw="pick-step" data-source="picks" data-field="first_step">—</a><a data-draw="pick-brief">—</a></p>
-    <p class="br-test">How we'll know if it was a good call: 12 weeks of papers on it must pass <b data-draw="pick-bar" data-source="picks" data-field="bar">—</b> by <span data-draw="pick-due" data-source="picks" data-field="due">—</span>. There were <b data-draw="pick-then" data-source="picks" data-field="papers_when_picked">—</b> when we picked it, and the most so far is <b data-draw="pick-peak" data-source="picks" data-field="peak_12w">—</b>. If it never gets there, we call it a miss.</p>
+    <details class="br-fold">
+      <summary>How we'll know if it was a good call</summary>
+    <p>12 weeks of papers on it must pass <b data-draw="pick-bar" data-source="picks" data-field="bar">—</b> by <span data-draw="pick-due" data-source="picks" data-field="due">—</span>. There were <b data-draw="pick-then" data-source="picks" data-field="papers_when_picked">—</b> when we picked it, and the most so far is <b data-draw="pick-peak" data-source="picks" data-field="peak_12w">—</b>. If it never gets there, we call it a miss.</p>
     <div class="br-meter" data-draw="pick-meter" role="img" aria-label="Highest 12-week paper count so far, against the bar"></div>
+    </details>
   </section>
 
   <section class="br-section" id="history" aria-labelledby="history-h">
@@ -954,17 +981,15 @@
     const set = (sel, hide) => document.querySelectorAll(sel).forEach((x) => { x.hidden = hide; });
     set('#td-empty', !none);
     set('#td-failed', !failed);
-    set('#td-lead, #td-counts', none || failed);
+    set('#today .br-two', none || failed);
     set('#td-papers', !(r && num(r.papers) > 0));
-    for (const k of ['papers', 'topics', 'updates', 'deadlines']) {
-      set('#td-c-' + k, !(r && num(r[k]) > 0));          // no "0 new papers"
-      set('#td-c-' + k + ' i', !!r && num(r[k]) === 1);  // and no "1 new papers"
-    }
-    set('#td-insight', !(r && r.insight));
+    set('#td-point', !(r && r.point));
+    set('#td-lead', !!(r && r.point));                   // the day's story leads only when there's no one-line insight
+    set('#td-insight', !(r && (r.point || r.insight || r.lead)));      // no Learn block on a day with nothing to learn
+    set('#td-why', !(r && (r.insight || r.lead)));
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
     set('#td-step-link', !(r && r.step && safe(r.step_url)));
-    set('#td-today', !(r && r.today));
     set('#td-bet', !(r && r.answer));
     set('#td-first', !(r && r.first));
     set('#td-updates', !(r && num(r.updates) > 0));
@@ -989,16 +1014,21 @@
   dayText('td-point', 'point', (v) => v);
   dayText('td-insight', 'insight', (v) => v);
   dayText('td-papers', 'papers');
-  dayText('td-topics-n', 'topics');
   dayText('td-updates-n', 'updates');
-  dayText('td-deadlines-n', 'deadlines');
-  dayText('td-step-topic', 'pick');
   // On a day you make something there's no short version and no choices: the task comes first, then the guess, as in the email.
   // The words are daily.MAKING's: a missing short version isn't enough, since days saved before 30 Dec have none.
   const MAKING = /^(make|write|run|build|create|reset|install|add|try|implement|train|record)\b/i;
   const taskFirst = (r) => !!(r && r.question && !r.choices && MAKING.test(r.step || ''));
   dayText('td-question', 'question', (v, r) => taskFirst(r) || r.today ? 'Guess first: ' + v : v);
-  dayText('td-today', 'today', (v) => v);
+  // Days before 1 Jan 2027 have no plain task line: the project's name, or the topic to read about.
+  dash.draw('td-today', (el) => {
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    el.textContent = '';
+    if (!r || !r.step) return;
+    el.dataset.where = 'kind=day&date=' + enc(r.date);
+    el.dataset.field = r.today ? 'today' : 'pick';
+    el.textContent = r.today || (/^[A-Z]/.test(r.pick) ? r.pick : 'Read about ' + plainName(r.pick).toLowerCase());
+  });
   dayText('td-choices', 'choices', (v) => v);
   dayText('td-bet', 'bet', (v) => v);
   dayText('td-answer', 'answer', (v) => v);
@@ -1022,7 +1052,7 @@
     const u = new URL(url);
     const a = document.createElement('a');
     a.href = url; a.target = '_blank'; a.rel = 'noopener';
-    a.textContent = 'Open ' + u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '') + ' →';
+    a.textContent = 'Open the material on ' + u.hostname.replace(/^www\./, '') + ' →';
     el.append(a);
   });
   dayText('td-next', 'next');
@@ -1170,44 +1200,31 @@
     const order = [...new Set(papers.map((p) => p.topic))];
     for (const topic of order) {
       const ps = papers.filter((p) => p.topic === topic);
-      const box = document.createElement('div');
-      box.className = 'br-ttopic';
-      const head = document.createElement('div');
-      head.className = 'br-ttopic-head';
-      const h = document.createElement('h3');
-      h.className = 'br-ttopic-name';
+      const box = document.createElement('details');
+      box.className = 'br-row';
+      const head = document.createElement('summary');
       const label = plainName(topic);
-      if (known.has(topic) && window.brChoose) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.title = 'See its history below';
-        b.addEventListener('click', () => window.brChoose(topic, true));
-        h.appendChild(b);
-      } else {
-        h.textContent = label;
-      }
+      const h = document.createElement('span');
+      h.className = 'br-row-t';
+      const one = ps.length === 1 ? ps[0] : null;          // a lone paper is its own row, under its own headline
+      h.textContent = one ? one.plain || one.title : `${label} (${ps.length})`;
       head.appendChild(h);
-      if (label.toLowerCase() !== topic.toLowerCase()) {
-        const term = document.createElement('span');
-        term.className = 'br-term';
-        term.textContent = topic;
-        head.appendChild(term);
-      }
-      if (ps[0].is_pick) {
-        const tag = document.createElement('span');
-        tag.className = 'br-tag';
-        tag.textContent = 'Your pick';
-        head.appendChild(tag);
-      }
-      const sp = document.createElement('span');
-      sp.className = 'br-spark';
-      const chart = spark(topic);
-      if (chart) sp.appendChild(chart);
-      sp.append(`${ps.length} new`);
-      head.appendChild(sp);
-      box.appendChild(head);
-      ps.slice(0, 3).forEach((p) => box.appendChild(paper(p)));
+      const body = document.createElement('div');
+      body.className = 'br-row-body';
+      box.append(head, body);
+      if (one) {
+        const d1 = paper(one);
+        const line = d1.querySelector('.br-paper-line');
+        if (line) { line.style.paddingLeft = 0; body.append(line); }
+        const inner = d1.querySelector('.br-paper-body');
+        inner.style.padding = '10px 0 0';
+        const full = document.createElement('details');
+        full.className = 'br-fold';
+        const s = document.createElement('summary');
+        s.textContent = 'Full summary and links';
+        full.append(s, inner);
+        body.append(full);
+      } else ps.slice(0, 3).forEach((p) => body.appendChild(paper(p)));
       if (ps.length > 3) {
         const more = document.createElement('details');
         more.className = 'br-more';
@@ -1215,8 +1232,22 @@
         s.textContent = `Show ${ps.length - 3} more`;
         more.appendChild(s);
         ps.slice(3).forEach((p) => more.appendChild(paper(p)));
-        box.appendChild(more);
+        body.appendChild(more);
       }
+      const chart = spark(topic);
+      const foot = document.createElement('p');
+      foot.className = 'br-spark';
+      if (chart) foot.append(chart);
+      foot.append(one ? label : label.toLowerCase() !== topic.toLowerCase() ? `Counted as "${topic}"` : '');
+      if (known.has(topic) && window.brChoose) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'br-navbtn';
+        b.textContent = 'See its history';
+        b.addEventListener('click', () => window.brChoose(topic, true));
+        foot.append(b);
+      }
+      if (foot.childNodes.length) body.appendChild(foot);
       el.appendChild(box);
     }
   });
@@ -1228,67 +1259,54 @@
     if (!r) return;
     const all = rows('days').filter((x) => x.kind === 'update' && x.date === r.date);
     const item = (x) => {
-      const li = document.createElement('li');
-      li.className = 'br-update';
       const url = safe(x.url);
-      const a = document.createElement(url ? 'a' : 'span');
-      if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
-      a.textContent = x.plain || x.title;
-      li.appendChild(a);
-      if (x.line) {
-        const l = document.createElement('span');
-        l.textContent = x.line;
-        li.appendChild(l);
+      const title = document.createElement('span');
+      title.className = 'br-row-t';
+      title.textContent = x.plain || x.title;
+      const link = (href, text) => {
+        const a = document.createElement('a');
+        a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
+        return a;
+      };
+      if (!x.line) {                                     // nothing to open, so the row is the link
+        const row = document.createElement('div');
+        row.className = 'br-row';
+        const a = url ? link(url, '') : document.createElement('span');
+        if (!url) a.className = 'br-row-plain';
+        a.append(title);
+        row.append(a);
+        return row;
       }
-      if (x.plain) {
-        const own = document.createElement('span');
-        own.className = 'br-update-meta';
-        own.textContent = 'Original title: ' + x.title;
-        li.appendChild(own);
-      }
-      const m = document.createElement('span');
-      m.className = 'br-update-meta';
-      m.textContent = x.source + (x.from_day ? ` · from ${window.brFmt.day(x.from_day)}` : '') + (num(x.points) ? ` · ${num(x.points)} points` : '');
+      const row = document.createElement('details');
+      row.className = 'br-row';
+      const sum = document.createElement('summary');
+      sum.append(title);
+      const body = document.createElement('div');
+      body.className = 'br-row-body';
+      const l = document.createElement('p');
+      l.textContent = x.line;
+      const m = document.createElement('p');
+      m.append(url ? link(url, 'Read it') : '');
       const talk = safe(x.discussion);
-      if (talk && talk !== url) {
-        const t = document.createElement('a');
-        t.href = talk; t.target = '_blank'; t.rel = 'noopener';
-        t.textContent = 'discussion';
-        m.append(' · ', t);
-      }
-      li.appendChild(m);
-      return li;
+      if (talk && talk !== url) m.append(' · ', link(talk, 'Discussion'));
+      m.append(` · ${x.source}` + (num(x.points) ? `, ${num(x.points)} points` : '') + (x.from_day ? `, from ${window.brFmt.day(x.from_day)}` : ''));
+      body.append(l, m);
+      row.append(sum, body);
+      return row;
     };
-    const list = (xs) => {
-      const ul = document.createElement('ul');
-      ul.className = 'br-today-list';
-      xs.forEach((x) => ul.appendChild(item(x)));
-      return ul;
-    };
-    const told = (from) => all.some((x) => x.from === from && x.line);
-    const groups = [['tool', 'New releases'], ['lab', 'From the labs'], ['person', 'Worth reading'], ['forum', 'Talked about on Hacker News'], ['news', 'In the news']]
-      .sort((a, b) => told(b[0]) - told(a[0]));        // groups with something explained before those with titles alone
-    for (const [from, label] of groups) {
-      const xs = all.filter((x) => x.from === from).sort((a, b) => !a.line - !b.line);     // those the email explained come first
-      if (!xs.length) continue;
-      const box = document.createElement('div');
-      box.className = 'br-ttopic';
-      const head = document.createElement('div');
-      head.className = 'br-ttopic-head';
-      const h = document.createElement('h3');
-      h.className = 'br-ttopic-name';
-      h.textContent = label;
-      head.appendChild(h);
-      box.append(head, list(xs.slice(0, 3)));
-      if (xs.length > 3) {
-        const more = document.createElement('details');
-        more.className = 'br-more';
-        const s = document.createElement('summary');
-        s.textContent = `Show ${xs.length - 3} more`;
-        more.append(s, list(xs.slice(3)));
-        box.appendChild(more);
-      }
-      el.appendChild(box);
+    const xs = [...all].sort((a, b) => !a.line - !b.line);
+    const first = document.createElement('div');
+    xs.slice(0, 3).forEach((x) => first.append(item(x)));
+    el.append(first);
+    if (xs.length > 3) {
+      const more = document.createElement('details');
+      more.className = 'br-fold';
+      const s = document.createElement('summary');
+      s.textContent = `${xs.length - 3} more`;
+      const rest = document.createElement('div');
+      xs.slice(3).forEach((x) => rest.append(item(x)));
+      more.append(s, rest);
+      el.append(more);
     }
   });
 
@@ -1298,12 +1316,21 @@
     if (!r) return;
     for (const x of rows('days').filter((y) => y.kind === 'deadline' && y.date === r.date)) {
       const li = document.createElement('li');
+      li.className = 'br-row';
       const url = safe(x.url);
       const a = document.createElement(url ? 'a' : 'span');
+      a.className = 'br-days';
       if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
-      a.textContent = x.name;
       const n = num(x.days);
-      li.append(a, ` · closes ${short(window.brFmt.parse(x.deadline))}, ${n} day${n === 1 ? '' : 's'} after this email`);
+      const left = document.createElement('b');
+      const by = document.createElement('small');
+      by.textContent = 'by ' + short(window.brFmt.parse(x.deadline));
+      left.append(`${n} day${n === 1 ? '' : 's'}`, by);
+      const t = document.createElement('span');
+      t.className = 'br-row-t';
+      t.textContent = x.name;
+      a.append(left, t);
+      li.append(a);
       el.appendChild(li);
     }
   });

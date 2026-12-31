@@ -208,3 +208,5 @@ At ~50 topics the backtest makes a few hundred cached calls, which is fine. The 
 covers ~40 topics × 6 signals, also fine. Past ~500 topics, GitHub's 30-searches-a-minute limit
 and arXiv's 3-second delay mean a run takes hours. At that point, switch to the arXiv bulk
 metadata (OAI-PMH) and GH Archive, and store counts in SQLite instead of CSV.
+
+**The Today page is labelled blocks (2026-12-31).** You sent a screenshot: "impossible to look at ... dense tiny / not easily categorized info". The page had a dozen pieces of text at nearly one size in one box. Now there's one block per kind of thing (Learn, Do, News, New papers, Deadlines, Yesterday's guess), each with a big label and one line an item, at 18px or more; whatever is longer opens with a tap. Learn and Do are the only filled blocks. A test keeps the long parts inside a `<details>`.

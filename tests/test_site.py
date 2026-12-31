@@ -178,10 +178,21 @@ def test_the_page_and_the_email_agree_on_which_steps_are_for_making():
 
 def test_the_page_opens_with_the_days_insight_then_its_task():
     page = (site.br.ROOT / "web" / "radar.html").read_text()
-    at = [page.index(f'id="{x}"') for x in ("td-insight", "td-step", "td-lead", "td-bet", "td-updates", "td-papers", "radar", "record", "pick")]
+    at = [page.index(f'id="{x}"') for x in ("td-insight", "td-point", "td-step", "td-updates", "td-papers", "td-dl", "td-bet", "radar", "record", "pick")]
     assert at == sorted(at)
 
 
 def test_the_page_shows_the_days_plain_task_line():
     page = (site.br.ROOT / "web" / "radar.html").read_text()
-    assert page.index('id="td-today"') < page.index('data-draw="td-question"') and "dayText('td-today', 'today'" in page
+    assert page.index('id="td-today"') < page.index('data-draw="td-question"') and "r.today ? 'today' : 'pick'" in page
+
+
+def test_the_first_view_is_labelled_blocks_with_the_details_folded():
+    """2026-12-31: "impossible to look at ... dense tiny / not easily categorized info"."""
+    page = (site.br.ROOT / "web" / "radar.html").read_text()
+    today = page[page.index('id="today"'):page.index('id="radar"')]
+    for label in ("Learn", "Do <span>", "News <span", "New papers <span", "Deadlines"):
+        assert f'class="br-label">{label}' in today
+    for folded in ("td-insight", "td-step", "td-question", "td-answer", "td-next"):         # long text sits inside a <details>
+        before = today[:today.index(f'data-draw="{folded}"')]
+        assert before.count("<details") > before.count("</details>"), folded
