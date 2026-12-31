@@ -164,7 +164,7 @@ HOOKED = {"flow policies": feed(("2611.00001", "A flow paper", ABS), ("2611.0000
 
 STORY = {"paper": "2611.00001", "headline": "No robot finished a humanoid task anywhere it was tried",
          "teaser": "and the winners in one place lost in the next",
-         "paragraphs": [{"label": "The idea", "text": "Across 124 sites, no policy completed a single humanoid task."},
+         "paragraphs": [{"label": "The idea", "text": "Across 124 sites, no policy completed one humanoid task. Not one."},
                         {"text": "Success fell from 98.9% to 12% on humanoids."}]}
 
 
@@ -201,7 +201,7 @@ def test_on_a_step_day_the_story_must_be_the_picks_paper(paths):
              "how": "Guess first, then read section 1 and check Table 3."}
     e = daily.compose(TUE, "", f, hooks=hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Why a robot hand has to imagine the object"
-    assert "THIS WEEK'S PICK · FLOW POLICIES · PART 1 OF 1" in e["text"]
+    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "\nFlow policies" in e["text"]
     assert f'<span style="{daily.CHOICE}">③ World model</span>' in e["html"]
     assert "① Geometry" in e["html"] and "Check Table 3" not in e["html"] and "check Table 3." in e["html"]
     assert e["draft"]["story_paper"]["title"] == "The pick paper"
@@ -286,7 +286,7 @@ def test_tomorrows_question_is_carried_to_the_next_day(paths):
 def test_the_site_link_sits_at_the_top(paths):
     e = daily.compose(TUE, "https://site", lambda url: EMPTY)
     assert e["text"].splitlines()[1] == "Today's page: https://site"
-    assert e["html"].index("Today's page") < e["html"].index("Today's step · about 30 minutes")
+    assert e["html"].index("Today's page") < e["html"].index("Today's task · about 30 minutes")
 
 
 def test_sent_saves_the_day_for_the_website(paths, monkeypatch):
@@ -344,7 +344,7 @@ def test_a_move_step_labels_the_card_and_lets_todays_paper_be_the_story(paths):
          "pieces": {str(TUE): "Install Inspect and run its first example."}}))
     e = daily.compose(TUE, "", fetch_map(HOOKED), hooks={"story": STORY})
     assert "story" in e["hooks"] and e["draft"]["story_paper"] is None    # the step isn't a paper
-    assert "Write evals for one agent" in e["text"] and "THIS WEEK'S MOVE" not in e["text"]
+    assert "Write evals for one agent" in e["text"] and "THE STORY BEHIND" not in e["text"]
     assert e["draft"]["step_kind"] == "move"
     assert e["day"]["pick"] == "write evals for one agent"    # the page names the move, not the robotics pick
     assert [t["is_pick"] for t in e["day"]["topics"]] == [t["topic"] == "flow policies" for t in e["day"]["topics"]]
@@ -359,7 +359,7 @@ def test_sections_keep_their_order_and_tomorrow_sits_with_the_step(paths):
                                              "2026-11-23,fellowship,Soon,2026-12-01,https://a,2026-11-23\n")
     e = daily.compose(TUE, "", fetch_map(HOOKED), hooks={"next": "What does section 2 add?"})
     t = e["text"]
-    order = [t.index(x) for x in ("TODAY'S STEP", "Tomorrow: What does section 2 add?", "DEADLINES",
+    order = [t.index(x) for x in ("TODAY'S TASK", "Tomorrow: What does section 2 add?", "DEADLINES",
                                   "NEW PAPERS")]
     assert order == sorted(order)
 
@@ -391,7 +391,7 @@ def test_yesterdays_bet_is_answered_from_its_paper(paths):
     good = daily.compose(wed, "", f, hooks={"answer": {"choice": 3, "why": "None: across 124 sites, no policy finished a humanoid task."}})
     assert good["hooks"]["answer"]["label"] == "None"
     assert "YESTERDAY'S BET" in good["text"] and "Answer: ③ None" in good["text"]
-    assert good["text"].index("YESTERDAY'S BET") < good["text"].index("TODAY'S STEP")
+    assert good["text"].index("TODAY'S TASK") < good["text"].index("YESTERDAY'S BET")
     bad = daily.compose(wed, "", f, hooks={"answer": {"choice": 3, "why": "It finished at 40 sites."}})
     assert "answer" not in bad["hooks"] and any("numbers not in its source: 40" in d for d in bad["dropped"])
     assert "answer" not in daily.compose(wed, "", f, hooks={"answer": {"choice": 5, "why": "x"}})["hooks"]
@@ -426,7 +426,7 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     story_hooks = {"story": story, "today": "Do the first piece"}
     e = daily.compose(TUE, "", f, hooks=story_hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
-    assert "THIS WEEK'S MOVE · CHEAT YOUR TESTS · PART 1 OF 4" in e["text"] and "Read the source: s1.example" in e["text"]
+    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "Day 1 of 4 · Cheat your tests" in e["html"] and "Read the source: s1.example" in e["text"]
     assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and e["html"].count("Cheat it") == 1
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
@@ -537,7 +537,7 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
     assert daily.week_strip(daily.week_steps(date(2026, 11, 26)), date(2026, 11, 26)) == [
         ("✓", "Tue", "Set up"), ("–", "Wed", ""), ("●", "Thu", "Cheat it"), ("○", "Fri", "")]
     e = daily.compose(date(2026, 11, 26), "", lambda url: EMPTY)
-    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "Day 3 of 4: Cheat it" in e["html"]
+    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "Day 3 of 4 · Cheat your tests" in e["html"]
     assert e["html"].count(f"border-top:5px solid {daily.MARK}") == 2 and e["html"].count(f"border-top:5px solid {daily.LINE}") == 2   # Wed was missed
 
 
@@ -660,7 +660,7 @@ def test_the_days_insight_comes_first_and_rests_on_something_shown(paths):
         assert "point" not in e["hooks"] and good in e["text"] and any("insight point" in d and why in d for d in e["dropped"])
     for bad, why in (({"from": i[1], "text": good}, "shown in this email"), (good, "shown in this email"),
                      ({"from": i[0], "text": "It refuses 73 requests."}, "numbers not in its source"),
-                     ({"from": i[0], "text": "word " * 31}, "over 30 words")):
+                     ({"from": i[0], "text": "word " * 26}, "over 25 words")):
         e = run(bad)
         assert "INSIGHT" not in e["text"] and any(why in d for d in e["dropped"])
     story = {"paper": i[0], "headline": "Your coding agent may cross limits you never wrote down", "paragraphs": [{"text": "It refuses some requests."}]}
@@ -1030,17 +1030,33 @@ def test_todays_task_and_the_nearest_deadline_come_before_the_story(paths):
     story = {"paper": "2611.00009", "headline": "Why a robot hand has to imagine the object", "paragraphs": [{"text": "It reaches 42.7% with two hands."}]}
     e = daily.compose(TUE, "", f, hooks={"story": story})
     t = e["text"]
-    assert "Today, 30 min: RL basics\nClosing soon: Soon, in 7 days" in t and "In this email" not in t
-    assert t.index("Today, 30 min") < t.index("Why a robot hand") < t.index("TODAY'S STEP") < t.index("DEADLINES")
+    assert "Closing soon: Soon, in 7 days" in t and "In this email" not in t
+    assert t.index("TODAY'S TASK") < t.index("Closing soon") < t.index("Why a robot hand") < t.index("DEADLINES")
 
 
-def test_todays_task_line_is_written_plainly_or_falls_back_to_the_label(paths):
+def test_todays_task_line_is_written_plainly_or_falls_back_to_the_whole_task(paths):
     with_move(paths, labels={"2026-11-24": "Run without scope"})
     piece = daily.compose(TUE, "", lambda url: EMPTY)["day"]["step"]
     story = {"paper": "move", "headline": "Why agents need a plain limit", "paragraphs": [{"text": "Agents need limits."}]}
     line = lambda today: daily.compose(TUE, "", lambda url: EMPTY, hooks={"story": story, **({"today": today} if today else {})})
     e = line("Do the first part and note what you see.")
-    assert piece and "Today, 30 min: do the first part and note what you see\n" in e["text"] and "Run without scope" in e["html"]    # still in the week's strip
+    assert piece and f"TODAY'S TASK · ABOUT 30 MINUTES\nDo the first part and note what you see\n{piece}" in e["text"] and e["text"].count(piece) == 1    # told once
     for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 12, "over 70")):
         e = line(bad)
-        assert "Today, 30 min: run without scope\n" in e["text"] and any(why in x for x in e["dropped"]), (bad, e["dropped"])
+        assert f"TODAY'S TASK · ABOUT 30 MINUTES\n{piece}" in e["text"] and any(why in x for x in e["dropped"]), (bad, e["dropped"])
+
+
+def test_insider_terms_are_named_with_plainer_words_and_nothing_is_dropped(paths):
+    story = STORY | {"paragraphs": [{"text": "Unsure checks fail open. Rules go upstream."}]}
+    e = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": story})
+    told = e["hooks"]["hard"]
+    assert e["hooks"]["story"]["paragraphs"] and [t.split(" (")[0] for t in told] == ['story paragraph 1: "fail open"', 'story paragraph 1: "upstream"']
+    assert "lets it through when unsure" in told[0]
+    assert "hard" not in daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": STORY})["hooks"]
+
+
+def test_a_story_is_two_short_paragraphs(paths):
+    three = STORY | {"paragraphs": [{"text": "It failed."}, {"text": "It failed again."}, {"text": "And again."}]}
+    assert len(daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": three})["hooks"]["story"]["paragraphs"]) == 2
+    long = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": STORY | {"paragraphs": [{"text": "It ran. " * 26}, {"text": "It failed."}]}})
+    assert any("over 45 words" in d for d in long["dropped"])

@@ -29,10 +29,9 @@ check_hooks (every number appears in its source, few numbers, short, no hype wor
 rest, so the email never says more than its sources. arXiv responses are cached, so the second
 compose costs nothing.
 
-Clean sections (2026-12-21): the email's parts always come in one order (the story, yesterday's bet
-answered, today's 30 minutes with tomorrow's question at its foot, deadlines, labs and tools, new
-papers), each under a clear heading, with an "In this email" line on top on story days. The story and
-the bet must read at grade 12 or below (EMAIL_GRADE), and `sent` keeps the day's bet so tomorrow's
+Clean sections (2026-12-21; the task moved up on 2026-12-31): the email's parts always come in one order
+(the insight, today's task, the story, yesterday's bet answered, deadlines, labs and tools, new papers), each under a clear heading, with an "In this email" line on top on story days. The story and
+the bet must read at grade 12 or below (EMAIL_GRADE), the insight and story paragraphs at 10 (PROSE_GRADE), and `sent` keeps the day's bet so tomorrow's
 email can answer it from the paper's own text.
 
 Today's page (added 2026-12-02): compose also stores the email's content under "day" (every paper with
@@ -110,24 +109,36 @@ MAX_IMAGE = 4_000_000                         # bytes; a bigger figure stays a l
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
 # The email's own headings. A story heading that repeats one looks like that part of the email: on 2026-12-30 the
 # story's last paragraph was headed "Today's step", above the real one.
-OWN_HEADINGS = ("today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "the week ahead",
+OWN_HEADINGS = ("today's task", "today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "the week ahead",
                 "in this email", "this week's", "from labs and tools", "in the news")
 # Hook limits (invented): point, today, headline and teaser in characters (the subject and inbox preview), the rest in words.
-LIMITS = {"point": 60, "today": 70, "insight": 30, "headline": 80, "teaser": 90, "label": 4, "paragraph": 70, "caption": 35, "line": 25, "title": 70,
+LIMITS = {"point": 60, "today": 70, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 70,
           "question": 30, "choice": 6, "how": 30, "next": 25, "why": 40, "sketch": 5}
 # A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
 # dropped, which cost a rerun or left a bare title. The writer is still told 25.
-SLACK = {"line": 3}
+SLACK = {"line": 3, "paragraph": 5}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
 MAX_NUMBERS = {"point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
                "question": 1, "choice": 1, "how": 3, "next": 1, "why": 2, "sketch": 0}
-MAX_PARAGRAPHS = 3
+MAX_PARAGRAPHS = 2                            # "easier to read" (2026-12-31): 3 of up to 70 words until then
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
-# they're dropped and the task rewrites them. Stories that week ran at grade 12 to 16; the explainers'
-# limit is 10, so this is a first step toward it, not the end.
+# they're dropped and the task rewrites them. Stories that week ran at grade 12 to 16; by 24 December they ran below 9.
 EMAIL_GRADE = 12.0
+PROSE_GRADE = 10.0                            # the insight and the story's paragraphs (2026-12-31), the explainers' limit; one
+                                              # short sentence scores too unevenly for it, so headlines and questions keep 12
 QUOTE_WORDS = 4                               # a source quote shorter than this backs nothing (invented)
+# Insider terms (2026-12-31, "more clear / easy to read"). A reading grade only counts syllables and sentence length, so
+# that morning's insight passed with "unsupported blocks fail open, so permission rules had to stop credential reads".
+# Each comes with plainer words. Reported, never dropped: sometimes the term is the news, and then it needs explaining.
+HARD = {"fail open": "lets it through when unsure", "fails open": "lets it through when unsure", "credential": "passwords and keys",
+        "credentials": "passwords and keys", "upstream": "before that step", "downstream": "after that step", "out-of-scope": "you didn't ask for",
+        "injected": "hidden", "attack success": "attacks that worked", "clean action": "harmless action", "clean actions": "harmless actions",
+        "safe completion": "tasks finished safely", "supervisor": "a second AI that checks the first", "subprocessor": "a company it shares data with",
+        "auto-approve mode": "the mode where it doesn't ask you first", "vision-language model": "an AI that reads pictures and text",
+        "pretraining": "earlier training", "baseline": "what it was compared with", "baselines": "what it was compared with", "sota": "best so far",
+        "inference": "running the model", "latency": "delay", "throughput": "speed", "benchmark": "test", "ablation": "taking parts out",
+        "end-to-end": "in one go", "zero-shot": "without examples", "fine-tuning": "extra training", "rollout": "test run", "rollouts": "test runs"}
 GRADED = ("headline", "today", "title", "paragraph", "question", "why", "insight", "point")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
@@ -485,6 +496,17 @@ def names_a_file(how: str, step: str) -> bool:
 MAKING = re.compile(r"(make|write|run|build|create|reset|install|add|try|implement|train|record)\b", re.I)
 
 
+def hard_words(kept: dict) -> list[str]:
+    """Insider terms in what the reader sees first: the insight, today's task, the story, the next question, the answer, and each headline and its line."""
+    st, ans = kept.get("story") or {}, kept.get("answer") or {}
+    parts = [(k, kept.get(k)) for k in ("point", "insight", "today", "question", "next")] + [("story headline", st.get("headline"))] \
+        + [(f"story sketch {i}", x) for i, x in enumerate(st.get("sketch") or [], 1)] \
+        + [(f"story paragraph {i}", p["text"]) for i, p in enumerate(st.get("paragraphs") or [], 1)] + [("answer", ans.get("why"))] \
+        + [(f"{k[:-1]} {i}", x) for k in ("titles", "lines") for i, x in (kept.get(k) or {}).items()]
+    return [f'{name}: "{w}" (try: {plain})' for name, text in parts if text for w, plain in HARD.items()
+            if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
+
+
 def makes(step: str) -> bool:
     """Whether today's piece has you make or run something rather than read (2026-12-29). A rehearsed email for
     "write 10 requests" led with a riddle about one missing word in a data file and pushed the task into small
@@ -654,12 +676,13 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
         plain = text if chars and key not in ("title", "today") else NAMES.sub("", text)       # a headline still has no numbers at all, names included
         extra = len(NUM.findall(REFS.sub("", plain))) - MAX_NUMBERS[key]
         hype = [w for w in HYPE if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text, re.I)]
+        top = PROSE_GRADE if key in ("insight", "paragraph") else EMAIL_GRADE
         why = ([f"over {LIMITS[key]} {'characters' if chars else 'words'} (it has {size})"] if size > LIMITS[key] + SLACK.get(key, 0) else []) \
             + ([f"numbers not in its source: {', '.join(bad)}"] if bad else []) \
             + ([f"too many numbers (at most {MAX_NUMBERS[key]})"] if extra > 0 else []) \
             + ([f"hype: {', '.join(hype)}"] if hype else []) \
-            + ([f"reads at grade {grade(text):.1f} (at most {EMAIL_GRADE:.0f}): shorter sentences, plainer words"]
-               if key in GRADED and grade(text) > EMAIL_GRADE else [])
+            + ([f"reads at grade {grade(text):.1f} (at most {top:.0f}): shorter sentences, plainer words"]
+               if key in GRADED and grade(text) > top else [])
         if why:
             dropped.append(f"{name}: {'; '.join(why)}")
         return not why
@@ -806,7 +829,7 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     # "Run without scope" says nothing to someone who doesn't have the week's plan in their head.
     if step and ("story" in kept or "insight" in kept):
         if not hooks.get("today"):
-            dropped.append("today: missing, so the line near the top shows the brief's short label for the task")
+            dropped.append("today: missing, so the card opens with the whole task instead of one plain line")
         elif str(hooks["today"]).strip().endswith("?"):
             dropped.append("today: a question; say what to do")
         elif ok("today", hooks["today"], step, "today"):
@@ -856,6 +879,8 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
     kept["skip"] = [i for i in hooks.get("skip") or [] if i in by_id and i != story_id]
     if "story" in kept or "insight" in kept:
         kept["unsupported"] = bare
+    if told := hard_words(kept):
+        kept["hard"] = told
     return kept, dropped
 
 
@@ -1041,14 +1066,14 @@ TITLE = f"color:{INK};font-weight:600;text-decoration:underline;text-decoration-
 FIGURE = "<!--figure-->"                       # where html_figure puts the attached image
 
 
-def week_bar(strip) -> str:
-    """One bar per day of the step, filled for days that were sent and for today, then "Day 2 of 4: …". Drawn with
+def week_bar(strip, project: str) -> str:
+    """One bar per day of the week's project, filled for days that were sent and for today, then "Day 2 of 4 · …". Drawn with
     borders: a sent email can lose its background colours."""
-    k, label = next(((i, l) for i, (m, _, l) in enumerate(strip, 1) if m == "●"), (0, ""))
+    k = next((i for i, (m, _, _) in enumerate(strip, 1) if m == "●"), 0)
     cells = "".join(f'<td width="{100 // len(strip)}%" style="padding:0 {4 if i < len(strip) else 0}px 0 0"><div style="border-top:5px solid {MARK if m in "✓●" else LINE};'
                     f'font-size:1px;line-height:1px">&nbsp;</div></td>' for i, (m, _, _) in enumerate(strip, 1))
-    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 6px"><tr>{cells}</tr></table>'
-            f'<p style="margin:0 0 16px;font-size:13px;color:{MUTED}">Day {k} of {len(strip)}{": " + html.escape(label, quote=False) if label else ""}</p>')
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px"><tr>{cells}</tr></table>'
+            f'<p style="margin:0;font-size:13px;color:{MUTED}">Day {k} of {len(strip)} · {html.escape(project, quote=False)}</p>')
 
 
 def item(url: str, title: str, why: str = "", small: str = "") -> str:
@@ -1088,7 +1113,6 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     topic_of = {p["id"]: t for t, ps in papers.items() for p in ps}
     steps = steps or ({"pick": pick["topic"]} if pick else {})
     label = named.get(steps.get("pick", ""), steps.get("pick", ""))
-    noun = "move" if steps.get("kind") == "move" else "pick"
     T = [f"BleedingEdge · {day:%A %-d %B}"] + ([f"Today's page: {site}"] if site else [])
     Hh = [f'<div style="{BOX}">',
           # Preheader: the inbox preview line under the subject. Hidden in the email itself.
@@ -1119,16 +1143,52 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
                + (f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.01em">{e(point)}</p>' if point else "")
                + f'<p style="margin:0;{"font-size:16px;line-height:1.5" if point else f"font-family:{SERIF};font-size:20px;line-height:1.4"}">{e(hooks["insight"])}'
                + (f' <a href="{ea(at)}" style="{LINK};white-space:nowrap">Source →</a>' if at else "") + "</p></div>"]
-    now = hooks.get("today") or next((l for m, _, l in strip if m == "●"), "") or label
-    now = now[:1].lower() + now[1:] if now[1:2].islower() or now[1:2] == " " else now        # not "rL agents"
-    if step and now and (story or hooks.get("insight")):
-        # Today's task, two screens above its card (2026-12-30). It took the place of the list of what's in the email, so
-        # the nearest deadline gets a line here too.
+    task_first = bool(step) and bool(story or hooks.get("insight"))
+    if step:
+        # The whole task in one card (2026-12-31, "easier to read"): it used to be one line here and the card two screens
+        # down, so you read it twice. The line written for today is the big one; the rest of the card is how to do it.
+        q, how, choices = hooks.get("question", ""), hooks.get("how", ""), hooks.get("choices", [])
+        now = hooks.get("today", "")
+        head = "Today's task · about 30 minutes"
+        mark = "".join(f"{CIRCLED[i]} {c}   " for i, c in enumerate(choices)).strip()
+        project = label[:1].upper() + label[1:]
+        # The step's material (2026-12-28: a step said to compare "five rows" and never linked to them). Left out
+        # when the story is about that same paper and links to it.
+        at = steps.get("first_step") or ""
+        at = "" if not at.startswith("https://") or (story and paper_id(at) == story["paper"]) else at
+        at_name = urlparse(at).netloc.removeprefix("www.") + urlparse(at).path.rstrip("/")
+        # On a day you make something, the task comes first and the guess after it (2026-12-29).
+        making = makes(step)
+        task, done = task_and_done(step) if making else ("", "")
+        words = ([task] + ([f"Done when: {done}"] if done else []) + ([f"Guess first: {q}"] if q else [])) if making \
+            else [x for x in (f"Guess first: {q}" if q and now else q, mark, how or step) if x]
+        opens = "This week's project:" if making else "Open"              # today's own work may not need it
+        big = lambda x: f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:20px;font-weight:{700 if now else 400};line-height:1.35">{e(x)}</p>'
+        Tc = ["", head.upper()] + ([now] if now else []) + words \
+            + ([f"{opens.rstrip(':')}: {at_name}\n  {at}"] if at else []) \
+            + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) \
+            + ([f"{project}: " + " · ".join(f"{d} {m}" + (f" {l}" if l else "") for m, d, l in strip) + "  (✓ = sent)"] if strip else [project]) + [""]
+        Hc = [f'<div style="{CARD};border:2px solid {MARK};margin:0 0 32px">', f'<p style="{LABEL};color:{MARK}">{e(head)}</p>'] \
+            + ([big(now)] if now else []) \
+            + (([f'<p style="margin:0 0 10px">{e(task)}</p>'] if now else [big(task)])
+               + ([f'<p style="margin:0"><b>Done when:</b> {e(done)}</p>'] if done else [])
+               + ([f'<p style="margin:10px 0 0"><b>Guess first:</b> {e(q)}</p>'] if q else []) if making else []) \
+            + ([(f'<p style="margin:0 0 12px"><b>Guess first:</b> {e(q)}</p>' if now else big(q))] if q and not making else []) \
+            + ([f'<p style="margin:0 0 6px">' + "".join(f'<span style="{CHOICE}">{CIRCLED[i]} {e(c)}</span>' for i, c in enumerate(choices))
+                + "</p>"] if choices else []) \
+            + ([] if making else [f'<p style="margin:0">{e(how or step)}</p>']) \
+            + ([f'<p style="margin:12px 0 0"><a href="{ea(at)}" style="{LINK}">{e(opens)} {e(at_name)} →</a></p>'] if at else []) \
+            + ([f'<p style="margin:12px 0 0;font-size:13px;color:{MUTED}"><b>Tomorrow:</b> {e(hooks["next"])}</p>'] if hooks.get("next") else []) \
+            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}">{e(ask)}</p>'] if ask else []) \
+            + ([week_bar(strip, project)] if strip else [f'<p style="margin:12px 0 0;font-size:13px;color:{MUTED}">{e(project)}</p>']) \
+            + ["</div>"]
+    if task_first:
+        T, Hh = T + Tc, Hh + Hc
+        # The nearest deadline, on days when the card takes the place of the list of what's in the email.
         soon = min(due, key=lambda x: x["days"]) if due else None
         soon = f"{soon['name']}, in {plural(soon['days'], 'day')}" if soon else ""
-        T += [f"Today, 30 min: {now}"] + ([f"Closing soon: {soon}"] if soon else [])
-        Hh += [f'<div style="margin:0 0 32px;padding:12px 16px;border:1px solid {LINE};border-radius:8px;background:#fff"><b style="color:{MARK}">Today, 30 min:</b> {e(now)}'
-               + (f"<br><b>Closing soon:</b> {e(soon)}" if soon else "") + "</div>"]
+        T += [f"Closing soon: {soon}"] if soon else []
+        Hh += [f'<p style="margin:0 0 32px"><b>Closing soon:</b> {e(soon)}</p>'] if soon else []
     elif len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
         T += ["In this email: " + " · ".join(contents)]
@@ -1152,7 +1212,7 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
         Hh += ["</div>"]
     if story:
         if step and story["paper"] in ("move", paper_id(steps.get("first_step", ""))):
-            kicker = f"This week's {noun} · {label}" + (f" · part {part[0]} of {part[1]}" if part else "")
+            kicker = "The story behind this week's project"
         elif "from" in story:
             kicker = f"Applied AI · {story['from']}"
         else:
@@ -1186,8 +1246,10 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
     else:
         T += ["", title or counts.capitalize(), ""]
         Hh += [f'<h1 style="margin:0 0 8px;font-family:{SERIF};font-weight:700;font-size:{20 if hooks.get("point") else 30}px;line-height:{1.3 if hooks.get("point") else 1.15}">{e(title or counts.capitalize())}</h1>']
-    # The sections, always in this order (2026-12-21): the story, yesterday's answer, today's 30 minutes
-    # (with tomorrow's question at its foot), deadlines, labs and tools, new papers. One that's empty is
+    if step and not task_first:                  # nothing written today: the headline says what's here, then the task
+        T, Hh = T + Tc, Hh + Hc
+    # The sections, always in this order (2026-12-21; the task moved up on 2026-12-31): the insight, today's task (with
+    # tomorrow's question at its foot), the story, yesterday's answer, deadlines, labs and tools, new papers. One that's empty is
     # left out; the others never move.
     ans = hooks.get("answer")
     if ans:
@@ -1199,40 +1261,6 @@ def render(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=N
             + ([f'<p style="margin:0 0 4px;font-weight:700">{e(pick_)}</p>'] if pick_ else []) \
             + [f'<p style="margin:0">{e(ans["why"])}</p>'] \
             + ([f'<p style="margin:8px 0 0"><b>Not done yet?</b> Start with this piece: {e(ans["first"])}</p>'] if ans.get("first") else [])
-    if step:
-        q, how, choices = hooks.get("question", ""), hooks.get("how", ""), hooks.get("choices", [])
-        head = "Today's 30 minutes" if q else "Today's step · about 30 minutes"
-        mark = "".join(f"{CIRCLED[i]} {c}   " for i, c in enumerate(choices)).strip()
-        story_is_step = bool(story) and story["paper"] in ("move", paper_id(steps.get("first_step", "")))
-        # The step's material (2026-12-28: a step said to compare "five rows" and never linked to them). Left out
-        # when the story just above is about that same paper and links to it.
-        at = steps.get("first_step") or ""
-        at = "" if not at.startswith("https://") or (story and paper_id(at) == story["paper"]) else at
-        at_name = urlparse(at).netloc.removeprefix("www.") + urlparse(at).path.rstrip("/")
-        # On a day you make something, the task comes first and the guess after it (2026-12-29).
-        making = makes(step)
-        task, done = task_and_done(step) if making else ("", "")
-        words = ([task] + ([f"Done when: {done}"] if done else []) + ([f"Guess first: {q}"] if q else [])) if making else [x for x in (q, mark, how or step) if x]
-        opens = "This week's project:" if making else "Open"              # today's own work may not need it
-        T += ["", head.upper()] + ([" · ".join(f"{d} {m}" + (f" {l}" if l else "") for m, d, l in strip) + "  (✓ = sent)"] if strip else []) \
-            + [label[:1].upper() + label[1:]] + words \
-            + ([f"{opens.rstrip(':')}: {at_name}\n  {at}"] if at else []) \
-            + ([f"Tomorrow: {hooks['next']}"] if hooks.get("next") else []) + ([ask] if ask else []) + [""]
-        Hh += [f'<div style="{CARD};border:2px solid {MARK};margin-top:40px">', f'<p style="{LABEL};color:{MARK}">{e(head)}</p>'] \
-            + ([week_bar(strip)] if strip else []) \
-            + ([f'<p style="margin:0 0 8px;font-size:13px;color:{MUTED}">{e(label[:1].upper() + label[1:])}</p>'] if not story_is_step else []) \
-            + ([f'<p style="margin:0 0 10px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(task)}</p>']
-               + ([f'<p style="margin:0"><b>Done when:</b> {e(done)}</p>'] if done else [])
-               + ([f'<p style="margin:10px 0 0"><b>Guess first:</b> {e(q)}</p>'] if q else []) if making else []) \
-            + ([f'<p style="margin:0 0 14px;font-family:{SERIF};font-size:20px;line-height:1.35">{e(q)}</p>'] if q and not making else []) \
-            + ([f'<p style="margin:0 0 6px">' + "".join(f'<span style="{CHOICE}">{CIRCLED[i]} {e(c)}</span>' for i, c in enumerate(choices))
-                + "</p>"] if choices else []) \
-            + ([] if making else [f'<p style="margin:0">{e(how or step)}</p>']) \
-            + ([f'<p style="margin:12px 0 0"><a href="{ea(at)}" style="{LINK}">{e(opens)} {e(at_name)} →</a></p>'] if at else []) \
-            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><span style="{LABEL};color:{MUTED}">Tomorrow</span><br>'
-                f'<span style="font-family:{SERIF};font-size:18px;line-height:1.4">{e(hooks["next"])}</span></p>'] if hooks.get("next") else []) \
-            + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}">{e(ask)}</p>'] if ask else []) \
-            + ["</div>"]
     if due:
         T += ["DEADLINES"] + [f"{r['name']}: closes {_short(r['deadline'])}, in {r['days']} day{'s' if r['days'] != 1 else ''}\n  {r['url']}" for r in due] + [""]
         Hh += [f'<p style="{H}">Deadlines</p>'] + [
@@ -1536,6 +1564,8 @@ if __name__ == "__main__":
                 print(f"dropped {d}")
             for d in k.get("unsupported", []):
                 print(f"unsupported {d}")
+            for d in k.get("hard", []):
+                print(f"hard word: {d}")
             for d in k.get("hints", []):
                 print(f"hint {d}")
             if e["late"]:
