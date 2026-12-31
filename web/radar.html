@@ -1300,7 +1300,8 @@
         a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
         return a;
       };
-      if (!x.line) {                                     // nothing to open, so the row is the link
+      const others = String(x.others || '').split('\n').map(safe).filter(Boolean);
+      if (!x.line && !others.length) {                                     // nothing to open, so the row is the link
         const row = document.createElement('div');
         row.className = 'br-row';
         const a = url ? link(url, '') : document.createElement('span');
@@ -1316,13 +1317,20 @@
       const body = document.createElement('div');
       body.className = 'br-row-body';
       const l = document.createElement('p');
-      l.textContent = x.line;
+      l.textContent = x.line || '';
+      l.hidden = !x.line;
       const m = document.createElement('p');
       m.append(url ? link(url, 'Read it') : '');
       const talk = safe(x.discussion);
       if (talk && talk !== url) m.append(' · ', link(talk, 'Discussion'));
       m.append(` · ${x.source}` + (num(x.points) ? `, ${num(x.points)} points` : '') + (x.from_day ? `, from ${window.brFmt.day(x.from_day)}` : ''));
       body.append(l, m);
+      if (others.length) {                               // more posts on the same story, one link each
+        const o = document.createElement('p');
+        o.append(`${others.length} more post${others.length === 1 ? '' : 's'} on this: `);
+        others.forEach((u, i) => o.append(i ? ', ' : '', link(u, new URL(u).hostname.replace(/^www\./, ''))));
+        body.append(o);
+      }
       row.append(sum, body);
       return row;
     };

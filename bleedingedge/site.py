@@ -120,6 +120,7 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
         for r in d.get("releases", []):                  # "from" is lab, tool, person, forum or news; "kind" is the row's
             rows.append({"kind": "update", "date": d["date"], "from": r["kind"],
                          **{k: r.get(k, "") for k in ("source", "title", "plain", "url", "points", "line", "discussion")},
+                         "others": "\n".join(r.get("others", [])),       # links to more posts on the same story
                          # Its date, only when it came out before that day's email window (daily.earlier_releases).
                          "from_day": r.get("published", "") if r.get("earlier") else ""})
     return rows

@@ -1006,6 +1006,50 @@ def short_title(title: str, size: int = 80) -> str:
     return t if len(t) <= size else t[:size].rsplit(" ", 1)[0].rstrip(" ,:;–-") + "…"
 
 
+GUEST = re.compile(r"\s+[|—–]\s+(?:[A-Z][\w.'’-]+(?: [A-Z][\w.'’-]+){1,3}, [A-Z][^|—–]*|[^|—–]*\b(?:CEO|CTO|[Ff]ounder)\b[^|—–]*)$")
+TITLE = 110                                     # characters of a source's own title in a list (invented)
+
+
+def tidy(title: str) -> str:
+    """A source's own title, for when the task wrote no plain one (2026-12-31): without the "[Series]" or "Show HN:" in
+    front, the podcast guest behind, or, when it's long, the asides in brackets.
+    No word is changed. "Tell HN:" and "Ask HN:" stay, since they mark one person's claim or question."""
+    t = re.sub(r"^(?:\[[^\]]*\]\s*|(?:Show|Launch) HN:\s*)+", "", title).strip() or title
+    t = GUEST.sub("", t).replace("...", "…")
+    if len(t) > TITLE:
+        t = re.sub(r"\s*\([^)]*\)", "", t)
+    return short_title(t, TITLE)
+
+
+COMMON = set("the and for with from that this has have are was its new now how why what who can not but you your they their into about says said "
+             "say some use used using should could would will been being all any more most over than".split())
+
+
+def same_story(a: str, b: str) -> bool:
+    """Two headlines on one story: at least 4 words that carry meaning in common, and 70% of the shorter one's (invented;
+    checked on 8 days of real lists, 2026-12-31)."""
+    x, y = ({w for w in re.findall(r"[a-z0-9$.]{3,}", t.lower().replace("'s", "").replace("’s", "")) if w not in COMMON} for t in (a, b))
+    return len(x & y) >= max(4, .7 * min(len(x), len(y)))
+
+
+def folded(items: list[dict], shown: list[dict]) -> list[dict]:
+    """One row a story for today's page and the counts (2026-12-31: on 28 Dec the page listed one story 4 times). Posts
+    on a story already listed go under it as "others". What the email shows always keeps its own row."""
+    keep = {r["id"] for r in shown}
+    under = {i: r["id"] for r in shown for i in r.get("also", []) if i not in keep}
+    out = [r | {"others": []} for r in items if r["id"] in keep]
+    for r in items:
+        if r["id"] in keep:
+            continue
+        home = next((o for o in out if o["id"] == under.get(r["id"]) or same_story(o["title"], r["title"])), None)
+        if home:
+            home["others"].append(r["url"])
+        else:
+            out.append(r | {"others": []})
+    order = {r["id"]: k for k, r in enumerate(items)}
+    return sorted(out, key=lambda r: order[r["id"]])
+
+
 def plain_headline(step: str, label: str, due: list[dict], shown: list[dict], papers: dict) -> str:
     """The headline and subject when there's no story or question: the thing itself, never a count."""
     if step:
@@ -1221,7 +1265,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
                 why += " " + HEARSAY
             talk = r["discussion"] if r["tag"] == "Most discussed" and r.get("discussion") not in (None, r["url"]) else ""
             T += [f"- [{r['tag']}] {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}" + (f"\n  Discussion: {talk}" if talk else "")]
-        more = len(releases) - len(shown) - sum(len(r["also"]) for r in shown)
+        more = len(releases) - len(shown)
         if more > 0:
             T += [f"  and {more} more" + (" on today's page" if site else "")]
         T += [""]
@@ -1232,7 +1276,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
             why = lines.get(r["id"], "")
             meta = f"{r['source']} · {_short(r['published'])}" + (f" · also covered by {len(r['also'])} other{'s' if len(r['also']) != 1 else ''}" if r["also"] else "")
             T += [f"- {r['title']} ({meta})" + (f"\n  {why}" if why else "") + f"\n  {r['url']}"]
-        more = len(news) - len(stories) - sum(len(r["also"]) for r in stories)
+        more = len(news) - len(stories)
         if more > 0:
             T += [f"  and {more} more" + (" on today's page" if site else "")]
         T += [""]
@@ -1332,7 +1376,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         f'<div style="{BOX}">',
         # Preheader: the inbox preview line under the subject. Hidden in the email itself.
         f'<div style="display:none;max-height:0;overflow:hidden">{e(preview)}</div>',
-        f'<p style="margin:0;padding:22px 6px 14px;font-family:{SERIF};font-size:20px;line-height:1.3"><b>BleedingEdge</b> &nbsp;<span style="color:{MUTED}">{day:%A %-d %B}</span></p>',
+        f'<p style="margin:0;padding:22px 6px 14px;font-family:{SERIF};font-size:20px;line-height:1.3"><b>BleedingEdge</b> &nbsp;<span style="color:{MUTED}">{day:%A %-d %b}</span></p>',
         *B,
         *([f'<p style="margin:24px 0;text-align:center"><a href="{ea(site)}" style="display:inline-block;border:2px solid {MARK};border-radius:999px;padding:12px 24px;'
            f'color:{MARK};font-size:18px;font-weight:700;text-decoration:none">Today\'s page: the details →</a></p>'] if site else []),
@@ -1396,10 +1440,11 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     shown = [r | {"hearsay": True} if r["id"] in unread else r for r in shown]
     from_week = {i for r in shown for i in (r["id"], *r["also"])}
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
-    listed += from_week
     stories = chosen_news(news, kept)
+    on_page = folded([*releases, *from_week, *news], [*shown, *stories, *({"id": i} for i in in_story)])
+    listed, news = [r for r in on_page if r["kind"] != "news" and r["id"] not in in_story], [r for r in on_page if r["kind"] == "news"]
     plain_titles = kept.get("titles", {})
-    shown, stories = ([r | {"title": plain_titles.get(r["id"], r["title"])} for r in rs] for rs in (shown, stories))
+    shown, stories = ([r | {"title": plain_titles.get(r["id"]) or tidy(r["title"])} for r in rs] for rs in (shown, stories))
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories,
                            {t: [p | {"title": plain_titles.get(p["id"], p["title"])} for p in ps] for t, ps in papers.items()})
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
@@ -1442,7 +1487,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        # Monday's card about the week, already written: today's insight must say something else.
                        "week": week or None},
              "hooks": kept, "dropped": dropped, "missed": missed,
-             "day": snapshot(day, pick, papers, step, due, kept, [*releases, *from_week, *news], steps.get("pick", ""),
+             "day": snapshot(day, pick, papers, step, due, kept, on_page, steps.get("pick", ""),
                              step_url=(steps.get("first_step") or "") if step else "", unread=unread)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     email["late"] = arrived_late(day, papers, kept["lines"]) if hooks else []
@@ -1482,7 +1527,8 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
             "deadlines": [{"name": r["name"], "url": r["url"], "deadline": r["deadline"], "days": r["days"]} for r in due],
             # Every update, not only the few in the email: "and N more" links here.
             "releases": [{k: r.get(k, "") for k in ("kind", "source", "title", "url", "points", "published", "earlier", "discussion")}
-                         | {"line": lines.get(r["id"], ""), "plain": plain.get(r["id"], "")} for r in releases]}
+                         | {"line": lines.get(r["id"], ""), "others": r.get("others", []),
+                            "plain": plain.get(r["id"]) or (tidy(r["title"]) if tidy(r["title"]) != r["title"] else "")} for r in releases]}
 
 
 def already_sent(day: date) -> bool:

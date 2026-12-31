@@ -723,7 +723,8 @@ def test_three_updates_are_chosen_tagged_and_merged_and_the_rest_are_on_the_page
     assert e["subject"] == "BleedingEdge: New LLM number 4"                # the task's first choice is the news
     assert e["release_ids"] == [i[4], i[5], i[0]] and "1 more post on this" in e["text"] and "and 3 more" in e["text"]
     assert len(e["dropped"]) == 4 and "are reading" not in e["text"]        # listed twice, unknown, bad tag, empty line
-    assert len(e["day"]["releases"]) == 6
+    rows = {r["url"]: r["others"] for r in e["day"]["releases"]}            # the merged post sits under its story, with its link
+    assert len(rows) == 5 and rows["https://n.example/4"] == ["https://n.example/5"]
 
 
 def test_updates_and_news_get_plain_headlines_and_the_page_gets_both_titles(paths, monkeypatch):
@@ -1087,3 +1088,21 @@ def test_the_email_is_short_labelled_blocks(paths, monkeypatch):
     assert at == sorted(at) and "A long paragraph" not in h and "A long paragraph" in e["text"]
     assert h.count("raises money") == daily.ROWS and "2 more →" in h.split("New papers <")[0] and h.count(">Paper ") == daily.ROWS
     assert e["day"]["story"]["paragraphs"][0]["text"] == "A long paragraph of the story."       # the page shows it under "Why"
+
+
+def test_a_sources_own_title_is_tidied_and_one_story_gets_one_row():
+    for raw, want in {
+        "[AINews] AI Engineer Europe: the Major Themes of 2027": "AI Engineer Europe: the Major Themes of 2027",
+        "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO": "Do AI Models Know When They’re Cheating?",
+        "How AI Agents are Transforming Healthcare | Dhruv Parthasarathy, Commure": "How AI Agents are Transforming Healthcare",
+        "Tell HN: Claude is stopping my everything": "Tell HN: Claude is stopping my everything",       # one person's claim says so
+        "[AINews] #DeClaude — Developer sentiment toward Anthropic hits a new low": "#DeClaude — Developer sentiment toward Anthropic hits a new low",
+    }.items():
+        assert daily.tidy(raw) == want
+    titles = ["Anthropic engineer: \"Claude should be allowed to kill in some circumstances\"", "Anthropic Claude Desktop Privacy Class Action Complaint",
+              "Anthropic Employee: Claude 'Should Be Allowed to Kill in Some Circumstances'", "Anthropic engineer confirms putting a trojan in Claude Desktop", "Merged by the task"]
+    items = [{"id": f"r{k}", "title": t, "url": f"https://e.org/{k}"} for k, t in enumerate(titles)]
+    rows = daily.folded(items, [{"id": "r3", "also": ["r4"]}])
+    assert [(r["id"], r["others"]) for r in rows] == [("r0", ["https://e.org/2"]), ("r1", []), ("r3", ["https://e.org/4"])]
+    both = daily.folded(items, [{"id": "r0"}, {"id": "r2"}])            # what the email shows keeps its own row
+    assert [r["id"] for r in both] == ["r0", "r1", "r2", "r3", "r4"]
