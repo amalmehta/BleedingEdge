@@ -1756,6 +1756,7 @@ if __name__ == "__main__":
     ap.add_argument("--to", default="", help="no longer used (the vote links went on 2026-12-26); still accepted because the 6:30 task passes it")
     ap.add_argument("--no-fetch", action="store_true", help="no network: every arXiv search comes back empty")
     ap.add_argument("--again", action="store_true", help="compose even if this day's email was already sent (for a preview; never for sending)")
+    ap.add_argument("--cached", action="store_true", help="fetch nothing: read only what an earlier compose fetched (the cloud run, which can't reach the sources; scripts/relay.py)")
     ap.add_argument("--hooks", type=Path, help="the task's hook lines (prompts/DailyHooks.md); unchecked lines are dropped")
     a = ap.parse_args()
     if a.action == "sent":
@@ -1766,14 +1767,15 @@ if __name__ == "__main__":
     else:
         empty = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
         hooks = json.loads(a.hooks.read_text()) if a.hooks else None
-        live = Live()
+        live = Live(0 if a.cached else BUDGET)               # no budget: the cache, or an error (Live.__call__)
         offline = "OFFLINE: this Mac has no internet connection, so nobody knows yet whether there's anything new"
-        if not a.no_fetch and not online():
+        check = not a.no_fetch and not a.cached              # --cached never says "offline": it asks no site
+        if check and not online():
             print(offline)
             raise SystemExit(OFFLINE)
         e = compose(a.date, a.site, (lambda url: empty) if a.no_fetch else live, hooks,
                     (lambda url: "") if a.no_fetch else live.page)
-        if not a.no_fetch and live.cut_off():                # it dropped part-way: never call that a quiet day
+        if check and live.cut_off():                         # it dropped part-way: never call that a quiet day
             print(offline)
             raise SystemExit(OFFLINE)
         print(f"send: {str(e['send']).lower()}" + (f" | subject: {e['subject']}" if e["send"] else " | nothing new today"))

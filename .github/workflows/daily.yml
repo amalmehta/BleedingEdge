@@ -1,0 +1,145 @@
+# The daily email, start to finish, on GitHub's runners: it needs neither the Mac nor a Claude app.
+# Gather (bleedingedge/daily.py) -> Claude writes the email's words (prompts/DailyRun.md) -> send through
+# Gmail's mail server (scripts/deliver.py) -> remember what was sent (scripts/relay.py).
+# If the writing step fails or has no token, the plain email goes out instead.
+#
+# Repo secrets: GMAIL_ADDRESS, GMAIL_APP_PASSWORD, DAILY_STATE_KEY, and optionally BLEEDINGEDGE_SITE (the
+# private page's link) and CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`). docs/INSTRUCTIONS.md says how.
+name: Daily email
+
+on:
+  schedule:
+    # GitHub's clock is UTC, has no summer time and often runs late. These are 5:10, 6:10 and 7:10 Pacific
+    # in winter and an hour later in summer. A run before 6:00 Pacific does nothing, and so does any run
+    # after the day's email went out, so the email leaves at about 6:10 and the later runs are second tries.
+    - cron: "10 13 * * *"
+    - cron: "10 14 * * *"
+    - cron: "10 15 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build the email but don't send it or remember it"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read            # to find the stored memory of what was sent
+
+concurrency:
+  group: daily-email
+  cancel-in-progress: false
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Los_Angeles          # the email's day is the Pacific one
+      DRY: ${{ inputs.dry_run == true && 'yes' || 'no' }}
+      # Whether each secret is set, never its value: a step gets a secret only if it needs it.
+      HAVE_KEY: ${{ secrets.DAILY_STATE_KEY != '' }}
+      HAVE_MAIL: ${{ secrets.GMAIL_ADDRESS != '' && secrets.GMAIL_APP_PASSWORD != '' }}
+      HAVE_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      COMPOSE: uv run --no-dev python -m bleedingedge.daily compose
+    steps:
+      - name: Is there anything to do?
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          hour=$(date +%-H)
+          if [ "$EVENT" = schedule ] && [ "$hour" -lt 6 ]; then
+            echo "Before 6:00 Pacific ($hour h): a later run sends."; echo "go=no" >> "$GITHUB_OUTPUT"
+          elif [ "$HAVE_KEY" != true ] || { [ "$DRY" = no ] && [ "$HAVE_MAIL" != true ]; }; then
+            echo "::notice::Not set up yet: add GMAIL_ADDRESS, GMAIL_APP_PASSWORD and DAILY_STATE_KEY to the repo's secrets."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          fetch-depth: 0               # every branch: Monday's files may still be on the brief's
+          persist-credentials: false
+
+      - name: Remember what was sent before
+        id: memory
+        if: steps.gate.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAILY_STATE_KEY: ${{ secrets.DAILY_STATE_KEY }}
+          DAILY_STATE_SEED: ${{ secrets.DAILY_STATE_SEED }}      # the Mac's memory, for the first morning only
+        # A dry run sends and remembers nothing, so it goes ahead even after the day's email: it forgets, on
+        # this machine only, that one went out.
+        run: |
+          python3 scripts/relay.py restore
+          if [ "$DRY" = yes ]; then rm -f data/cache/daily/thread.json; echo "sent=no" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86   # v5
+        if: steps.memory.outputs.sent == 'no'
+
+      - name: Gather
+        id: gather
+        if: steps.memory.outputs.sent == 'no'
+        run: |
+          $COMPOSE
+          echo "send=$(python3 -I -c "import json; print(str(json.load(open('site/email.json'))['send']).lower())")" >> "$GITHUB_OUTPUT"
+
+      - name: Write the email's words
+        if: steps.gather.outputs.send == 'true' && env.HAVE_CLAUDE == 'true'
+        continue-on-error: true        # the plain email is the fallback
+        timeout-minutes: 15
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        # It can read and write files and run the one check command: no shell, no web. Its output stays out
+        # of this public log.
+        run: |
+          npm install --global --silent @anthropic-ai/claude-code@2.1.358
+          claude --print "$(cat prompts/DailyRun.md)" \
+            --allowedTools "Read" "Write" "Edit" "Bash($COMPOSE --cached --hooks site/hooks.json)" \
+            > "$RUNNER_TEMP/claude.log" 2>&1 || echo "::warning::The writing step stopped early (exit $?)."
+
+      - name: Compose the email that goes out
+        if: steps.gather.outputs.send == 'true'
+        env:
+          SITE: ${{ secrets.BLEEDINGEDGE_SITE }}
+        run: |
+          if [ -s site/hooks.json ] && $COMPOSE --cached --site "$SITE" --hooks site/hooks.json; then
+            echo "Composed with the written words."
+          else
+            echo "::warning::No usable words were written, so the plain email goes out."
+            $COMPOSE --cached --site "$SITE"
+          fi
+
+      - name: Send
+        if: steps.gather.outputs.send == 'true' && env.DRY == 'no'
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python3 scripts/deliver.py send
+
+      - name: "Dry run: does Gmail accept the sign-in?"
+        if: steps.memory.outputs.sent == 'no' && env.DRY == 'yes' && env.HAVE_MAIL == 'true'
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python3 scripts/deliver.py arrived      # signs in and looks for today's email; sends nothing
+
+      - name: Remember what was sent
+        if: steps.memory.outputs.sent == 'no' && env.DRY == 'no'
+        env:
+          DAILY_STATE_KEY: ${{ secrets.DAILY_STATE_KEY }}
+          SENT: ${{ steps.gather.outputs.send }}
+        run: |
+          if [ "$SENT" = true ]; then uv run --no-dev python -m bleedingedge.daily sent; fi
+          python3 scripts/relay.py keep "$RUNNER_TEMP/state.enc"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        if: steps.memory.outputs.sent == 'no' && env.DRY == 'no'
+        with:
+          name: daily-state
+          path: ${{ runner.temp }}/state.enc
+          retention-days: 30
+          if-no-files-found: error

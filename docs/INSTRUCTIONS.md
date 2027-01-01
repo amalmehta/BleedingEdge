@@ -284,6 +284,46 @@ needs no change: it follows `prompts/DailyHooks.md`.
 
 ## How the daily email keeps arriving
 
+**It leaves from GitHub, not from the Mac** (since 2027-01-01; [`.github/workflows/daily.yml`](../.github/workflows/daily.yml)).
+On 1 Jan the Mac's task sent it at 10:29 instead of 6:37, because the Mac wasn't awake with the Claude app
+open. Now a GitHub workflow, "Daily email", does the whole morning on GitHub's own machines at about 6:10
+Pacific: it gathers the papers and news, has Claude write the email's words, sends it through Gmail's mail
+server from you to you, and remembers what it sent. The Mac can be off. If the writing step fails, the plain
+email goes out instead, so a Claude outage costs the story, not the email.
+
+It needs these under the repo's Settings → Secrets and variables → Actions:
+
+| Secret | What it is | Who sets it |
+|---|---|---|
+| `GMAIL_ADDRESS` | Your Gmail address: the email goes from it, to it, and nowhere else | You |
+| `GMAIL_APP_PASSWORD` | A Gmail app password ([myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords); needs 2-Step Verification). It lets the workflow send mail as you and read your mail's headers. Revoke it there to cut the workflow off | You |
+| `CLAUDE_CODE_OAUTH_TOKEN` | From running `claude setup-token` in a terminal: lets the workflow's writing step use your Claude plan. Without it the plain email goes out | You |
+| `DAILY_STATE_KEY` | A random key that encrypts the email's memory. The same line is in this folder's `.env` | Set on 2027-01-01 |
+| `DAILY_STATE_SEED` | The Mac's memory on the day of the switch, encrypted, so the first morning repeats nothing | Set on 2027-01-01 |
+| `BLEEDINGEDGE_SITE` | The private page's link, which can't be written in a public repo | Set on 2027-01-01 |
+
+Until the first two are there, the workflow does nothing and says so, and the Mac's task goes on sending.
+
+- **Its memory** ([`scripts/relay.py`](../scripts/relay.py)). A GitHub machine starts empty each morning, so the
+  workflow stores what was emailed (ids, the last open question, the last 14 days for the Today page, and
+  when each site page was first seen) as an encrypted file on GitHub, kept 30 days. Anyone signed in to
+  GitHub can download what a public repo's workflow stores, which is why it's encrypted. If the key or the
+  file is lost, one morning treats everything as new.
+- **Never twice.** Before sending, the workflow looks in your mailbox for today's email
+  ([`scripts/deliver.py`](../scripts/deliver.py)): it reads only subjects and dates of mail from you with
+  "BleedingEdge" in the subject. The 7:10 and 8:10 runs are second tries and do nothing once it has gone.
+- **The Mac is the backup.** Its task still runs. It first brings GitHub's memory home, so on a normal day it
+  finds the email already sent, sends nothing, and only records your replies and updates the Today page. If
+  GitHub didn't send, it sends as before.
+- **Try it**: on GitHub, Actions → Daily email → Run workflow, with "Build the email but don't send it"
+  ticked. The run's log shows the subject and what was kept.
+- **Limits.** Your replies ("less of X", "did it") are recorded on the Mac only, so they don't yet change what
+  GitHub gathers or the "so far" count in Friday's question. The run's log is public: it shows the day's
+  subject line, never your address. GitHub turns a schedule off after 60 days without any change to the
+  repo; it emails you first.
+
+The Mac's task has guards of its own, from before the move:
+
 On 23 Dec 2026 every program except Apple's own hung at launch on this Mac, so no email came and
 nothing said so. Three things now guard against that:
 
@@ -304,8 +344,10 @@ nothing said so. Three things now guard against that:
 
 ## When something goes wrong
 
-- **You got a "Missed:" email**: open the latest run of "BleedingEdge daily email" under Scheduled in
-  the Claude app. If programs hang when they start, restart the Mac, then choose Run now.
+- **You got a "Missed:" email**: on GitHub, open Actions → Daily email and read the latest run. "Gmail
+  refused the sign-in" means the app password was revoked: make a new one and replace the secret. Then
+  press Run workflow. The Mac's task is the backup: "BleedingEdge daily email" under Scheduled in the
+  Claude app, Run now. If programs hang when they start on the Mac, restart it first.
 
 - **`gh auth token` fails** (`CalledProcessError`): run `gh auth login`, then try again.
 - **It seems stuck**: it's probably waiting between calls, or backing off after a 429 or 5xx
