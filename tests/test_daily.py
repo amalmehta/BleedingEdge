@@ -1184,6 +1184,18 @@ def test_pictures_are_tables_without_images_or_backgrounds():
     assert ">2</td>" in cols and ">24</td>" in cols and "border-bottom:56px" in cols and "border-bottom:2px" in cols
 
 
+def test_a_link_takes_its_blocks_colour():
+    for name, (_, ink, _) in daily.HUES.items():
+        out = "".join(daily.block(name, [f'<a href="https://a.b" style="{daily.LINK}">Source</a>', *daily.rows([("https://a.b", "T", "s")] * 3, 5, "https://a.b")]))
+        assert out.count(f'style="color:{ink};text-decoration:none') == 2 and daily.LINK not in out.replace(daily.LINK if ink == daily.ACCENT else "\0", ""), name
+
+
+def test_a_blocks_last_line_has_no_gap_under_it():
+    one = [("https://a.b", "T", "s")]
+    assert "padding:0px 0 0px" in daily.rows(one, 1, "https://a.b")[0]
+    assert "padding:0px 0 14px" in daily.rows(one, 4, "https://a.b")[0]               # the link to the rest follows
+
+
 def test_the_email_reads_well_with_only_the_styles_that_arrive():
     sent = daily.as_sent("\n".join(daily.block("Learn", [daily.flow(["A", "B"]), daily.columns([2, 24], "Papers"), daily.row("https://a.b", "T", "small")])))
     edge, ink, tint = daily.HUES["Learn"]

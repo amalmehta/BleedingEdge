@@ -1180,14 +1180,16 @@ def block(label: str, body: list[str], small: str = "") -> list[str]:
     lines. The tint is `background-color`, which arrives; Gmail drops `background` (tested 2026-12-31)."""
     edge, ink, tint = HUES[label]
     wide = 2 if label in ("Learn", "Do", "This week") else 1
+    # A link takes its block's colour (2026-12-31): one blue for all was dim on the brown block in dark mode.
+    body = [x.replace(LINK, f"color:{ink};text-decoration:none") for x in body]
     return [f'<div style="background-color:{tint};border:{wide}px solid {edge};border-top:8px solid {edge};border-radius:12px;padding:18px 20px 22px;margin:0 0 16px">',
             f'<p style="margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.2;color:{ink}">{html.escape(label, quote=False)}'
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>", *body, "</div>"]
 
 
-def row(url: str, title: str, small: str = "", first: bool = False, line: str = "") -> str:
+def row(url: str, title: str, small: str = "", first: bool = False, line: str = "", last: bool = False) -> str:
     """One line of a block: a linked headline, with where it's from under it. `line` says what happened, in a sentence or two."""
-    return (f'<p style="margin:0;padding:{0 if first else 14}px 0 14px;{"" if first else f"border-top:1px solid {LINE};"}line-height:1.35">'
+    return (f'<p style="margin:0;padding:{0 if first else 14}px 0 {0 if last else 14}px;{"" if first else f"border-top:1px solid {LINE};"}line-height:1.35">'
             f'<a href="{html.escape(url)}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{html.escape(title, quote=False)}</a>'
             + (f'<span style="display:block;margin:8px 0;font-size:17px;line-height:1.5">{html.escape(line, quote=False)}</span>' if line else "<br>" if small else "")
             + (f'<span style="{SMALL}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>")
@@ -1239,7 +1241,7 @@ def columns(counts: list[int], caption: str, label: str = "New papers") -> str:
     top = max(counts)
     cells = "".join(f'<td width="18" valign="bottom" style="padding:0 2px"><div style="width:14px;height:0;border-bottom:{max(2, round(v / top * 56))}px solid {ink if i == len(counts) - 1 else edge}"></div></td>'
                     for i, v in enumerate(counts))
-    return (f'<p style="margin:0;padding:14px 0 8px;border-top:1px solid {LINE};{SMALL}">{html.escape(caption, quote=False)}</p>'
+    return (f'<p style="margin:14px 0 0;padding:14px 0 8px;border-top:1px solid {LINE};{SMALL}">{html.escape(caption, quote=False)}</p>'
             + TABLE.format("0", "") + f'<tr><td valign="bottom" style="padding:0 6px 0 0;{SMALL};line-height:1">{counts[0]}</td>{cells}'
             f'<td valign="bottom" style="padding:0 0 0 6px;font-size:17px;font-weight:700;line-height:1;color:{ink}">{counts[-1]}</td></tr></table>')
 
@@ -1248,7 +1250,7 @@ def rows(items: list[tuple[str, str, str]], total: int, site: str, line: str = "
     """The first few of a block's lines, then a link to the rest. Only the first says what happened (`line`, 2026-12-31):
     a headline alone doesn't tell you why it matters, and a sentence under each was the dense list you couldn't read."""
     more = total - len(items[:ROWS])
-    return [row(*x, first=k == 0, line="" if k else line) for k, x in enumerate(items[:ROWS])] \
+    return [row(*x, first=k == 0, line="" if k else line, last=more <= 0 and k == len(items[:ROWS]) - 1) for k, x in enumerate(items[:ROWS])] \
         + ([f'<p style="margin:0">' + (f'<a href="{html.escape(site)}" style="{LINK};font-weight:600">{more} more →</a>' if site
                                        else f'<span style="{SMALL}">{more} more</span>') + "</p>"] if more > 0 else [])
 
