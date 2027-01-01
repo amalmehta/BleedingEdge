@@ -46,7 +46,7 @@ def finished(path) -> bool:
     if not path.exists():
         return False
     text = path.read_text()
-    return "_Not written yet." not in text and all(d not in text for d in (br.OPPS_DRAFT, br.STORIES_DRAFT, br.MOVES_DRAFT, br.LATEST_DRAFT, br.GLANCE_DRAFT))
+    return "_Not written yet." not in text and all(d not in text for d in (br.OPPS_DRAFT, br.STORIES_DRAFT, br.MOVES_DRAFT, br.LATEST_DRAFT, br.CLAUDE_DRAFT, br.GLANCE_DRAFT))
 
 
 def started(day: date) -> bool:
@@ -146,6 +146,13 @@ def moves_due(day: date) -> str:
     return f"{n} project{'s are' if n != 1 else ' is'} due for its check: mark did_it and verdict in data/Moves.csv." if n else ""
 
 
+def tips_due(day: date) -> str:
+    """Claude suggestions whose 30-day check has come, until you give each a verdict in data/ClaudeTips.csv."""
+    from .tips import due
+    n = len(due(day))
+    return f"{n} Claude suggestion{'s are' if n != 1 else ' is'} due for its check: mark did_it and verdict in data/ClaudeTips.csv." if n else ""
+
+
 def review_reminder(day: date) -> str:
     """Once the trial's briefs are all out, a nudge until the review's result line is filled in."""
     done = sum(1 for p in br.BRIEFS.glob("20*.md") if br.TRIAL_START.isoformat() <= p.stem < day.isoformat())
@@ -172,7 +179,7 @@ def message(day: date) -> str | None:
         return " ".join(p for p in (f"Weekly opportunities are ready: {listed}", review) if p)
     pick = next((r["topic"] for r in _rows(br.PICKS) if r["date"] == day.isoformat()), None)
     parts = [insight(path), moves_line(day), f"Robotics topic: {plain_names().get(pick, pick)}." if pick else "No robotics topic this week.", deep_dive(day),
-             listed, last_pick_question(day), moves_due(day)]
+             listed, last_pick_question(day), moves_due(day), tips_due(day)]
     return " ".join(p for p in parts if p)
 
 
