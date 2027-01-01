@@ -1166,7 +1166,7 @@ HUES = {"Learn": ("#86b5ad", "#3a6b67", "#e6f1ee"), "This week": ("#e2cb9a", "#6
         "News": ("#9aa6d6", "#4a5891", "#f0f2fa"), "New papers": ("#bb9dc6", "#735380", "#f7f1f8"), "Deadlines": ("#dda391", "#8a4e3e", "#fbf0ec"),
         "Yesterday's guess": ("#8fb5d0", "#3d637e", "#edf4f8")}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
-BOX = (f"max-width:600px;margin:0 auto;padding:0 14px 28px;background:{PAGE};"
+BOX = (f"max-width:600px;margin:0 auto;padding:0 14px 28px;background-color:{PAGE};"
        f"font-family:{SANS};font-size:17px;line-height:1.5;color:{INK}")
 HEAD = f"margin:0;font-size:28px;font-weight:700;letter-spacing:-0.3px;line-height:1.2;color:{INK}"
 BODY = "margin:12px 0 0;font-size:17px;line-height:1.5"
@@ -1177,10 +1177,10 @@ ROWS = 3                                        # headlines a block shows; the r
 
 def block(label: str, body: list[str], small: str = "") -> list[str]:
     """One kind of thing in the email (2026-12-31, "dense tiny / not easily categorized info"): a big label, then its
-    lines. The colour that matters is the thick border: a sent email can lose its background colours."""
+    lines. The tint is `background-color`, which arrives; Gmail drops `background` (tested 2026-12-31)."""
     edge, ink, tint = HUES[label]
     wide = 2 if label in ("Learn", "Do", "This week") else 1
-    return [f'<div style="background:{tint};border:{wide}px solid {edge};border-top:8px solid {edge};border-radius:12px;padding:18px 20px 22px;margin:0 0 16px">',
+    return [f'<div style="background-color:{tint};border:{wide}px solid {edge};border-top:8px solid {edge};border-radius:12px;padding:18px 20px 22px;margin:0 0 16px">',
             f'<p style="margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.2;color:{ink}">{html.escape(label, quote=False)}'
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>", *body, "</div>"]
 
@@ -1193,15 +1193,16 @@ def row(url: str, title: str, small: str = "", first: bool = False, line: str = 
             + (f'<span style="{SMALL}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>")
 
 
-# A sent email keeps only some styles: the raw copy Gmail holds of 31 Dec's email had lost every `background`, `role`,
-# `text-decoration-color` and `text-underline-offset`. These arrived. Anything else must be something the email reads well without.
-ARRIVES = {"border", "border-bottom", "border-left", "border-radius", "border-top", "color", "display", "font-family", "font-size",
-           "font-weight", "letter-spacing", "line-height", "margin", "margin-top", "max-height", "max-width", "overflow", "padding",
-           "padding-top", "text-decoration", "white-space"}
+# A sent email keeps only some styles. The raw copy Gmail holds of 31 Dec's email had lost every `background`, `role`,
+# `text-decoration-color` and `text-underline-offset`; a test draft that night kept `background-color` and the sizes. These
+# arrived. Anything else must be something the email reads well without.
+ARRIVES = {"background-color", "border", "border-bottom", "border-collapse", "border-left", "border-radius", "border-top", "border-top-width", "color",
+           "display", "font-family", "font-size", "font-weight", "height", "letter-spacing", "line-height", "margin", "margin-top", "max-height",
+           "max-width", "overflow", "padding", "padding-top", "text-align", "text-decoration", "white-space", "width"}
 
 
 def as_sent(doc: str) -> str:
-    """The email's HTML with only the styles known to arrive, for previews: a preview with tints isn't what you get."""
+    """The email's HTML with only the styles known to arrive, for previews: what this drops, you don't get."""
     def keep(m: re.Match) -> str:
         return 'style="' + ";".join(x for x in m[1].split(";") if x.split(":")[0].strip() in ARRIVES) + '"'
     return re.sub(r'style="([^"]*)"', keep, doc)
