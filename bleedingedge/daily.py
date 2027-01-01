@@ -1180,7 +1180,7 @@ def block(label: str, body: list[str], small: str = "") -> list[str]:
     lines. The colour that matters is the thick border: a sent email can lose its background colours."""
     edge, ink, tint = HUES[label]
     wide = 2 if label in ("Learn", "Do", "This week") else 1
-    return [f'<div style="background:{tint};border:{wide}px solid {edge};border-top-width:8px;border-radius:12px;padding:18px 20px 22px;margin:0 0 16px">',
+    return [f'<div style="background:{tint};border:{wide}px solid {edge};border-top:8px solid {edge};border-radius:12px;padding:18px 20px 22px;margin:0 0 16px">',
             f'<p style="margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.2;color:{ink}">{html.escape(label, quote=False)}'
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>", *body, "</div>"]
 
@@ -1191,6 +1191,20 @@ def row(url: str, title: str, small: str = "", first: bool = False, line: str = 
             f'<a href="{html.escape(url)}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{html.escape(title, quote=False)}</a>'
             + (f'<span style="display:block;margin:8px 0;font-size:17px;line-height:1.5">{html.escape(line, quote=False)}</span>' if line else "<br>" if small else "")
             + (f'<span style="{SMALL}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>")
+
+
+# A sent email keeps only some styles: the raw copy Gmail holds of 31 Dec's email had lost every `background`, `role`,
+# `text-decoration-color` and `text-underline-offset`. These arrived. Anything else must be something the email reads well without.
+ARRIVES = {"border", "border-bottom", "border-left", "border-radius", "border-top", "color", "display", "font-family", "font-size",
+           "font-weight", "letter-spacing", "line-height", "margin", "margin-top", "max-height", "max-width", "overflow", "padding",
+           "padding-top", "text-decoration", "white-space"}
+
+
+def as_sent(doc: str) -> str:
+    """The email's HTML with only the styles known to arrive, for previews: a preview with tints isn't what you get."""
+    def keep(m: re.Match) -> str:
+        return 'style="' + ";".join(x for x in m[1].split(";") if x.split(":")[0].strip() in ARRIVES) + '"'
+    return re.sub(r'style="([^"]*)"', keep, doc)
 
 
 # Pictures in the email are drawn with borders and text (2026-12-31, "add more visuals"): a sent email can lose images and
@@ -1205,8 +1219,8 @@ def flow(steps: list[str], label: str = "Learn") -> str:
     for i, x in enumerate(steps, 1):
         if i > 1:
             out.append(f'<tr><td align="center" style="font-size:17px;line-height:1.2;color:{ink}">↓</td><td></td></tr>')
-        out.append(f'<tr><td width="34" align="center" style="width:30px;height:30px;border:2px solid {edge};border-radius:17px;font-size:15px;font-weight:700;line-height:1;color:{ink}">{i}</td>'
-                   f'<td style="padding:0 0 0 12px;font-size:17px;font-weight:600;line-height:1.3">{html.escape(x, quote=False)}</td></tr>')
+        out.append(f'<tr><td width="34" height="30" align="center" style="width:30px;height:30px;border:2px solid {edge};border-radius:17px;font-size:15px;font-weight:700;line-height:1;color:{ink}">{i}</td>'
+                   f'<td style="padding:0 0 0 12px;font-size:17px;font-weight:600;line-height:1.3;color:{INK}">{html.escape(x, quote=False)}</td></tr>')
     return TABLE.format("18px 0 4px", "") + "".join(out) + "</table>"
 
 
@@ -1222,7 +1236,7 @@ def columns(counts: list[int], caption: str, label: str = "New papers") -> str:
     """A topic's papers over time as columns, with the first and last counts written out."""
     edge, ink, _ = HUES[label]
     top = max(counts)
-    cells = "".join(f'<td valign="bottom" style="padding:0 2px"><div style="width:14px;height:0;border-bottom:{max(2, round(v / top * 56))}px solid {ink if i == len(counts) - 1 else edge}"></div></td>'
+    cells = "".join(f'<td width="18" valign="bottom" style="padding:0 2px"><div style="width:14px;height:0;border-bottom:{max(2, round(v / top * 56))}px solid {ink if i == len(counts) - 1 else edge}"></div></td>'
                     for i, v in enumerate(counts))
     return (f'<p style="margin:0;padding:14px 0 8px;border-top:1px solid {LINE};{SMALL}">{html.escape(caption, quote=False)}</p>'
             + TABLE.format("0", "") + f'<tr><td valign="bottom" style="padding:0 6px 0 0;{SMALL};line-height:1">{counts[0]}</td>{cells}'
