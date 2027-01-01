@@ -8,7 +8,7 @@ This file tells the daily task how to write the words that pull you into the ema
 
 **What the reader sees (2026-12-31, "dense tiny / not easily categorized info"):** the email is short blocks, so most of what you write is read on today's page or in the plain-text version. The email itself shows only `point` and the insight's `text`, `today`, `how` and `question`, three news headlines and three paper headlines (`titles`, or the source's own), and yesterday's question with its answer. A headline has to make sense with nothing under it. Write the rest just as carefully: it opens with a tap.
 
-**The rule that wins every conflict:** pull comes from a clear idea and a real question, never from overselling. Write nothing the paper's abstract, its figure caption or the step piece doesn't say. The "flags are long shots" line at the bottom stays, untouched.
+**The rule that wins every conflict:** pull comes from a clear idea and a real question, never from overselling. Write nothing the paper's abstract, its figure caption or the step piece doesn't say. The line saying most flagged topics never take off at the bottom stays, untouched.
 
 ## When
 

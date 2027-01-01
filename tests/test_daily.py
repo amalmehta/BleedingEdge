@@ -88,6 +88,7 @@ def test_a_reminder_says_who_can_apply(paths, monkeypatch):
     e = daily.compose(TUE, "", lambda url: EMPTY)
     assert "Soon (only for full-time PhD students): closes 1 Dec" in e["text"]
     assert e["day"]["deadlines"][0]["name"] == "Soon (only for full-time PhD students)"
+    assert ">Soon</a>" in e["html"] and "by 1 Dec, only for full-time PhD students</span>" in e["html"]     # the condition goes in the small line
     brief.write_text("- **Fellowship:** [Other](https://z). Only for: someone else.\n- **Fellowship:** [Soon](https://a). Fits: x.\n")
     assert daily.deadlines(TUE)[0]["name"] == "Soon"
 
@@ -793,8 +794,8 @@ def test_topics_carry_a_text_trend_with_the_record_beside_it(paths):
         {"topic": "flow policies", "score": 3, "arxiv": [9, 0, 0, 0, 1, 1, 1, 2, 2, 3]}]}))
     assert daily.trends(TUE) == {"flow policies": "▁▃▇"}                    # 0, 3, 7: whole 12-week blocks, newest last
     t = daily.compose(SAT, "", fetch_map(HOOKED))["text"]
-    assert "YOUR PICK: FLOW POLICIES  ▁▃▇" in t and t.count("Flags are long shots") == 1
-    assert t.index("Flags are long shots") < t.index("▁▃▇")
+    assert "YOUR PICK: FLOW POLICIES  ▁▃▇" in t and t.count("Most robotics topics we flag never take off") == 1
+    assert t.index("Most robotics topics we flag never take off") < t.index("▁▃▇")
 
 
 def test_topic_headings_use_the_plain_name_and_the_data_keeps_the_real_phrase(paths, monkeypatch):
@@ -1181,3 +1182,12 @@ def test_pictures_are_tables_without_images_or_backgrounds():
     edge, ink, _ = daily.HUES["Do"]
     assert bars.count(f"solid {ink}") == 2 and bars.count(f"solid {edge}") == 2 and "Day 2 of 4" in bars
     assert ">2</td>" in cols and ">24</td>" in cols and "border-bottom:56px" in cols and "border-bottom:2px" in cols
+
+
+def test_the_project_count_shows_only_once_one_is_done(paths, monkeypatch):
+    with_move(paths)
+    fri = date(2026, 11, 27)
+    for count, shown in (("0 of 1 project done so far", False), ("1 of 2 projects done so far", True), ("", False)):
+        monkeypatch.setattr(daily.fb, "tally", lambda day, c=count: c)
+        e = daily.compose(fri, "", lambda url: EMPTY)
+        assert daily.ASK in e["html"] and ("done so far" in e["html"]) == shown and ("done so far" in e["text"]) == shown

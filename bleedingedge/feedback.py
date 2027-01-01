@@ -116,10 +116,10 @@ def did(day: str, msg_id: str, answer: str, note: str = "") -> str:
 
 
 def tally(day: date) -> str:
-    """"1 of 3 moves done so far", over the moves asked about before `day`. Empty before the first."""
+    """"1 of 3 projects done so far", over the moves asked about before `day`. Empty before the first."""
     weeks, done = asked(day - timedelta(days=1)), moves_done()
     n = sum(done.get(w, {}).get("answer") == "yes" for w in weeks)
-    return f"{n} of {len(weeks)} move{'s' if len(weeks) != 1 else ''} done so far" if weeks else ""
+    return f"{n} of {len(weeks)} project{'s' if len(weeks) != 1 else ''} done so far" if weeks else ""
 
 
 def net(upto: date | None = None) -> dict[str, int]:
