@@ -1166,7 +1166,7 @@ def test_only_the_first_story_of_a_block_says_what_happened():
 
 
 def test_each_story_names_your_area_and_the_top_areas_lead():
-    assert daily.area({"focus": ["models", "serving", "evals"]}) == (2, "Evals") and daily.area({"focus": ["models"]}) == daily.area({}) == (9, "")
+    assert daily.area({"focus": ["models", "serving", "evals"]}) == (3, "Evals") and daily.area({"focus": ["models"]}) == daily.area({}) == (9, "")
     ups = [{"id": k, "url": f"https://a.example/{k}", "title": f"Story {k}", "source": "Lab", "focus": f}
            for k, f in (("a", []), ("b", ["serving"]), ("c", ["models", "agents"]))]
     show = lambda lines: daily.as_blocks(TUE, {}, "", [], "", "", {"lines": lines}, {}, ups, ups)

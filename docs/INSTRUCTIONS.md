@@ -233,13 +233,14 @@ unwritten counts as unfinished, like an unwritten pick.
 ## Applied AI first: the latest feed and "Start doing now"
 
 Since 15 Dec 2026 BleedingEdge is tailored first to you as an applied AI engineer, from
-[`data/Profile.json`](../data/Profile.json): your role, background and four focus areas in rank order
-(agents and LLM apps, evals, post-training, serving), each with the keywords that tag news to it.
-Robotics stays as a shorter second track.
+[`data/Profile.json`](../data/Profile.json): your role, background and five focus areas in rank order
+(robotics, agents and LLM apps, evals, post-training, serving), each with the keywords that tag news to it.
+Robotics became a main topic of the daily email on 1 Jan 2027: a good robotics story leads the news. In the
+Monday brief its papers stay a shorter track.
 
 **The latest feed.** A fixed list of sources ([`data/Sources.csv`](../data/Sources.csv)): lab news
 (OpenAI, Anthropic, Google DeepMind, Google, Hugging Face), major releases of agent, eval,
-post-training and serving tools, the blogs of builders worth reading, and Hacker News stories with
+post-training, serving and robot-learning tools, robotics news sites, the blogs of builders worth reading, and Hacker News stories with
 150+ points. See what it found:
 
 ```bash
@@ -256,6 +257,18 @@ SiliconANGLE, Ars Technica, MedTech Dive). A headline counts only if it matches 
 `news` keywords in `Profile.json`) and reports an event: a launch, funding or a deal. The morning task
 picks from those and drops the rest, or drops the section when nothing is worth it. News never feeds
 the Monday moves. On quiet days there may be none.
+
+**Your companies and the day's career step.** `data/private/Board.json` holds the companies you're following and
+your next step with each, copied from your board. It's never committed. With it, the daily email puts news about those companies first,
+marked "On your list", and shows one career step a day, each company in turn. Without it, nothing changes.
+
+```bash
+uv run python -m bleedingedge.career save site/board.json   # {"pipeline": {...}, "moves": {...}, "url": "..."} from your board
+uv run python -m bleedingedge.career show                   # today's step, and the names watched
+```
+
+Companies marked Closed aren't watched. A name with a note in brackets isn't either, since those are big companies in
+the news every day. The Monday pool is committed, so it never looks for these names.
 
 **Start doing now.** Each Monday the weekly task saves the week's pool (`--days 7 --save`), writes
 1 to 3 moves following [`prompts/Moves.md`](../prompts/Moves.md), and checks them:
@@ -292,7 +305,7 @@ when it comes, the Monday notification says so. Fill in `did_it` (y/n) and `verd
 [`prompts/ClaudeTips.md`](../prompts/ClaudeTips.md).
 
 **Retarget it.** Edit `Profile.json` (reorder the focus areas, change keywords) or add a row to
-`Sources.csv` (`kind`: lab, tool, person, forum or news; `format`: feed, sitemap or hn; a tool row names
+`Sources.csv` (`kind`: lab, tool, press, person, forum or news; `format`: feed, sitemap or hn; a tool or press row names
 its focus area; kind `claude` with format `github-releases` is read only for the Claude suggestion). Run `uv run python -m bleedingedge.latest` to see the effect before Monday.
 
 **The Monday task's instructions** (outside the repo, because they hold the dashboard link) list

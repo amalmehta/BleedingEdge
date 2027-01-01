@@ -103,5 +103,6 @@ hand-made inputs, each row citing its source.
 | `.venv/` | Rebuilt from the lock file | `uv sync` |
 | `data/private/Applications.csv` | What you applied to; the repo is public | It can't be rebuilt; back it up yourself |
 | `data/private/MovesDone.csv` | Whether you did each week's move, from your replies to Friday's email | It can't be rebuilt; back it up yourself |
+| `data/private/Board.json`, `CareerShown.json` | Companies you follow, your next step with each, and when each was last shown | Run `career save` again from your board |
 | `data/private/Feedback.csv` | Your votes and replies from the daily email | It can't be rebuilt; back it up yourself, or delete it to reset your feedback |
 | `*.log` | Run logs | Written by long runs |
