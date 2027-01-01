@@ -1090,7 +1090,7 @@ def test_the_email_is_short_labelled_blocks(paths, monkeypatch):
     e = daily.compose(TUE, "https://site", fetch_map({"flow policies": papers}), hooks={
         "story": {"paper": "move", "headline": "Your tests may be easy to cheat", "paragraphs": [{"text": "A long paragraph of the story."}]}, "today": "Do the first piece"})
     h = e["html"]
-    at = [h.index(f">{x}") for x in ("Learn<", "Do <", "News<", "How <", "News <", "New papers <")]      # the main points, then the detail
+    at = [h.index(f">{x}") for x in ("Learn<", "Do <", "News<", "Do: how <", "News <", "New papers <")]      # the main points, then the detail
     assert at == sorted(at) and "A long paragraph" not in h and "A long paragraph" in e["text"]
     assert h.count("raises money") == daily.ROWS + 1 and "2 more →" in h.split("New papers <")[0] and h.count(">Paper ") == daily.ROWS
     assert e["day"]["story"]["paragraphs"][0]["text"] == "A long paragraph of the story."       # the page shows it under "Why"
@@ -1223,8 +1223,24 @@ def test_the_main_points_come_first_and_are_only_headlines():
     hooks = {"point": "Write limits down", "insight": "A test showed why.", "insight_url": "https://s.example", "today": "Run it again", "how": "Undo it. Run it.",
              "lines": {"a": "A maker says it beats the rest.", "b": "It covers public data."}}
     h = daily.as_blocks(TUE, {}, "Run it.", due, "", "", hooks, {}, up, up)
-    first, detail = h.split(">Why<")
+    first, detail = h.split(">Learn: why<")
     assert [x for x in ("Write limits down", "Run it again", "A lab lets agents find data", "Near prize", "7 days left") if x not in first] == []
     assert not any(x in first.split("overflow:hidden")[1] for x in ("A test showed why", "Undo it", "It covers", "Grok 5", "Far prize"))
     assert "Write limits down" not in detail and "Run it again" not in detail and "Near prize" not in detail and "Far prize" in detail      # nothing said twice
     assert detail.index("It covers") < detail.index("Grok 5") < detail.index("beats the rest")          # a bare name never leads, and says its news
+
+
+def test_a_day_with_no_task_fills_its_main_points_with_news():
+    """2027-01-01: Saturday had two main points, with a good third story two screens down."""
+    up = [{"id": i, "url": f"https://a.example/{i}", "title": f"Story {i} has a full headline", "source": "Lab"} for i in "abcd"]
+    hooks = {"point": "Write limits down", "insight": "A test showed why.", "lines": {i: f"What {i} found." for i in "abc"}}
+    show = lambda items, due=(), step="", **k: daily.as_blocks(date(2027, 1, 2), {}, step, due, "", "", hooks | k, {}, items, items)
+    first, detail = show(up).split(">Learn: why<")
+    assert [i for i in "abcd" if f"Story {i}" in first] == ["a", "b"] and "What" not in first
+    assert "What a found" in detail and "What b found" in detail and "What c found" not in detail          # only main points are explained
+    assert ">4</span>" in detail and ">3</span>" not in show(up[:3])                                       # a count only when some are left out
+    near = [{"name": "Near prize", "days": 3, "deadline": "2027-01-05", "url": "https://d.example"}]
+    assert "Story b" not in show(up, near).split(">Learn: why<")[0]                                        # a near deadline takes the place
+    assert "Story b" not in show(up, step="Run it.", today="Run it again").split(">Learn: why<")[0]
+    hooks["lines"].pop("b"), hooks["lines"].pop("c")
+    assert "Story b" not in show(up).split(">Learn: why<")[0]                                              # nothing to say about it: not a main point
