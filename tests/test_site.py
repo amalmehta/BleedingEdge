@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from bleedingedge import brief, site
+from bleedingedge import brief, daily, site
 
 GRID = "2023-10-23"
 
@@ -203,6 +203,9 @@ def test_each_kind_of_block_has_its_own_colour_and_the_lower_half_is_blocks_too(
     page = (site.br.ROOT / "web" / "radar.html").read_text()
     hues = re.findall(r"^#td-(updates|papers|dl|bet)[^{]*\{ --c: (#\w+); --c-deep: #\w+; \}", page, re.M)
     assert len(hues) == 4 and len({c for _, c in hues}) == 4
+    email = {"updates": "News", "papers": "New papers", "dl": "Deadlines", "bet": "Yesterday's guess"}
+    assert all(c.lower() == daily.HUES[email[k]][0] for k, c in hues)                       # the page and the email share their colours
+    assert "border-top: 6px" not in page                                                    # "still a bit jarring": no thick caps
     assert "--cds-text-" not in page                     # chart labels use the page's own text colour, so they read in dark too
     for part in ("pick", "history", "cooling", "picks-section"):
         assert f'<section class="br-block" id="{part}"' in page
