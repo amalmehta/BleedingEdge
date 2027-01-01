@@ -1,13 +1,13 @@
 <meta name="dash-one-writer">
 <style>
 .br {
-  --br-tint: #5FA9B5; --br-mark-raw: #12807F; --br-second-raw: #B07A20;
+  --br-tint: #8DB8BC; --br-mark-raw: #4C8F89; --br-second-raw: #A98443;
   --br-paper: color-mix(in oklab, var(--color-bg, Canvas) 94%, var(--br-tint));
   --br-sheet: var(--color-panel, Canvas);
   --br-ink: var(--color-fg);
   --br-soft: color-mix(in oklab, var(--color-fg) 72%, var(--color-bg, Canvas));
   --br-line: color-mix(in oklab, var(--color-border-line, GrayText) 75%, var(--br-mark-raw));
-  --br-mark: color-mix(in oklab, var(--color-fg) 25%, #4C8C86);
+  --br-mark: color-mix(in oklab, var(--color-fg) 35%, #5E958F);
   --br-bar: var(--br-mark-raw); --br-bar2: var(--br-second-raw);
   --br-wash: color-mix(in oklab, var(--br-mark-raw) 14%, transparent);
   display: grid; gap: var(--cds-gap-xl); color: var(--br-ink); font-family: var(--font-anthropic-sans);
@@ -50,7 +50,7 @@
 .br-fig-title { font-size: var(--cds-font-size-caption); color: var(--br-soft); margin: 0; }
 .br-chart { position: relative; min-height: 170px; }
 .br-chart-sm { position: relative; min-height: 110px; }
-.br-chart svg text, .br-chart-sm svg text { fill: var(--cds-text-secondary); font-size: 12px; font-family: var(--font-anthropic-sans); }
+.br-chart svg text, .br-chart-sm svg text { fill: var(--br-soft); font-size: 12px; font-family: var(--font-anthropic-sans); }
 .br-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
 .br-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); margin: 0; }
 .br-plain { display: grid; gap: var(--cds-gap-xs); max-width: 65ch; }
@@ -96,23 +96,22 @@
 .br-today-date { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
 .br-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 18px; }
 /* 2026-12-31, "improve color scheme too (readability, clarity, but not boring)": one hue per kind of thing. --c is the hue;
-   labels mix it with the text colour, so they read in light and dark. Learn and Do are solid, with fixed text colours.
-   Softened the same day ("less bright, but still colorful"): the same hues with well under the first saturation, over a fuller tint. */
-.br-block { --c: #43958D; --c-text: color-mix(in oklab, var(--color-fg) 30%, var(--c)); background: color-mix(in oklab, var(--br-sheet) 86%, var(--c)); border: 1px solid color-mix(in oklab, var(--br-sheet) 70%, var(--c)); border-top: 6px solid var(--c); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+   labels mix it with the text colour, so they read in light and dark. Learn and Do are a fuller tint than the rest.
+   Softened the same day ("less bright, but still colorful"): the same hues with well under the first saturation, over a fuller tint.
+   And again ("soften the colors even more"): pastel edges, and Learn and Do are tints too, so they follow light and dark. */
+.br-block { --c: #86B5AD; --c-deep: #2F6B64; --c-text: color-mix(in oklab, var(--color-fg) 50%, color-mix(in oklab, var(--c) 45%, var(--c-deep))); background: color-mix(in oklab, var(--br-sheet) 84%, var(--c)); border: 1px solid color-mix(in oklab, var(--br-sheet) 60%, var(--c)); border-top: 6px solid var(--c); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
 .br-label { margin: 0; font-family: var(--font-anthropic-sans); font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--c-text, var(--br-mark)); }
 .br-label i { font-style: normal; }
 .br-label span { font-weight: 400; color: var(--br-soft); margin-left: 4px; }
 .br-big { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: clamp(28px, 3.4vw, 36px); line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
-#td-updates { --c: #6678C8; }
-#td-papers, #history { --c: #9C68AB; }
-#td-dl, #cooling { --c: #CB6F57; }
-#td-bet, #picks-section { --c: #4A8DB8; }
-.br-learn { background: #2A6562; border-color: #2A6562; color: #fff; }
-.br-learn .br-label { color: #BFE0D8; }
-.br-learn a { text-decoration-color: #BFE0D8; }
-.br-do { background: #E8C987; border-color: #E8C987; color: #2A2213; }
-.br-do .br-label, .br-do .br-label span { color: #5E4720; }
-.br-do a { text-decoration-color: #5E4720; }
+#td-updates { --c: #9AA6D6; --c-deep: #40508F; }
+#td-papers, #history { --c: #BB9DC6; --c-deep: #6E4680; }
+#td-dl, #cooling { --c: #DDA391; --c-deep: #94452F; }
+#td-bet, #picks-section { --c: #8FB5D0; --c-deep: #2F6286; }
+.br-learn, .br-do { background: color-mix(in oklab, var(--br-sheet) 76%, var(--c)); border-color: var(--c); }
+.br-learn .br-label span, .br-do .br-label span { color: inherit; }
+.br-do { --c: #E2CB9A; --c-deep: #76541A; }
+.br-learn a, .br-do a { text-decoration-color: var(--c-text); }
 .br-fold > summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 4px 0; }
 .br-block h2, .br-block > p { margin: 0; }
 .br-low { display: grid; gap: 18px; margin-top: 12px; }

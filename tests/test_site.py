@@ -201,8 +201,9 @@ def test_the_first_view_is_labelled_blocks_with_the_details_folded():
 
 def test_each_kind_of_block_has_its_own_colour_and_the_lower_half_is_blocks_too():
     page = (site.br.ROOT / "web" / "radar.html").read_text()
-    hues = re.findall(r"^#td-(updates|papers|dl|bet)[^{]*\{ --c: (#\w+); \}", page, re.M)
+    hues = re.findall(r"^#td-(updates|papers|dl|bet)[^{]*\{ --c: (#\w+); --c-deep: #\w+; \}", page, re.M)
     assert len(hues) == 4 and len({c for _, c in hues}) == 4
+    assert "--cds-text-" not in page                     # chart labels use the page's own text colour, so they read in dark too
     for part in ("pick", "history", "cooling", "picks-section"):
         assert f'<section class="br-block" id="{part}"' in page
     low = page[page.index('id="radar"'):page.index('id="definitions"')]
