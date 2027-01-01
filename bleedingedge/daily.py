@@ -1159,12 +1159,14 @@ def week_strip(steps: dict, day: date) -> list[tuple[str, str, str]]:
 # Design rules (2026-12-30, "find 10 ways to improve", all 10 built): MARK marks only the day's insight and today's task;
 # text is one of five sizes (13, 16, 18, 20, 30); explanations are INK and only small print is MUTED; every colour
 # used for text has a contrast of at least 4.5 on PAGE.
-INK, MUTED, LINE, ACCENT, MARK, PAGE = "#14191b", "#4c575b", "#d9e2e4", "#3f4b80", "#3a6b67", "#f8fbfa"
+INK, MUTED, LINE, ACCENT, MARK, PAGE = "#14191b", "#4c575b", "#d9e2e4", "#474f69", "#325852", "#f8fbfa"
 # One hue per kind of thing, as on the page (2026-12-31, "not boring"): (border, label, tint behind it). The text stays dark
 # on every tint, so a mail app that drops the tint loses nothing.
-HUES = {"Learn": ("#86b5ad", "#3a6b67", "#e6f1ee"), "This week": ("#e2cb9a", "#685229", "#fbf4e4"), "Do": ("#e2cb9a", "#685229", "#fbf4e4"),
-        "News": ("#9aa6d6", "#3f4b80", "#f0f2fa"), "New papers": ("#bb9dc6", "#735380", "#f7f1f8"), "Deadlines": ("#dda391", "#8a4e3e", "#fbf0ec"),
-        "Yesterday's guess": ("#8fb5d0", "#3d637e", "#edf4f8")}
+# 2027-01-01, "still a bit jarring": only the hue differs now. Every dot, label and tint has the same lightness and strength
+# (OKLCH 0.79/0.045, 0.43/0.045, 0.964/0.0105), and a small dot carries the colour instead of a thick edge.
+HUES = {"Learn": ("#9bc4bd", "#325852", "#ecf6f3"), "This week": ("#cab89b", "#5d4d33", "#f7f2eb"), "Do": ("#cab89b", "#5d4d33", "#f7f2eb"),
+        "News": ("#b0b9d8", "#474f69", "#f0f3fa"), "New papers": ("#c7b2ce", "#5a4860", "#f6f1f8"), "Deadlines": ("#d5b1a6", "#66473e", "#faf1ee"),
+        "Yesterday's guess": ("#a0bfd5", "#385466", "#edf4f9")}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 BOX = (f"max-width:600px;margin:0 auto;padding:0 14px 28px;background-color:{PAGE};"
        f"font-family:{SANS};font-size:17px;line-height:1.5;color:{INK}")
@@ -1177,14 +1179,19 @@ POINTS = 3                                      # main points on a day with no t
 ROWS = 3                                        # headlines a block shows; the rest are on today's page
 
 
+def dot(label: str) -> str:
+    """The small round mark before a label, in its kind's colour."""
+    return f'<span style="color:{HUES[label][0]}">●&nbsp;</span>'
+
+
 def band(label: str, head: str, small: str = "", under: str = "", url: str = "", big: bool = False) -> str:
     """One of the day's main points (2027-01-01, "still hard to quickly parse main points"): its kind, then one headline, and
     nothing to read. The bands sit together on the first phone screen; the detail is in the blocks below them."""
-    edge, ink, tint = HUES[label]
+    _, ink, tint = HUES[label]
     words = html.escape(head, quote=False)
     words = f'<a href="{html.escape(url)}" style="color:{INK};text-decoration:none">{words}</a>' if url else words
-    return (f'<div style="background-color:{tint};border-left:8px solid {edge};border-radius:8px;padding:14px 16px 16px;margin:0 0 8px">'
-            f'<p style="margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.3;color:{ink}">{html.escape(label, quote=False)}'
+    return (f'<div style="background-color:{tint};border:1px solid {LINE};border-radius:10px;padding:14px 16px 16px;margin:0 0 8px">'
+            f'<p style="margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.3;color:{ink}">{dot(label)}{html.escape(label, quote=False)}'
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>"
             + (f'<p style="{HEAD}">{words}</p>' if big else f'<p style="margin:0;font-size:20px;font-weight:700;line-height:1.3;color:{INK}">{words}</p>')
             + (f'<span style="{SMALL}">{html.escape(under, quote=False)}</span>' if under else "") + "</div>")
@@ -1196,8 +1203,8 @@ def block(label: str, body: list[str], small: str = "", title: str = "") -> list
     edge, ink, _ = HUES[label]
     # A link takes its block's colour (2026-12-31): one blue for all was dim on the brown block in dark mode.
     body = [x.replace(LINK, f"color:{ink};text-decoration:none") for x in body]
-    return [f'<div style="border-top:2px solid {edge};padding:14px 2px 0;margin:28px 0 0">',
-            f'<p style="margin:0 0 10px;font-size:18px;font-weight:700;line-height:1.2;color:{ink}">{html.escape(title or label, quote=False)}'
+    return [f'<div style="border-top:1px solid {edge};padding:14px 2px 0;margin:28px 0 0">',
+            f'<p style="margin:0 0 10px;font-size:18px;font-weight:700;line-height:1.2;color:{ink}">{dot(label)}{html.escape(title or label, quote=False)}'
             + (f' <span style="font-weight:400;color:{MUTED}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>", *body, "</div>"]
 
 
@@ -1243,8 +1250,8 @@ def flow(steps: list[str], label: str = "Learn") -> str:
 
 def progress(k: int, n: int, label: str = "Do") -> str:
     """Where today is in the week's project: one bar a day, filled up to today."""
-    edge, ink, _ = HUES[label]
-    cells = "".join(f'<td style="border-top:8px solid {ink if i < k else edge}">&nbsp;</td>'
+    edge = HUES[label][0]
+    cells = "".join(f'<td style="border-top:8px solid {edge if i < k else LINE}">&nbsp;</td>'
                     + ('<td width="6" style="width:6px"></td>' if i < n - 1 else "") for i in range(n))
     return TABLE.format("0 0 4px", f' width="100%" aria-label="Day {k} of {n}"') + f'<tr style="font-size:15px;line-height:0.6">{cells}</tr></table>'
 
@@ -1262,6 +1269,15 @@ def numbered(text: str, label: str = "Do") -> str:
 def bare(title: str) -> bool:
     """A name and no news: 1 January's email listed a story as just "Grok 5"."""
     return len(title.split()) < 4
+
+
+def news_order(shown: list[dict], stories: list[dict], lines: dict) -> list[dict]:
+    """The email's news, first thing first: explained ones, then those whose headline says something, then by your focus areas.
+    Today's page lists its news in this order too (2027-01-01: the two led with different stories)."""
+    told = sorted([*shown, *stories], key=lambda r: (not lines.get(r["id"]), bare(r["title"]), area(r)[0]))
+    # The day's most discussed post keeps its place even when the others are explained.
+    loud = next((r for r in told if r.get("tag") == "Most discussed"), None)
+    return [*told[:ROWS - 1], loud] if loud and loud not in told[:ROWS] else told
 
 
 def rows(items: list[tuple], total: int, site: str) -> list[str]:
@@ -1491,11 +1507,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
     # Those the email explains come first, as on the page, then your focus areas in their order (2026-12-31).
     said = lambda r: " · ".join(x for x in (area(r)[1], r["source"]) if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
                                                                         and not (r.get("summary") or r.get("opening"))) else "")
-    told = sorted([*shown, *stories], key=lambda r: (not lines.get(r["id"]), bare(r["title"]), area(r)[0]))
-    # The day's most discussed post keeps its place even when the others are explained.
-    loud = next((r for r in told if r.get("tag") == "Most discussed"), None)
-    if loud and loud not in told[:ROWS]:
-        told = [*told[:ROWS - 1], loud]
+    told = news_order(shown, stories, lines)
     if told:
         total = len(releases) + len(news)
         # Weekends have no task, so the next stories take its place (2027-01-01): a second good one was two screens down.
@@ -1606,6 +1618,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     listed, news = [r for r in on_page if r["kind"] != "news" and r["id"] not in in_story], [r for r in on_page if r["kind"] == "news"]
     plain_titles = kept.get("titles", {})
     shown, stories = ([r | {"title": plain_titles.get(r["id"]) or tidy(r["title"])} for r in rs] for rs in (shown, stories))
+    place = {r["id"]: k for k, r in enumerate(news_order(shown, stories, kept.get("lines", {})))}
+    on_page = sorted(on_page, key=lambda r: place.get(r["id"], len(place)))
     title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, shown or stories,
                            {t: [p | {"title": plain_titles.get(p["id"], p["title"])} for p in ps] for t, ps in papers.items()})
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.

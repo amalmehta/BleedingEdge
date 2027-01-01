@@ -1179,8 +1179,8 @@ def test_pictures_are_tables_without_images_or_backgrounds():
     for x in (flow, bars, steps):
         assert "<img" not in x and "<svg" not in x and "background" not in x
     assert "A &lt;b&gt;" in flow and flow.count("↓") == 1
-    edge, ink, _ = daily.HUES["Do"]
-    assert bars.count(f"solid {ink}") == 2 and bars.count(f"solid {edge}") == 2 and "Day 2 of 4" in bars
+    edge = daily.HUES["Do"][0]
+    assert bars.count(f"solid {edge}") == 2 and bars.count(f"solid {daily.LINE}") == 2 and "Day 2 of 4" in bars
     assert steps.count("<tr>") == 3 and "Add &lt;b&gt;." in steps and "<table" not in daily.numbered("Just one thing.")
 
 
@@ -1201,7 +1201,7 @@ def test_the_email_reads_well_with_only_the_styles_that_arrive():
     edge, ink, tint = daily.HUES["Learn"]
     assert f"background-color:{tint}" in sent                                         # Gmail drops `background`, and keeps this
     assert "background:" not in daily.as_sent('<p style="background:#fff;color:#000">') and "background:" not in daily.BOX
-    assert f"border-left:8px solid {edge}" in sent and f"border-top:2px solid {edge}" in sent                                     # the block's colour
+    assert sent.count(f"color:{edge}\">●") == 2 and f"border-top:1px solid {edge}" in sent                                     # the block's colour
     assert 'width="34" height="30"' in sent and sent.count('<td width="24"') == 2      # sizes that don't need a style
     for cell in re.findall(r"<td[^>]*>[^<]+</td>", sent):                             # a table doesn't always inherit its text colour
         assert "color:#" in cell, cell
@@ -1228,6 +1228,22 @@ def test_the_main_points_come_first_and_are_only_headlines():
     assert not any(x in first.split("overflow:hidden")[1] for x in ("A test showed why", "Undo it", "It covers", "Grok 5", "Far prize"))
     assert "Write limits down" not in detail and "Run it again" not in detail and "Near prize" not in detail and "Far prize" in detail      # nothing said twice
     assert detail.index("It covers") < detail.index("Grok 5") < detail.index("beats the rest")          # a bare name never leads, and says its news
+
+
+def test_no_colour_in_the_email_is_louder_than_another():
+    """2027-01-01: "the colors are still a bit jarring". Each kind differs in hue alone."""
+    light = lambda c: sum(k * (int(c[i:i + 2], 16) / 255) ** 2.2 for k, i in ((.2126, 1), (.7152, 3), (.0722, 5)))
+    spread = lambda c: max(int(c[i:i + 2], 16) for i in (1, 3, 5)) - min(int(c[i:i + 2], 16) for i in (1, 3, 5))
+    for part, most in ((0, 55), (1, 50), (2, 14)):
+        cs = [h[part] for h in daily.HUES.values()]
+        assert max(map(light, cs)) - min(map(light, cs)) < .06 and max(map(spread, cs)) <= most, cs
+
+
+def test_the_page_lists_its_news_in_the_emails_order(paths, monkeypatch):
+    monkeypatch.setattr(daily, "new_news", lambda day, fetch: [story(i, t) for i, t in enumerate(("Acme buys a chip maker", "Banks test voice agents", "Coder startup hires judges"))])
+    first = story(2, "x")["id"]
+    e = daily.compose(date(2026, 11, 28), "", lambda url: EMPTY, hooks={"news": [{"id": first}], "lines": {first: "It sells tools to builders."}})
+    assert [r["title"][0] for r in e["day"]["releases"]] == ["C", "A", "B"]
 
 
 def test_a_day_with_no_task_fills_its_main_points_with_news():
