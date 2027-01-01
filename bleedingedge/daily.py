@@ -1278,9 +1278,10 @@ def bare(title: str) -> bool:
 
 
 def news_order(shown: list[dict], stories: list[dict], lines: dict) -> list[dict]:
-    """The email's news, first thing first: explained ones, then those whose headline says something, then by your focus areas.
+    """The email's news, first thing first: explained ones, then those whose headline says something, then
+    today's before the week's leftovers, then by your focus areas.
     Today's page lists its news in this order too (2027-01-01: the two led with different stories)."""
-    told = sorted([*shown, *stories], key=lambda r: (not lines.get(r["id"]), bare(r["title"]), area(r)[0]))
+    told = sorted([*shown, *stories], key=lambda r: (not lines.get(r["id"]), bare(r["title"]), bool(r.get("earlier")), area(r)[0]))
     # The day's most discussed post keeps its place even when the others are explained.
     loud = next((r for r in told if r.get("tag") == "Most discussed"), None)
     return [*told[:ROWS - 1], loud] if loud and loud not in told[:ROWS] else told
@@ -1511,7 +1512,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                    + ([f'<p style="{BODY}"><b>{e(ask)}</b></p>'] if ask else []),
                    f"day {k} of {len(strip)}" if k else "", "Do: how")
     # Those the email explains come first, as on the page, then your focus areas in their order (2026-12-31).
-    said = lambda r: " · ".join(x for x in (area(r)[1], r["source"]) if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
+    said = lambda r: " · ".join(x for x in (area(r)[1], r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "") if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
                                                                         and not (r.get("summary") or r.get("opening"))) else "")
     told = news_order(shown, stories, lines)
     if told:
