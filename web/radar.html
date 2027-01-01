@@ -341,12 +341,12 @@
         </details>
         <details class="br-fold" id="topic-more">
           <summary>More numbers and links</summary>
-          <p><b data-draw="st-repos" data-source="topics" data-field="repos_12w">—</b> new code projects in the last 12 weeks. First flagged <b data-draw="st-first" data-source="topics" data-field="first_flagged">—</b>. Score now: <b data-draw="st-score" data-source="topics" data-field="score">—</b>.</p>
+          <p><b data-draw="st-repos" data-source="topics" data-field="repos_12w">—</b> new code projects in the last 12 weeks. First flagged <b data-draw="st-first" data-source="topics" data-field="first_flagged">—</b>. Growth score now: <b data-draw="st-score" data-source="topics" data-field="score">—</b>. A score of 1 means papers and code projects, taken together, about doubled. A score of 2 means about four times.</p>
           <figure class="br-fig" id="repos-chart">
             <p class="br-fig-title">New code projects on GitHub every 4 weeks</p>
             <div class="br-chart-sm" data-draw="chart-repos" data-source="series"></div>
           </figure>
-          <p>Score each Monday: <span data-draw="sel-scores" data-source="scores">—</span></p>
+          <p>Growth score each Monday: <span data-draw="sel-scores" data-source="scores">—</span></p>
           <p>The phrase we count: <span data-draw="sel-term" data-source="topics" data-field="topic"></span></p>
           <p class="br-links"><a data-draw="sel-papers-link">—</a><a data-draw="sel-repos-link">—</a></p>
         </details>
@@ -355,7 +355,7 @@
   </section>
 
   <section class="br-block" id="cooling" aria-labelledby="cooling-h">
-    <h2 class="br-label" id="cooling-h">Cooling down <span>score fell two Mondays in a row</span></h2>
+    <h2 class="br-label" id="cooling-h">Cooling down <span>growth score fell two Mondays in a row</span></h2>
     <p id="cooling-none" hidden>Nothing this week.</p>
     <ol class="br-cool" data-draw="cooling" data-source="cooling" aria-label="Cooling topics"></ol>
   </section>
@@ -374,11 +374,11 @@
   <details class="br-fold br-about" id="definitions">
     <summary>What the numbers mean</summary>
     <dl>
-      <dt>Score</dt><dd>How fast a topic is growing, as a weighted average of log₂ growth in papers and new repos. 1 means doubling, 2 means four times. Paper growth is measured against arXiv's own growth.</dd>
-      <dt>Early</dt><dd>Growing fast while still small (under 30 bulk papers in 12 weeks) and new (fewer than 10 two years earlier).</dd>
-      <dt>Reached the crowd</dt><dd>Growing fast with 30 or more papers in 12 weeks: many researchers are already on it. The briefs call this "consensus".</dd>
-      <dt>Bulk count</dt><dd>Papers in cs.RO, cs.LG, cs.AI and cs.CL whose title or abstract contains the phrase, from arXiv's bulk metadata. About 0.6 times what arXiv's own search finds; the search links are there to read the papers.</dd>
-      <dt>Thresholds</dt><dd>Every threshold is an invented starting point, unchanged from the backtest. The full method is in <a href="https://github.com/amalmehta/BleedingEdge/blob/main/BleedingEdge.md">the spec</a>.</dd>
+      <dt>Growth score</dt><dd>One number for how fast a topic is growing. It blends the growth in papers with the growth in new code projects on GitHub, so one can be flat while the other climbs. Each extra point means about twice as much: 1 is about double, 2 about four times, 3 about eight times. Growth is measured in two ways, and the higher score counts. One looks for a sudden jump: the latest 4 weeks against a typical 4 weeks of the 12 before. The other looks for a steady rise: the last 12 weeks against the same 12 weeks a year earlier. Paper growth is measured against the growth of all papers in the same subject areas on arXiv, the site where researchers post new papers. So a topic doesn't score just because more papers are being written everywhere.</dd>
+      <dt>Early</dt><dd>Growing fast while still small (under 30 papers in 12 weeks) and new (fewer than 10 two years earlier).</dd>
+      <dt>Reached the crowd</dt><dd>Growing fast with 30 or more papers in 12 weeks: it is no longer a small topic. The briefs call this "consensus".</dd>
+      <dt>How papers are counted</dt><dd>We count papers whose title or summary contains the topic's phrase, in four of arXiv's subject areas: robotics, machine learning, AI and language (cs.RO, cs.LG, cs.AI and cs.CL). The count comes from arXiv's full list of papers, not its search box, and finds about 0.6 times what the search finds. So the numbers here are lower than the search links show; the links are there to read the papers.</dd>
+      <dt>Cut-offs</dt><dd>Every cut-off, like the 30 papers above, is an invented starting point. None has changed since the method was run on past years (the backtest). The formula is in <a href="https://github.com/amalmehta/BleedingEdge/blob/main/bleedingedge/scoring.py">the scoring code</a>, and how it did on past years is in <a href="https://github.com/amalmehta/BleedingEdge/blob/main/docs/BACKTEST.md">the backtest</a>.</dd>
     </dl>
   </details>
 </div>
