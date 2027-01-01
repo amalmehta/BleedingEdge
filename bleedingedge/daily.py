@@ -1001,7 +1001,7 @@ def earlier_releases(day: date, new: list[dict], fetch=get_text) -> list[dict]:
     skip = seen() | {i["id"] for i in new}
     recent = (day - timedelta(days=lt.DAYS - 1)).isoformat()
     old = [i | {"earlier": True} for i in got if i["id"] not in skip and i["published"] < recent]
-    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: not set(i["focus"]) - {"models"})
+    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: not lt.fits(i["focus"]))
     return old[:THIN - len(new)]
 
 
