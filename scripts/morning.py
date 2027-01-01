@@ -144,13 +144,36 @@ def stay_awake(seconds=AWAKE):
         pass                                     # never a reason to miss the email
 
 
-def power(text):
-    """What's wrong with the power, from `pmset -g batt`, or "" when nothing is. A Mac without a battery is fine."""
+def battery(text):
+    """What `ioreg -rn AppleSmartBattery -w0` says is really happening: hours to full at the current going in (None when
+    nothing is going in), and the charger's watts. {} when it can't be read."""
+    def field(name):
+        m = re.search(r'^\s*"%s" = (\d+)' % name, text, re.M)
+        return int(m[1]) if m else None
+    flow, have, full = field("Amperage"), field("AppleRawCurrentCapacity"), field("AppleRawMaxCapacity")
+    if flow is None or have is None or not full:
+        return {}
+    flow = flow - 2 ** 64 if flow >= 2 ** 63 else flow                # negative: the battery is draining
+    watts = re.search(r'"Watts"=(\d+)', text)
+    return {"hours": (full - have) / float(flow) if flow > 0 else None, "watts": int(watts[1]) if watts else 0}
+
+
+def power(text, real=None):
+    """What's wrong with the power, from `pmset -g batt`, or "" when nothing is. A Mac without a battery is fine.
+    `real` (from `battery`) catches a charger too weak for the load: on 2026-12-31 a 60 W one held the Mac at 21% for
+    an hour, and pmset said "charging" half the time."""
     m = re.search(r"(\d+)%; ([^;]+)", text)
     if not m:
         return ""
     if "'Battery Power'" in text:
         return "The Mac is on battery (%s%%). Plug it in tonight." % m[1]
+    if int(m[1]) < LOW and real and (real["hours"] is None or real["hours"] >= SLOW):
+        return "The Mac is plugged in but its battery is %s (%s%%). %s" % (
+            "barely filling" if real["hours"] else "not filling", m[1],
+            "The %d W charger can't keep up: use a stronger one or stop what you don't need." % real["watts"] if real["watts"]
+            else "Try another outlet, cable or charger.")
+    if int(m[1]) < LOW and real:
+        return ""
     if int(m[1]) < LOW and m[2].strip() in ("AC attached", "discharging"):
         return "The Mac is plugged in but not charging (%s%%). Try another outlet, cable or charger." % m[1]
     if int(m[1]) < LOW and m[2].strip() == "charging":
@@ -190,7 +213,8 @@ def ready():
     """The evening before (2026-12-30): that day an overloaded Mac hung the email's run for hours, and in the afternoon
     it sat plugged in at 4% without charging. The only alert came at 8:15 the next morning, after the email
     was missed. Silent when all is well; it changes nothing on the Mac."""
-    said = [power(bounded(["/usr/bin/pmset", "-g", "batt"], HERE, 10)[1])]
+    said = [power(bounded(["/usr/bin/pmset", "-g", "batt"], HERE, 10)[1],
+                  battery(bounded(["/usr/sbin/ioreg", "-rn", "AppleSmartBattery", "-w0"], HERE, 10)[1] or ""))]
     if os.getloadavg()[1] >= BUSY * (os.cpu_count() or 1):
         top = busiest(bounded(["/bin/ps", "-Ao", "pid,ppid,pcpu,comm"], HERE, 10)[1])
         # The email runs inside the Claude app, so the advice is never to quit that (2026-12-31).
