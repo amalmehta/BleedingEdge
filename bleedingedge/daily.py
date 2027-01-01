@@ -106,7 +106,7 @@ SOURCE_TEXT = 12000                           # characters of a move's source ke
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
 # The email's own headings. A story heading that repeats one looks like that part of the email: on 2026-12-30 the
 # story's last paragraph was headed "Today's step", above the real one.
-OWN_HEADINGS = ("today's task", "today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "the week ahead",
+OWN_HEADINGS = ("today's task", "today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "yesterday's guess", "the week ahead",
                 "in this email", "this week's", "from labs and tools", "in the news")
 # Hook limits (invented): point, today, headline and teaser in characters (the subject and inbox preview), the rest in words.
 LIMITS = {"point": 60, "today": 70, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 70,
@@ -1213,7 +1213,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
     n_rest, n_papers = sum(len(rest[t]) for t in order), len(listed)
     order = [t for t in order if any(p["id"] in listed for p in rest[t])]
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
-    contents = [x for x, on in (("The week ahead", week), ("The story", story), ("Yesterday's bet", hooks.get("answer")), ("Your 30 minutes", step),
+    contents = [x for x, on in (("The week ahead", week), ("The story", story), ("Yesterday's guess", hooks.get("answer")), ("Your 30 minutes", step),
                                 (plural(len(due), "deadline"), due), (plural(len(shown), "update") + " from labs and tools", shown),
                                 (f"{len(stories)} in the news", stories), (plural(n_papers, "new paper"), n_papers)) if on]
     if hooks.get("insight"):
@@ -1257,10 +1257,10 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
     if week:
         T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
         for k, m in enumerate(week["moves"]):
-            first = "Your move" if k == 0 else "Also worth doing"
+            first = "Your project" if k == 0 else "Also worth doing"
             T += [f"{first}: {m['move']}."] + ([m["plain"]] if m["plain"] and k == 0 else []) + [f"  {m['url']}"]
         if week["moves"] and week["pieces"]:
-            T += ["The move's first 30-minute piece comes tomorrow."]
+            T += ["The first 30-minute piece comes tomorrow."]
         T += [""]
     if story:
         if step and story["paper"] in ("move", paper_id(steps.get("first_step", ""))):
@@ -1292,8 +1292,8 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
     ans = hooks.get("answer")
     if ans:
         pick_ = f"{CIRCLED[ans['choice'] - 1]} {ans['label']}" if ans.get("choice") else ""
-        T += ["", "YESTERDAY'S BET", ans["question"]] + ([f"Answer: {pick_}"] if pick_ else []) + [ans["why"]] \
-            + ([f"Not done yet? Start with this piece: {ans['first']}"] if ans.get("first") else []) + [""]
+        T += ["", "YESTERDAY'S GUESS", ans["question"]] + ([f"Answer: {pick_}"] if pick_ else []) + [ans["why"]] \
+            + ([f"Not done yet? Start here: {ans['first']}"] if ans.get("first") else []) + [""]
     if due:
         T += ["DEADLINES"] + [f"{r['name']}: closes {_short(r['deadline'])}, in {r['days']} day{'s' if r['days'] != 1 else ''}\n  {r['url']}" for r in due] + [""]
     if releases:
@@ -1480,7 +1480,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         kept = kept | (spare | {"spare": True} if spare else {})
     plural = lambda k, w: f"{k} {w}{'s' if k != 1 else ''}"
     parts = ([plural(len(releases), "update")] if releases else []) + ([plural(n, "new paper")] if n else []) \
-        + (["today's step"] if step else []) + ([plural(len(due), "deadline")] if due else []) \
+        + (["today's 30 minutes"] if step else []) + ([plural(len(due), "deadline")] if due else []) \
         + ([f"{len(news)} in the news"] if news else [])
     st = kept.get("story", {})
     in_story = [st["paper"], *st["also"]] if "from" in st else []

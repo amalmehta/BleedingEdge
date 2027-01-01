@@ -184,7 +184,7 @@ def test_a_checked_story_leads_on_a_day_without_a_step(paths):
 
 
 def test_a_story_heading_never_repeats_one_of_the_emails_own(paths):
-    for label in ("Today's step", "today’s step", "Yesterday's bet"):
+    for label in ("Today's step", "today’s step", "Yesterday's bet", "Yesterday's guess"):
         story = STORY | {"paragraphs": [STORY["paragraphs"][0] | {"label": label}, STORY["paragraphs"][1]]}
         e = daily.compose(SAT, "", fetch_map(HOOKED), hooks={"story": story})
         assert len(e["dropped"]) == 1 and f"paragraph 1 label: {label!r} is a heading the email already uses" in e["dropped"][0]
@@ -388,8 +388,8 @@ def test_yesterdays_bet_is_answered_from_its_paper(paths):
     wed = date(2026, 11, 25)
     good = daily.compose(wed, "", f, hooks={"answer": {"choice": 3, "why": "None: across 124 sites, no policy finished a humanoid task."}})
     assert good["hooks"]["answer"]["label"] == "None"
-    assert "YESTERDAY'S BET" in good["text"] and "Answer: ③ None" in good["text"]
-    assert good["text"].index("TODAY'S TASK") < good["text"].index("YESTERDAY'S BET")
+    assert "YESTERDAY'S GUESS" in good["text"] and "Answer: ③ None" in good["text"]
+    assert good["text"].index("TODAY'S TASK") < good["text"].index("YESTERDAY'S GUESS")
     bad = daily.compose(wed, "", f, hooks={"answer": {"choice": 3, "why": "It finished at 40 sites."}})
     assert "answer" not in bad["hooks"] and any("numbers not in its source: 40" in d for d in bad["dropped"])
     assert "answer" not in daily.compose(wed, "", f, hooks={"answer": {"choice": 5, "why": "x"}})["hooks"]
@@ -865,7 +865,7 @@ def test_mondays_email_opens_the_week_once_the_brief_is_ready(paths, monkeypatch
     draft.write_text(json.dumps({"insight": {"from": "https://s.example/a", "text": "x"}}))
     e = daily.compose(MON, "", papers)
     assert "THE WEEK AHEAD\nWrite limits down\nLimits work better" in e["text"] and "https://s.example/a" in e["html"] and "In this email: The week ahead" in e["text"]
-    assert "Your move: Write a rule.\nWrite a rule., in plain words." in e["text"] and "Also worth doing: Count errors." in e["text"]
+    assert "Your project: Write a rule.\nWrite a rule., in plain words." in e["text"] and "Also worth doing: Count errors." in e["text"]
     assert "comes tomorrow" not in e["text"]                                               # its pieces aren't written
     (paths / "steps" / "2026-11-30.json").write_text(json.dumps({"pick": "Write a rule", "kind": "move", "pieces": {}}))
     assert "first 30-minute piece comes tomorrow" in daily.compose(MON, "", papers)["html"]
@@ -959,7 +959,7 @@ def test_a_bet_on_your_own_work_is_followed_up(paths):
     wed = lambda **kw: daily.compose(date(2026, 11, 25), "", f, hooks=kw)
     ask()
     e = wed(lines={})
-    assert "YESTERDAY'S BET\nHow many will you find?\n" + daily.OWN_BET + "\nNot done yet? Start with this piece: Write 10 requests." in e["text"]
+    assert "YESTERDAY'S GUESS\nHow many will you find?\n" + daily.OWN_BET + "\nNot done yet? Start here: Write 10 requests." in e["text"]
     assert "Yesterday's guess" in e["html"] and daily.OWN_BET in e["html"]
     assert e["day"]["answer"] == {"question": "How many will you find?", "text": daily.OWN_BET, "first": "Write 10 requests."}
     assert e["day"]["step_url"] == repo
