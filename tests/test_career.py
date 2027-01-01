@@ -85,16 +85,12 @@ def test_a_step_says_who():
     assert career.action(DAY)["do"] == "send Sam the go-ahead"
 
 
-def test_a_busy_day_has_at_most_four_main_points():
+def test_the_career_step_shares_the_do_card_on_a_task_day():
     board()
-    up = [{"id": "a", "url": "https://a.example", "title": "A story with a line and a full headline", "source": "Lab", "kind": "lab", "focus": []}]
-    due = [{"name": "Near prize", "days": 3, "deadline": "2027-01-08", "url": "https://p.example"}]
-    hooks = {"lines": {"a": "It found a thing."}, "point": "Write limits down", "insight": "It works.", "insight_url": "https://i.example", "today": "Run it again"}
-    show = lambda due: daily.as_blocks(date(2027, 1, 5), {}, "Run it.", due, "", "", hooks, {"pick": "x"}, up, up, act=career.action(DAY))
-    bands = lambda h: h[:h.index(">Learn: why<") if ">Learn: why<" in h else h.index("It works.")]
-    busy, usual = show(due), show([])
-    assert "Near prize" in bands(busy) and "A story with" not in bands(busy) and "A story with" in busy and "It found a thing." in busy
-    assert "A story with" in bands(usual)
+    show = lambda step: daily.as_blocks(date(2027, 1, 5), {}, step, [], "", "", {"lines": {}, "today": "Run it again"}, {"pick": "x"}, act=career.action(DAY))
+    both, alone = show("Run it."), show("")
+    assert both.count("border-radius:10px") == 1 and both.index("Run it again") < both.index("Dyno AI") and ">Career<" not in both
+    assert alone.count("border-radius:10px") == 1 and "Career" in alone and "Run it again" not in alone
 
 
 def test_company_names_match_whole_and_big_ones_need_their_part():
@@ -142,7 +138,7 @@ def test_your_companies_lead_and_the_career_step_is_one_line():
     board()
     act = career.action(DAY)
     h = daily.as_blocks(DAY, {}, "", [], "", "", {"lines": lines}, {}, up, up, act=act)
-    assert "On your list · Lab" in h and "Dyno AI: send the application" in h and "from your board, 5 Jan" in h and 'href="https://board.example"' in h
+    assert "On your list · Lab" in h and "Dyno AI: send the application" in h and "from your board" not in h and "from your board, 5 Jan" in daily.as_blocks(date(2027, 1, 8), {}, "", [], "", "", {"lines": lines}, {}, up, up, act=act) and 'href="https://board.example"' in h
     assert h.index("Dyno AI") < h.index("Cog opens") and h.count("Dyno AI") == 1
     t = daily.as_text(DAY, None, {}, "", [], "", "", [], {"lines": lines}, releases=up, shown=[r | {"tag": "Know", "also": []} for r in up], act=act)
     assert "TODAY'S CAREER STEP\nDyno AI: send the application" in t
