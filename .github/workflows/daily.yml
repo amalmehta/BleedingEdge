@@ -71,7 +71,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DAILY_STATE_KEY: ${{ secrets.DAILY_STATE_KEY }}
           DAILY_STATE_SEED: ${{ secrets.DAILY_STATE_SEED }}      # the Mac's memory, for the first morning only
-        run: python3 scripts/relay.py restore
+        # A dry run sends and remembers nothing, so it goes ahead even after the day's email: it forgets, on
+        # this machine only, that one went out.
+        run: |
+          python3 scripts/relay.py restore
+          if [ "$DRY" = yes ]; then rm -f data/cache/daily/thread.json; echo "sent=no" >> "$GITHUB_OUTPUT"; fi
 
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86   # v5
         if: steps.memory.outputs.sent == 'no'
@@ -115,6 +119,13 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python3 scripts/deliver.py send
+
+      - name: "Dry run: does Gmail accept the sign-in?"
+        if: steps.memory.outputs.sent == 'no' && env.DRY == 'yes' && env.HAVE_MAIL == 'true'
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python3 scripts/deliver.py arrived      # signs in and looks for today's email; sends nothing
 
       - name: Remember what was sent
         if: steps.memory.outputs.sent == 'no' && env.DRY == 'no'
