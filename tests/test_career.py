@@ -7,7 +7,7 @@ import pytest
 from bleedingedge import career, daily
 from bleedingedge import latest as lt
 
-DAY = date(2027, 1, 2)
+DAY = date(2027, 1, 5)                                          # a Tuesday
 ITEMS = [{"name": "Acme Robots", "status": "Applied", "next": "Sam put you forward; waiting on a first round", "contact": "Sam"},
          {"name": "Bolt Labs", "status": "Recruiter screen", "next": "Rebook the intro call"},
          {"name": "Cog", "status": "Applied", "next": "Sam put you forward; send Sam the go-ahead; ask about the team"},
@@ -21,9 +21,8 @@ def board(move="Send Dyno AI app", items=ITEMS):
     return career.save({"pipeline": {"items": items}, "moves": {"career": {"text": move, "done": False}}, "url": "https://board.example"}, DAY)
 
 
-def test_the_board_keeps_no_contacts_and_an_empty_read_never_wipes_it():
+def test_an_empty_read_never_wipes_the_board():
     board()
-    assert '"contact"' not in career.BOARD.read_text() and "Sam" not in json.dumps([c["name"] for c in career.load()["companies"]])
     with pytest.raises(SystemExit, match="NOT SAVED"):
         career.save({"pipeline": {"items": []}}, DAY)
     assert len(career.load()["companies"]) == 7
@@ -34,10 +33,10 @@ def test_the_board_keeps_no_contacts_and_an_empty_read_never_wipes_it():
 def test_each_company_takes_its_turn_and_only_your_own_steps_count():
     board("Send Dyno AI app")
     order = []
-    for d in range(2, 8):
+    for d in (5, 6, 7, 8, 11, 12):
         x = career.action(date(2027, 1, d))
         order.append((x["company"], x["do"], x["note"]))
-        career.mark_shown(x["company"], f"2027-01-0{d}")
+        career.mark_shown(x["names"], f"2027-01-{d:02}")
     assert order == [("Dyno AI", "Send the application", ""), ("Bolt Labs", "Rebook the intro call", ""), ("Cog", "send Sam the go-ahead", "ask about the team"),
                      ("BigCo robotics", "Find one person to message", ""), *[("Dyno AI", "Send the application", ""), ("Bolt Labs", "Rebook the intro call", "")]]
 
@@ -45,6 +44,57 @@ def test_each_company_takes_its_turn_and_only_your_own_steps_count():
 def test_a_step_that_is_due_comes_first():
     board(items=[*ITEMS[:2], {"name": "Late", "status": "Applied", "next": "Email Jo", "due": "2027-01-01"}, ITEMS[3]])
     assert career.action(DAY)["company"] == "Late"
+
+
+def test_waiting_on_someone_becomes_a_step_once_its_late_quiet_or_in_the_news():
+    wait = lambda n, **k: {"name": n, "status": "Applied", "next": "Waiting to hear", "contact": "Sam Lee, Hire Co", "touched": "2026-12-31"} | k
+    board("", [wait("Fresh")])
+    assert career.action(DAY) == {}
+    x = career.action(DAY, {"Fresh"})
+    assert (x["do"], x["note"]) == ("ask Sam for an update", "in the news below, so you have a reason to write")
+    board("", [*ITEMS[3:4], wait("Late", due="2026-12-29", status="Recruiter screen")])
+    assert (career.action(DAY)["company"], career.action(DAY)["note"]) == ("Late", "29 Dec came and went")
+    old = {"touched": "2026-12-12"}
+    board("", [wait("One", **old), wait("Two", **old), wait("Three", **old), wait("Fresh"), wait("Other", contact="Direct application", touched="2026-12-01")])
+    x = career.action(DAY)
+    assert x["company"] == "One, Two and Three" and x["do"] == "ask Sam for an update"            # one person, one message
+    career.mark_shown(x["names"], "2027-01-05")
+    x = career.action(date(2027, 1, 6))
+    assert (x["company"], x["do"], x["note"]) == ("Other", "ask for an update", "no change on your board for 36 days")
+
+
+def test_a_company_in_the_news_jumps_the_queue_but_not_two_days_running():
+    board()
+    assert career.action(DAY, {"Cog"})["company"] == "Cog"
+    career.mark_shown(["Cog"], "2027-01-05")
+    assert career.action(date(2027, 1, 6), {"Cog"})["company"] == "Dyno AI"
+    assert [career.person(c) for c in ("Sam Lee, Hire Co", "Ana Ruiz", "Direct application", "Agency", "Kit, Agency", "")] == ["Sam", "Ana", "", "", "Kit", ""]
+
+
+def test_weekends_get_steps_you_can_do_alone():
+    board("")
+    sat, sun = date(2027, 1, 9), date(2027, 1, 10)
+    assert career.action(sat)["company"] == "Dyno AI"                # an application, before the recruiter's call
+    career.mark_shown(["Dyno AI"], sat.isoformat())
+    assert (career.action(sun)["company"], career.action(sun)["do"]) == ("BigCo robotics", "Find one person to message")
+    assert career.action(date(2027, 1, 11))["company"] == "Bolt Labs"
+
+
+def test_a_step_says_who():
+    board("", [{"name": "Cog", "status": "Applied", "next": "Sam put you forward; send them the go-ahead", "contact": "Sam Lee, Hire Co"}])
+    assert career.action(DAY)["do"] == "send Sam the go-ahead"
+
+
+def test_a_busy_day_has_at_most_four_main_points():
+    board()
+    up = [{"id": "a", "url": "https://a.example", "title": "A story with a line and a full headline", "source": "Lab", "kind": "lab", "focus": []}]
+    due = [{"name": "Near prize", "days": 3, "deadline": "2027-01-08", "url": "https://p.example"}]
+    hooks = {"lines": {"a": "It found a thing."}, "point": "Write limits down", "insight": "It works.", "insight_url": "https://i.example", "today": "Run it again"}
+    show = lambda due: daily.as_blocks(date(2027, 1, 5), {}, "Run it.", due, "", "", hooks, {"pick": "x"}, up, up, act=career.action(DAY))
+    bands = lambda h: h[:h.index(">Learn: why<") if ">Learn: why<" in h else h.index("It works.")]
+    busy, usual = show(due), show([])
+    assert "Near prize" in bands(busy) and "A story with" not in bands(busy) and "A story with" in busy and "It found a thing." in busy
+    assert "A story with" in bands(usual)
 
 
 def test_company_names_match_whole_and_big_ones_need_their_part():
@@ -56,7 +106,7 @@ def test_company_names_match_whole_and_big_ones_need_their_part():
 
 
 FEED = """<rss><channel>{}</channel></rss>"""
-ENTRY = "<item><title>{}</title><link>https://x.example/{}</link><pubDate>Fri, 01 Jan 2027 09:00:00 GMT</pubDate></item>"
+ENTRY = "<item><title>{}</title><link>https://x.example/{}</link><pubDate>Mon, 04 Jan 2027 09:00:00 GMT</pubDate></item>"
 
 
 def test_only_the_daily_email_looks_for_your_companies(tmp_path, monkeypatch):
@@ -92,7 +142,7 @@ def test_your_companies_lead_and_the_career_step_is_one_line():
     board()
     act = career.action(DAY)
     h = daily.as_blocks(DAY, {}, "", [], "", "", {"lines": lines}, {}, up, up, act=act)
-    assert "On your list · Lab" in h and "Dyno AI: send the application" in h and "from your board, 2 Jan" in h and 'href="https://board.example"' in h
+    assert "On your list · Lab" in h and "Dyno AI: send the application" in h and "from your board, 5 Jan" in h and 'href="https://board.example"' in h
     assert h.index("Dyno AI") < h.index("Cog opens") and h.count("Dyno AI") == 1
     t = daily.as_text(DAY, None, {}, "", [], "", "", [], {"lines": lines}, releases=up, shown=[r | {"tag": "Know", "also": []} for r in up], act=act)
     assert "TODAY'S CAREER STEP\nDyno AI: send the application" in t
