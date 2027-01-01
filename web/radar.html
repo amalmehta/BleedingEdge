@@ -115,6 +115,14 @@
 .br-learn .br-label span, .br-do .br-label span { color: inherit; }
 .br-do { --c: #E2CB9A; --c-deep: #76541A; }
 .br-learn a, .br-do a { text-decoration-color: var(--c-text); }
+.br-flow { list-style: none; counter-reset: s; margin: 4px 0; padding: 0; display: grid; gap: 18px; }
+.br-flow[hidden], .br-part[hidden] { display: none; }
+.br-flow li { counter-increment: s; position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; font-weight: 600; line-height: 1.3; }
+.br-flow li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--c); border-radius: 50%; font-size: 15px; font-weight: 700; color: var(--c-text); background: var(--br-sheet); }
+.br-flow li + li::after { content: ""; position: absolute; left: 15px; top: -16px; height: 14px; border-left: 2px solid var(--c); }
+.br-part { display: flex; gap: 6px; }
+.br-part i { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--br-sheet) 65%, var(--c)); }
+.br-part i.on { background: var(--c-text); }
 .br-fold > summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 4px 0; }
 .br-block h2, .br-block > p { margin: 0; }
 .br-low { display: grid; gap: 18px; margin-top: 12px; }
@@ -214,6 +222,7 @@
         <p class="br-label">Learn</p>
         <p class="br-big" id="td-point" data-draw="td-point" data-source="days" data-field="point"></p>
         <p class="br-big dash-skeleton" id="td-lead" data-draw="td-lead" data-source="days" data-field="lead">—</p>
+        <ol class="br-flow" id="td-sketch" data-draw="td-sketch" data-source="days" data-field="sketch" aria-label="The idea, step by step" hidden></ol>
         <details class="br-fold" id="td-why">
           <summary>Why</summary>
           <p data-draw="td-insight" data-source="days" data-field="insight"></p>
@@ -223,6 +232,7 @@
       </div>
       <div class="br-block br-do" id="td-step">
         <p class="br-label">Do <span>30 min</span></p>
+        <div class="br-part" id="td-part" data-draw="td-part" data-source="days" data-field="part" role="img" hidden></div>
         <p class="br-big" id="td-today" data-draw="td-today" data-source="days" data-field="today"></p>
         <details class="br-fold">
           <summary>How</summary>
@@ -1042,6 +1052,8 @@
     set('#td-point', !(r && r.point));
     set('#td-lead', !!(r && r.point));                   // the day's story leads only when there's no one-line insight
     set('#td-insight', !(r && (r.point || r.insight || r.lead)));      // no Learn block on a day with nothing to learn
+    set('#td-sketch', !(r && r.sketch));
+    set('#td-part', !(r && r.part));
     set('#td-why', !(r && (r.insight || r.lead)));
     set('#td-from', !(r && r.lead));
     set('#td-step', !(r && r.step));
@@ -1068,6 +1080,22 @@
   }
   dayText('td-date', 'date', (v) => long(window.brFmt.parse(v)));
   dayText('td-point', 'point', (v) => v);
+  // The idea as numbered steps, and the week's project as one bar a day (2026-12-31, "add more visuals").
+  dash.draw('td-sketch', (el) => {
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    el.replaceChildren();
+    if (!r || !r.sketch) return;
+    el.dataset.where = 'kind=day&date=' + enc(r.date);
+    r.sketch.split('\n').forEach((x) => { const li = document.createElement('li'); li.textContent = x; el.appendChild(li); });
+  });
+  dash.draw('td-part', (el) => {
+    const r = dash.data('days').status === 'ok' ? dayRow() : null;
+    el.replaceChildren();
+    if (!r || !r.part) return;
+    const [k, n] = r.part.split('/').map(Number);
+    el.setAttribute('aria-label', `Day ${k} of ${n}`);
+    for (let i = 0; i < n; i++) { const b = document.createElement('i'); if (i < k) b.className = 'on'; el.appendChild(b); }
+  });
   dayText('td-insight', 'insight', (v) => v);
   dayText('td-story', 'story', (v) => v);
   dayText('td-papers', 'papers');

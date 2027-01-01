@@ -108,6 +108,9 @@ def days(today: date | None = None, keep: int = KEEP_DAYS) -> list[dict]:
                      "today": d.get("today", ""), "how": d.get("how", ""), "step_url": d.get("step_url", ""),
                      "bet": d.get("answer", {}).get("question", ""), "answer": d.get("answer", {}).get("text", ""),
                      "first": d.get("answer", {}).get("first", ""),
+                     # Pictures: the idea's steps, one a line, and where the day is in the week's project ("2/4"). Days before
+                     # 1 Jan 2027 have the steps in their story.
+                     "sketch": "\n".join(d.get("sketch", d.get("story", {}).get("sketch") or [])), "part": "/".join(map(str, d.get("part", []))),
                      # A story about a move links its source here: it has no paper row to link from.
                      "story": "\n\n".join((f"{x['label']}: " if x.get("label") else "") + x["text"] for x in d.get("story", {}).get("paragraphs", [])),
                      "lead_title": d.get("story", {}).get("title", ""), "lead_url": d.get("story", {}).get("url", "")})
