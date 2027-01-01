@@ -251,7 +251,7 @@
         <summary><span class="br-row-t" data-draw="td-bet" data-source="days" data-field="bet"></span></summary>
         <div class="br-row-body">
           <p class="br-step-choices" data-draw="td-answer" data-source="days" data-field="answer"></p>
-          <p id="td-first" hidden>Not done yet? Start with this piece: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
+          <p id="td-first" hidden>Not done yet? Start here: <span data-draw="td-first" data-source="days" data-field="first"></span></p>
         </div>
       </details>
     </div>
@@ -1133,8 +1133,8 @@
     delete el.dataset.where;
     const n = num(r.papers);
     el.textContent = n
-      ? `${n} new paper${n === 1 ? '' : 's'}${r.step ? ' and a 30-minute step' : ''}.`
-      : r.step ? 'A 30-minute step on ' + r.pick + '.'
+      ? `${n} new paper${n === 1 ? '' : 's'}${r.step ? ' and a 30-minute task' : ''}.`
+      : r.step ? 'A 30-minute task on ' + r.pick + '.'
       : num(r.deadlines) ? 'Deadlines coming up.' : `${num(r.updates)} update${num(r.updates) === 1 ? '' : 's'} from labs, tools and the news.`;
   });
   dash.draw('td-from', (el) => {

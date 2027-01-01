@@ -20,6 +20,7 @@ def paths(tmp_path, monkeypatch):
     monkeypatch.setattr(brief, "DATA", tmp_path / "data")
     monkeypatch.setattr(notify, "FEED", tmp_path / "latest")
     monkeypatch.setattr(notify, "MOVES", tmp_path / "moves")
+    monkeypatch.setattr(notify, "STEPS", tmp_path / "steps")
     (tmp_path / "briefs").mkdir()
     (tmp_path / "Picks.csv").write_text("date,topic,first_step\n2026-10-27,robot foundation,https://x\n")
     (tmp_path / "TrialReview.md").write_text(
@@ -57,7 +58,7 @@ def test_finished_brief_gives_the_pick_and_last_weeks_question(paths, monkeypatc
         csv.writer(f).writerow([DAY, "flow policies", "https://y"])
     (paths / "Opportunities.csv").write_text(f"date,type,name,deadline,url,checked_on\n{DAY},job,A,rolling,https://a,{DAY}\n")
     notify.main(DAY)
-    assert "Robotics pick: flow policies." in sent[0] and "1 new opportunity." in sent[0]
+    assert "Robotics topic: Robot control by flow matching." in sent[0] and "1 new opportunity." in sent[0]
     assert "2 hours on robot foundation" in sent[0] and "10 Nov" in sent[0]
 
 
@@ -84,7 +85,7 @@ def test_a_pick_past_its_window_isnt_asked_about(paths):
 
 def test_no_pick_week_says_so(paths):
     (paths / "briefs" / f"{DAY}.md").write_text(WRITTEN)
-    assert notify.message(DAY).startswith("No move this week. No robotics pick this week. 0 new opportunities.")
+    assert notify.message(DAY).startswith("No project this week. No robotics topic this week. 0 new opportunities.")
 
 
 def test_after_the_trial_a_kept_brief_is_expected_every_monday(paths):
@@ -163,12 +164,12 @@ def test_the_notification_opens_with_the_weeks_insight(paths):
     line = moves.render({"insight": said, "moves": [], "latest": [], "none": "x"}, {"focus": []})["insight"]
     path = paths / "briefs" / f"{DAY}.md"
     path.write_text(f"{brief.INSIGHT_START}\n{line}\n{brief.INSIGHT_END}\n{WRITTEN}")
-    assert notify.message(DAY).startswith(f"{said} No move this week.")
+    assert notify.message(DAY).startswith(f"{said} No project this week.")
     line = moves.render({"point": "Try tuning a model", "insight": said, "moves": [], "latest": [], "none": "x"}, {"focus": []})["insight"]
     path.write_text(f"{brief.INSIGHT_START}\n{line}\n{brief.INSIGHT_END}\n{WRITTEN}")
-    assert notify.message(DAY).startswith("Try tuning a model. No move this week.")         # only the one line
+    assert notify.message(DAY).startswith("Try tuning a model. No project this week.")         # only the one line
     path.write_text(f"{brief.INSIGHT_START}\n{brief.INSIGHT_DRAFT}\n{brief.INSIGHT_END}\n{WRITTEN}")
-    assert notify.message(DAY).startswith("No move this week.")
+    assert notify.message(DAY).startswith("No project this week.")
 
 
 def test_send_passes_text_as_an_argument(monkeypatch):
@@ -189,7 +190,7 @@ def test_the_deep_dive_is_named_by_its_title(paths):
     assert "Deep dive" not in notify.message(DAY)
     (paths / "briefs" / "deepdives").mkdir()
     (paths / "briefs" / "deepdives" / f"{DAY}-action-tokenization.md").write_text("# Action tokenization, explained\n")
-    assert notify.message(DAY).startswith("No move this week. No robotics pick this week. Deep dive: Action tokenization, explained. 0 new")
+    assert notify.message(DAY).startswith("No project this week. No robotics topic this week. Deep dive: Action tokenization, explained. 0 new")
 
 
 def test_moves_lead_the_message_and_a_due_check_is_named(paths):
@@ -201,8 +202,14 @@ def test_moves_lead_the_message_and_a_due_check_is_named(paths):
         "2026-07-01,Old move,agents,https://c,x,2026-09-29,y,\n"
         "2026-07-01,Graded move,agents,https://d,x,2026-09-29,y,held\n")
     m = notify.message(DAY)
-    assert m.startswith("Start now: Write evals for one agent (+1 more).")
-    assert m.endswith("1 move is due for its check: mark did_it and verdict in data/Moves.csv.")
+    assert m.startswith("This week's project: Write evals for one agent (+1 more).")
+    assert notify.short_name(DAY, {"move": "Long words", "first_step": "https://a"}) == "Long words"
+    (paths / "steps").mkdir(exist_ok=True)
+    (paths / "steps" / f"{DAY}.json").write_text('{"pick": "Test one agent", "first_step": "https://a"}')
+    assert notify.message(DAY).startswith("This week's project: Test one agent (+1 more).")
+    (paths / "steps" / f"{DAY}.json").write_text('{"pick": "Another project", "first_step": "https://z"}')
+    assert notify.message(DAY).startswith("This week's project: Write evals for one agent")       # a different project's name is never used
+    assert m.endswith("1 project is due for its check: mark did_it and verdict in data/Moves.csv.")
 
 
 def test_unwritten_moves_count_as_an_unfinished_brief(paths):

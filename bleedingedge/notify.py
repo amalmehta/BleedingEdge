@@ -13,16 +13,19 @@ Reads files only. Nothing about applications is read or shown.
 """
 import argparse
 import csv
+import json
 import re
 import subprocess
 from datetime import date, timedelta
 
 from . import brief as br
+from .site import plain_names
 
 OPPORTUNITIES = br.ROOT / "data" / "Opportunities.csv"
 REVIEW = br.ROOT / "docs" / "TrialReview.md"
 FEED = br.ROOT / "data" / "latest"           # the weekly task's first files (bleedingedge/latest.py, moves.py)
 MOVES = br.ROOT / "data" / "moves"
+STEPS = br.ROOT / "data" / "steps"
 NOT_STARTED = "NOT STARTED"
 OPPS_ONLY = br.BRIEFS / "opportunities"     # the task's output once the trial's 4 briefs are done
 OPPS_END = date(2026, 12, 28)               # the opportunities review date
@@ -117,21 +120,30 @@ def insight(path) -> str:
     return point[1] if point else said
 
 
+def short_name(day: date, row: dict) -> str:
+    """The project's short name, written with its daily pieces; the move's own words when there are none."""
+    try:
+        steps = json.loads((STEPS / f"{day}.json").read_text())
+        return steps["pick"] if steps["first_step"] == row["first_step"] else row["move"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return row["move"]
+
+
 def moves_line(day: date) -> str:
     """This week's first move, and how many there are (data/Moves.csv, written by bleedingedge/moves.py)."""
     from .moves import LEDGER
     rows = [r for r in _rows(LEDGER) if r["date"] == day.isoformat()]
     if not rows:
-        return "No move this week."
+        return "No project this week."
     more = f" (+{len(rows) - 1} more)" if len(rows) > 1 else ""
-    return f"Start now: {rows[0]['move'].rstrip('.')}{more}."
+    return f"This week's project: {short_name(day, rows[0]).rstrip('.')}{more}."
 
 
 def moves_due(day: date) -> str:
     """Moves whose 90-day check has come, until you give each a verdict in data/Moves.csv."""
     from .moves import due
     n = len(due(day))
-    return f"{n} move{'s are' if n != 1 else ' is'} due for its check: mark did_it and verdict in data/Moves.csv." if n else ""
+    return f"{n} project{'s are' if n != 1 else ' is'} due for its check: mark did_it and verdict in data/Moves.csv." if n else ""
 
 
 def review_reminder(day: date) -> str:
@@ -159,7 +171,7 @@ def message(day: date) -> str | None:
     if path.parent == OPPS_ONLY:
         return " ".join(p for p in (f"Weekly opportunities are ready: {listed}", review) if p)
     pick = next((r["topic"] for r in _rows(br.PICKS) if r["date"] == day.isoformat()), None)
-    parts = [insight(path), moves_line(day), f"Robotics pick: {pick}." if pick else "No robotics pick this week.", deep_dive(day),
+    parts = [insight(path), moves_line(day), f"Robotics topic: {plain_names().get(pick, pick)}." if pick else "No robotics topic this week.", deep_dive(day),
              listed, last_pick_question(day), moves_due(day)]
     return " ".join(p for p in parts if p)
 
