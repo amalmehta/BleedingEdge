@@ -10,17 +10,20 @@
   --br-mark: color-mix(in oklab, var(--color-fg) 35%, #5E958F);
   --br-bar: var(--br-mark-raw); --br-bar2: var(--br-second-raw);
   --br-wash: color-mix(in oklab, var(--br-mark-raw) 14%, transparent);
-  display: grid; gap: var(--cds-gap-xl); color: var(--br-ink); font-family: var(--font-anthropic-sans);
+  /* 2026-12-31, "fix the font": one font, the one your device uses for its own screens, and the email's sizes: 15 small, 17 text,
+     18 a row's title, 20 labels, 28 the line to read first. */
+  --br-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  display: grid; gap: var(--cds-gap-xl); color: var(--br-ink); font-family: var(--br-font); font-size: 17px;
   background: var(--br-paper); border-radius: 18px; padding: clamp(18px, 4vw, 44px); line-height: 1.6; }
 .br-head { display: grid; gap: var(--cds-gap-xs); }
-.br-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.35); line-height: 1.1; margin: 0; text-wrap: balance; }
+.br-title { font-weight: 700; letter-spacing: -0.01em; font-size: 28px; line-height: 1.1; margin: 0; text-wrap: balance; }
 .br a { color: inherit; text-decoration-color: var(--br-mark); text-underline-offset: 3px; }
 .br-links a { color: var(--br-mark); }
-.br-h2 { font-family: var(--font-anthropic-serif); font-size: calc(var(--cds-font-size-heading) * 1.2); font-weight: 400; margin: 0; }
+.br-h2 { font-size: 20px; font-weight: 700; margin: 0; }
 .br-help { margin: 0; color: var(--br-soft); font-size: var(--cds-font-size-caption); max-width: 65ch; }
 .br-card { background: var(--br-sheet); box-shadow: 0 1px 0 var(--br-line); border: 1px solid var(--br-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-sm); }
 .br-eyebrow { margin: 0; font-size: var(--cds-font-size-caption); color: var(--br-mark); letter-spacing: 0.02em; }
-.br-pick-what { margin: 0; max-width: 60ch; font-size: 1.08em; }
+.br-pick-what { margin: 0; max-width: 60ch; }
 .br-meter { height: 8px; border-radius: 4px; background: var(--br-wash); overflow: hidden; max-width: 360px; }
 .br-meter > div { height: 100%; }
 .br-explore { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; }
@@ -31,8 +34,8 @@
 .br-item:focus-visible { outline: 2px solid var(--cds-chart-reference); outline-offset: -2px; }
 .br-item[aria-pressed="true"] { background: var(--br-wash); box-shadow: inset 3px 0 0 var(--br-bar); }
 .br-item-name { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
-.br-term { margin: 0; color: var(--br-soft); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
-.br-item-name .br-term, .br-cool-name .br-term { display: block; font-size: 0.92em; font-weight: 400; }
+.br-term { margin: 0; color: var(--br-soft); font-size: var(--cds-font-size-caption); }
+.br-item-name .br-term, .br-cool-name .br-term { display: block; font-size: 15px; font-weight: 400; }
 .br-term:empty { display: none; }
 /* A grid or flex rule would otherwise beat the hidden attribute and leave empty parts showing. */
 .br [hidden] { display: none !important; }
@@ -50,7 +53,7 @@
 .br-fig-title { font-size: var(--cds-font-size-caption); color: var(--br-soft); margin: 0; }
 .br-chart { position: relative; min-height: 170px; }
 .br-chart-sm { position: relative; min-height: 110px; }
-.br-chart svg text, .br-chart-sm svg text { fill: var(--br-soft); font-size: 12px; font-family: var(--font-anthropic-sans); }
+.br-chart svg text, .br-chart-sm svg text { fill: var(--br-soft); font-size: 13px; }
 .br-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
 .br-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); margin: 0; }
 .br-plain { display: grid; gap: var(--cds-gap-xs); max-width: 65ch; }
@@ -83,7 +86,7 @@
   .br-item { min-height: 44px; }
   .br-more > summary { min-height: 44px; box-sizing: border-box; padding-block: 11px; }
   .br-back { min-height: 44px; }
-  .br-filter { font-size: 16px; }
+  .br-filter { font-size: 17px; }
   .br-links a, .br-sources a { display: inline-block; padding: 6px 0; }
 }
 
@@ -91,19 +94,19 @@
 /* 2026-12-31, "impossible to look at ... dense tiny / not easily categorized": one block per kind of thing, each with
    a big label and one line an item. Everything longer opens with a tap. */
 .br { --cds-font-size-caption: 15px; }
-.br-today { display: grid; gap: 18px; font-size: 18px; line-height: 1.5; }
+.br-today { display: grid; gap: 18px; font-size: 17px; line-height: 1.5; }
 .br-today p { margin: 0; }
-.br-today-date { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
+.br-today-date { margin: 0; font-weight: 600; font-size: 20px; line-height: 1.2; }
 .br-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 18px; }
 /* 2026-12-31, "improve color scheme too (readability, clarity, but not boring)": one hue per kind of thing. --c is the hue;
    labels mix it with the text colour, so they read in light and dark. Learn and Do are a fuller tint than the rest.
    Softened the same day ("less bright, but still colorful"): the same hues with well under the first saturation, over a fuller tint.
    And again ("soften the colors even more"): pastel edges, and Learn and Do are tints too, so they follow light and dark. */
 .br-block { --c: #86B5AD; --c-deep: #2F6B64; --c-text: color-mix(in oklab, var(--color-fg) 50%, color-mix(in oklab, var(--c) 45%, var(--c-deep))); background: color-mix(in oklab, var(--br-sheet) 84%, var(--c)); border: 1px solid color-mix(in oklab, var(--br-sheet) 60%, var(--c)); border-top: 6px solid var(--c); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; align-content: start; min-width: 0; }
-.br-label { margin: 0; font-family: var(--font-anthropic-sans); font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--c-text, var(--br-mark)); }
+.br-label { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--c-text, var(--br-mark)); }
 .br-label i { font-style: normal; }
 .br-label span { font-weight: 400; color: var(--br-soft); margin-left: 4px; }
-.br-big { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: clamp(28px, 3.4vw, 36px); line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
+.br-big { font-weight: 700; letter-spacing: -0.01em; font-size: 28px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
 #td-updates { --c: #9AA6D6; --c-deep: #40508F; }
 #td-papers, #history { --c: #BB9DC6; --c-deep: #6E4680; }
 #td-dl, #cooling { --c: #DDA391; --c-deep: #94452F; }
@@ -115,18 +118,17 @@
 .br-fold > summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 4px 0; }
 .br-block h2, .br-block > p { margin: 0; }
 .br-low { display: grid; gap: 18px; margin-top: 12px; }
-.br-low, #pick, #history, #cooling, #picks-section { font-size: 18px; line-height: 1.5; }
+.br-low, #pick, #history, #cooling, #picks-section { font-size: 17px; line-height: 1.5; }
 .br-low p, #history p, #picks-section p { margin: 0; }
 .br-nums { display: flex; flex-wrap: wrap; gap: 14px 36px; }
 .br-nums p { max-width: 13rem; line-height: 1.35; }
-.br-nums b { display: block; font-family: var(--font-anthropic-serif); font-size: 34px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
-#history .br-big { font-size: 26px; }
+.br-nums b { display: block; font-size: 28px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 #picks-section { --track: color-mix(in oklab, var(--br-sheet) 78%, var(--c)); }
 #picks-section .br-grow { display: block; width: 100%; max-width: 360px; height: 8px; background: var(--track); }
 #picks-section .br-grow > span { background: var(--c); }
 #picks-section .br-nums p { max-width: none; }
 .br-pick-main { display: grid; gap: 6px; }
-.br-pick-said { font-size: 16px; color: var(--br-soft); }
+.br-pick-said { font-size: 15px; color: var(--br-soft); }
 #picks-section select, #picks-section input { font-size: 17px; }
 #picks-section input[type="checkbox"] { width: 22px; height: 22px; vertical-align: middle; }
 .br-links { font-size: 17px; font-weight: 600; }
@@ -135,7 +137,7 @@
 #history .br-grow > span { background: var(--c); }
 #history .br-item[aria-pressed="true"] { background: color-mix(in oklab, var(--br-sheet) 84%, var(--c)); box-shadow: inset 4px 0 0 var(--c); }
 #history .br-tag { background: color-mix(in oklab, var(--br-sheet) 82%, var(--c)); color: var(--br-ink); }
-#cooling .br-cool-chg { color: var(--c-text); font-weight: 600; font-size: 19px; }
+#cooling .br-cool-chg { color: var(--c-text); font-weight: 600; font-size: 18px; }
 #history .br-list, #cooling .br-cool { background: none; border: 0; padding: 0; max-width: none; }
 #history .br-item, #cooling .br-cool-btn { font-size: 17px; padding: 10px 8px; }
 #history .br-more > summary { font-size: 17px; font-weight: 600; color: var(--br-ink); }
@@ -144,7 +146,7 @@
 .br-today .br-fold > p + p, .br-fold > p + p { margin-top: 10px; }
 .br-fold > p { margin-bottom: 0; max-width: 60ch; margin-top: 10px; }
 .br-fold > summary:focus-visible, .br-row > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
-.br-about { color: var(--br-soft); font-size: 16px; }
+.br-about { color: var(--br-soft); font-size: 15px; }
 .br-rows { list-style: none; margin: 0; padding: 0; }
 .br-row { border-top: 1px solid color-mix(in oklab, var(--br-sheet) 72%, var(--c)); }
 .br-row:first-child { border-top: 0; }
@@ -154,15 +156,15 @@
 .br-row > summary::after { content: "+"; font-size: 26px; line-height: 1; color: var(--c-text); }
 .br-row[open] > summary::after { content: "–"; }
 .br-row > a::after { content: "↗"; color: var(--c-text); }
-.br-row-t { font-weight: 600; font-size: 19px; line-height: 1.35; overflow-wrap: anywhere; }
+.br-row-t { font-weight: 600; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
 .br-row-body { display: grid; gap: 10px; padding: 0 0 18px; max-width: 62ch; }
 .br-row-body .br-row-t { font-size: 18px; }
 .br-row > .br-days { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; gap: 16px; }
 .br-days b, .br-nums b { color: var(--c-text); }
-.br-days b { white-space: nowrap; font-family: var(--font-anthropic-serif); font-size: 28px; line-height: 1; }
-.br-days b small { display: block; font: 400 15px/1.3 var(--font-anthropic-sans); color: var(--br-soft); }
+.br-days b { white-space: nowrap; font-size: 28px; line-height: 1; }
+.br-days b small { display: block; font-weight: 400; font-size: 15px; line-height: 1.3; color: var(--br-soft); }
 @media (hover: hover) { .br-row > a:hover .br-row-t, .br-row > summary:hover .br-row-t { text-decoration: underline; text-decoration-color: var(--c); text-underline-offset: 4px; } }
-@media (max-width: 560px) { .br-low .br-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } #history .br-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .br-low .br-nums b { font-size: 27px; white-space: nowrap; } .br-low .br-nums p { font-size: 16px; } .br-block { padding: 18px; } .br-today { gap: 14px; } }
+@media (max-width: 560px) { .br-low .br-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } #history .br-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .br-low .br-nums b { font-size: 27px; white-space: nowrap; } .br-low .br-nums p { font-size: 15px; } .br-block { padding: 18px; } .br-today { gap: 14px; } }
 .br-today-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
 .br-daynav { display: flex; gap: 4px; }
 .br-navbtn { font: inherit; font-size: var(--cds-font-size-caption); color: var(--br-mark); background: none; border: 1px solid var(--br-line); border-radius: 999px; padding: 2px 12px; cursor: pointer; }

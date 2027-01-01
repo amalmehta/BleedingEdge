@@ -221,3 +221,12 @@ def test_past_picks_are_rows_with_a_bar_and_your_marks_open_with_a_tap():
     assert "saveMark(p.date, { taste:" in draw and "saveMark(p.date, { acted:" in draw      # both marks still save
     assert "...justSaved[date] };" in page                                                   # a second quick mark keeps the first
     assert "row.open = open.has(" in draw                                                    # saving one doesn't close the row
+
+
+def test_the_page_and_the_email_use_one_font():
+    from bleedingedge import daily
+    css = (site.br.ROOT / "web" / "radar.html").read_text().split("</style>")[0]
+    assert "--font-anthropic" not in css and set(re.findall(r"font-family: ([^;]+);", css)) == {"var(--br-font)"}
+    clean = lambda v: re.sub(r"\s", "", v)
+    assert clean(re.search(r"--br-font: ([^;]+);", css)[1]) == clean(daily.SANS)
+    assert "Georgia" not in open(daily.__file__).read()
