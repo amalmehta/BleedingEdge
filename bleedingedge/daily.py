@@ -109,7 +109,8 @@ STEP_DAYS = 6                                 # a steps file covers the 6 days a
 OWN_HEADINGS = ("today's task", "today's step", "today's 30 minutes", "your 30 minutes", "today's insight", "yesterday's bet", "yesterday's guess", "the week ahead",
                 "in this email", "this week's", "from labs and tools", "in the news")
 # Hook limits (invented): point, today, headline and teaser in characters (the subject and inbox preview), the rest in words.
-LIMITS = {"point": 60, "today": 55, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 70,
+# A headline over two lines on a phone is slow to take in, so titles went from 70 to 55 on 2027-01-01 (SOFT keeps a longer one).
+LIMITS = {"point": 60, "today": 55, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 55,
           "question": 30, "choice": 6, "how": 30, "done": 30, "next": 25, "why": 40, "sketch": 5}
 # A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
 # dropped, which cost a rerun or left a bare title. The writer is still told 25.
@@ -117,7 +118,7 @@ SLACK = {"line": 3, "paragraph": 5}
 # The parts you see first outlive a style slip (2026-12-31): 31 December's own insight, 3 words over, would have cost the
 # email its Learn block and its subject. Up to these sizes and grades a part is kept and reported as "fix", so the
 # writer still shortens it. A wrong number, hype or too many numbers still drops it. (Invented.)
-SOFT = {"insight": (40, 13), "point": (80, 14), "today": (90, 14), "paragraph": (70, 13)}
+SOFT = {"insight": (40, 13), "point": (80, 14), "title": (70, 12), "today": (90, 14), "paragraph": (70, 13)}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
 MAX_NUMBERS = {"point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
@@ -140,7 +141,8 @@ HARD = {"fail open": "lets it through when unsure", "fails open": "lets it throu
         "auto-approve mode": "the mode where it doesn't ask you first", "vision-language model": "an AI that reads pictures and text",
         "pretraining": "earlier training", "baseline": "what it was compared with", "baselines": "what it was compared with", "sota": "best so far",
         "inference": "running the model", "latency": "delay", "throughput": "speed", "benchmark": "test", "ablation": "taking parts out",
-        "end-to-end": "in one go", "zero-shot": "without examples", "fine-tuning": "extra training", "rollout": "test run", "rollouts": "test runs"}
+        "end-to-end": "in one go", "diff": "code changes", "diffs": "code changes", "analytics": "usage tracking", "telemetry": "usage tracking",
+        "open-weight": "free to download", "open-weights": "free to download", "full-duplex": "talks and listens at once", "honeypot": "a fake target", "zero-shot": "without examples", "fine-tuning": "extra training", "rollout": "test run", "rollouts": "test runs"}
 GRADED = ("headline", "today", "title", "paragraph", "question", "why", "insight", "point")
 PAPER_TEXT = 60000                            # characters of the paper kept as the source for yesterday's answer
 FIGURES = 6                                   # figures offered to the task per paper
@@ -812,6 +814,10 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             dropped.append(f"title {rid}: needs a line under it that passes")
         elif ok(f"title {rid}", text, lines_src[rid], "title"):
             kept.setdefault("titles", {})[rid] = text.strip().rstrip(".")
+    # Without one, the post's own title is the headline: "The Mind of a DeepSeek Engineer" went out on 31 December, unnoticed.
+    own = {r["id"]: r["title"] for r in (*by_id.values(), *releases, *news)}
+    weak += [f"title {i}: missing, so its headline is its own title, {own[i]!r}; say its news in plain words"
+             for i in kept["lines"] if i in may and i not in hearsay and i not in (hooks.get("titles") or {})]
     # The day's insight goes first (2026-12-28: "at first glance, i should gain an important insight about the
     # day"). It must come from something shown below it, so the reader can follow it up.
     ins = hooks.get("insight")

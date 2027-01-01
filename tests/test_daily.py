@@ -744,7 +744,18 @@ def test_updates_and_news_get_plain_headlines_and_the_page_gets_both_titles(path
     assert page["New LLM number 4"] == "A new model you can run at home" and page["Company A raises money"] == "A test-tool maker raised money" and page["New LLM number 0"] == ""
     bad = run({i[0]: "No line under it", i[5]: "Not shown", i[4]: "It is 40 times faster", "r0": "x" * 71})
     assert "titles" not in bad["hooks"] and "New LLM number 4" in bad["text"]
-    assert [d.split(": ")[1][:14] for d in bad["dropped"]] == ["needs a line u", "only for an up", "numbers not in", "over 70 charac"]
+    assert [d.split(": ")[1][:14] for d in bad["dropped"]] == ["needs a line u", "only for an up", "numbers not in", "over 55 charac"]
+
+
+def test_a_long_or_missing_headline_is_kept_and_reported(paths):
+    """2027-01-01: three-line headlines passed, and "The Mind of a DeepSeek Engineer" went out unnoticed."""
+    run = lambda titles, line="It adds a tool to try.": daily.compose(SAT, "", fetch_map(HOOKED), hooks={"lines": {"2611.00001": line}, "titles": titles})["hooks"]
+    long = "A robot learns to fold shirts by watching people at home"
+    k = run({"2611.00001": long})
+    assert k["titles"] == {"2611.00001": long} and ["over 55 characters" in w for w in k["weak"]] == [True]
+    assert ["missing" in w and "A flow paper" in w for w in run({})["weak"]] == [True]
+    assert "weak" not in run({"2611.00001": "A robot learns to fold shirts"})
+    assert any("usage tracking" in w for w in run({"2611.00001": "It sends files with analytics off"})["hard"])
 
 
 def test_a_paper_gets_a_plain_headline_with_its_own_title_below(paths):
