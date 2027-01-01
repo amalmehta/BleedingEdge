@@ -1151,3 +1151,14 @@ def test_only_the_first_story_of_a_block_says_what_happened():
     h = daily.as_blocks(TUE, papers, "", [], "", "", {"lines": said}, {}, ups, ups)
     assert h.index("Story b") < h.index("B happened.") < h.index("Story a") < h.index("Paper d") < h.index("D was found.") < h.index("Paper c")
     assert "happened" not in daily.as_blocks(TUE, papers, "", [], "", "", {"lines": {}}, {}, ups, ups)
+
+
+def test_each_story_names_your_area_and_the_top_areas_lead():
+    assert daily.area({"focus": ["models", "serving", "evals"]}) == (2, "Evals") and daily.area({"focus": ["models"]}) == daily.area({}) == (9, "")
+    ups = [{"id": k, "url": f"https://a.example/{k}", "title": f"Story {k}", "source": "Lab", "focus": f}
+           for k, f in (("a", []), ("b", ["serving"]), ("c", ["models", "agents"]))]
+    show = lambda lines: daily.as_blocks(TUE, {}, "", [], "", "", {"lines": lines}, {}, ups, ups)
+    h = show({})
+    assert h.index("Story c") < h.index("Agents · Lab") < h.index("Story b") < h.index("Serving · Lab") < h.index("Story a") and h.count("· Lab") == 2
+    told = show({"a": "It happened."})
+    assert told.index("Story a") < told.index("Story c") < told.index("Story b")          # an explained story still leads

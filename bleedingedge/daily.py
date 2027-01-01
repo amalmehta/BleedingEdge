@@ -1012,6 +1012,12 @@ def new_news(day: date, fetch=get_text) -> list[dict]:
     return [i for i in got if i["id"] not in done]
 
 
+def area(r: dict) -> tuple[int, str]:
+    """(rank, short name) of the focus area an update is about, best first, from data/Profile.json; (9, "") for none.
+    A story that only names a model has none: that says nothing about why it's in your email."""
+    return min(((g["rank"], g.get("short") or g["label"]) for g in lt.profile()["focus"] if g["key"] in r.get("focus", ())), default=(9, ""))
+
+
 def chosen_news(news: list[dict], hooks: dict) -> list[dict]:
     """The stories to show: the task's choice (which may be none), or the first few by latest.news's ranking."""
     by_id = {r["id"]: r for r in news}
@@ -1393,10 +1399,10 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                    + ([link(at, "Open " + urlparse(at).netloc.removeprefix("www."))] if at.startswith("https://") else [])
                    + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><b>{e(ask)}</b></p>'] if ask else []),
                    "30 min" + (f" · day {k} of {len(strip)}" if k else ""))
-    # Those the email explains come first, as on the page.
-    said = lambda r: r["source"] + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
+    # Those the email explains come first, as on the page, then your focus areas in their order (2026-12-31).
+    said = lambda r: " · ".join(x for x in (area(r)[1], r["source"]) if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
                                                                         and not (r.get("summary") or r.get("opening"))) else "")
-    told = sorted([*shown, *stories], key=lambda r: not lines.get(r["id"]))
+    told = sorted([*shown, *stories], key=lambda r: (not lines.get(r["id"]), area(r)[0]))
     # The day's most discussed post keeps its place even when the others are explained.
     top = next((r for r in told if r.get("tag") == "Most discussed"), None)
     if top and top not in told[:ROWS]:
