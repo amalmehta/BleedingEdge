@@ -141,7 +141,7 @@ def test_the_evening_check_warns_only_when_the_morning_is_at_risk(monkeypatch, c
     def bounded(cmd, cwd, limit):
         if "osascript" in cmd[0]:
             sent.append(cmd[-1])
-        return 0, now["batt"] if "pmset" in cmd[0] else ps
+        return 0, now["batt"] if "pmset" in cmd[0] else "" if "ioreg" in cmd[0] else ps
     monkeypatch.setattr(m, "bounded", bounded)
     monkeypatch.setattr(m.os, "getloadavg", lambda: (0, now["load"], 0))
     monkeypatch.setattr(m.os, "cpu_count", lambda: 16)
@@ -176,3 +176,15 @@ def test_an_overload_from_claude_sessions_never_tells_you_to_quit_claude(monkeyp
     monkeypatch.setattr(m.os, "cpu_count", lambda: 16)
     m.main(["ready"])
     assert "mostly by Claude sessions and Ollama. Stop the sessions you don't need, but keep the Claude app open." in sent[0] and "Quit" not in sent[0]
+
+
+def test_a_charger_too_weak_for_the_load_is_named(monkeypatch):
+    def io(flow, watts='"AdapterDetails" = {"Watts"=60,"Current"=3000}'):
+        return f'      "AppleRawCurrentCapacity" = 1300\n      "AppleRawMaxCapacity" = 6300\n      "Amperage" = {flow % 2 ** 64}\n      {watts}\n'
+    says = lambda pct, real, state="charging; (no estimate)": m.power(f"Now drawing from 'AC Power'\n -InternalBattery-0\t{pct}%; {state}", m.battery(real))
+    assert m.battery(io(-240)) == {"hours": None, "watts": 60} and m.battery(io(2500))["hours"] == 2.0 and m.battery("") == {}
+    assert says(21, io(-240)) == "The Mac is plugged in but its battery is not filling (21%). The 60 W charger can't keep up: use a stronger one or stop what you don't need."
+    assert "barely filling (21%)" in says(21, io(100)) and says(21, io(-240, "")).endswith("Try another outlet, cable or charger.")
+    assert says(21, io(2500), "AC attached; not charging") == ""                          # it is filling, whatever pmset says
+    assert says(80, io(-240)) == ""                                                       # plenty for the night
+    assert "not charging (21%)" in says(21, "", "AC attached; not charging")              # unreadable: as before
