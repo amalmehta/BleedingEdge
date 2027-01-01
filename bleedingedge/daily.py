@@ -1111,8 +1111,8 @@ def plain_headline(step: str, label: str, due: list[dict], shown: list[dict], pa
     return short_title(next((p["title"] for ps in papers.values() for p in ps), ""))
 
 
-def trends(day: date) -> dict[str, str]:
-    """Each flagged topic's papers per 12 weeks over about 3 years, as text bars, from the latest brief."""
+def growth(day: date) -> dict[str, list[int]]:
+    """Each flagged topic's papers per 12 weeks over about 3 years, from the latest brief."""
     files = sorted(p for p in br.DATA.glob("20*.json") if p.stem <= day.isoformat())
     if not files:
         return {}
@@ -1121,8 +1121,21 @@ def trends(day: date) -> dict[str, str]:
         c = r.get("arxiv") or []
         sums = [sum(c[i:i + 3]) for i in range(len(c) % 3, len(c), 3)][-13:]      # whole 12-week blocks, newest last
         if len(sums) > 1 and max(sums):
-            out[r["topic"]] = "".join(BARS[round(v / max(sums) * (len(BARS) - 1))] for v in sums)
+            out[r["topic"]] = sums
     return out
+
+
+def trends(day: date) -> dict[str, str]:
+    """The same as text bars, for the plain-text email."""
+    return {t: "".join(BARS[round(v / max(c) * (len(BARS) - 1))] for v in c) for t, c in growth(day).items()}
+
+
+def diagram(hooks: dict) -> list[str]:
+    """The story's idea as 2 to 4 short steps, when the day's insight is from the same source; a sketch of something else
+    beside the insight would mislead."""
+    story, at = hooks.get("story") or {}, hooks.get("insight_url", "")
+    same = not hooks.get("insight") or at == story.get("url") or (paper_id(at) and paper_id(at) == story.get("paper"))
+    return story.get("sketch") or [] if same else []
 
 
 def week_strip(steps: dict, day: date) -> list[tuple[str, str, str]]:
@@ -1175,6 +1188,42 @@ def row(url: str, title: str, small: str = "", first: bool = False, line: str = 
             f'<a href="{html.escape(url)}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{html.escape(title, quote=False)}</a>'
             + (f'<span style="display:block;margin:8px 0;font-size:17px;line-height:1.5">{html.escape(line, quote=False)}</span>' if line else "<br>" if small else "")
             + (f'<span style="{SMALL}">{html.escape(small, quote=False)}</span>' if small else "") + "</p>")
+
+
+# Pictures in the email are drawn with borders and text (2026-12-31, "add more visuals"): a sent email can lose images and
+# background colours, and a border stays.
+TABLE = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:{};border-collapse:separate"{}>'
+
+
+def flow(steps: list[str], label: str = "Learn") -> str:
+    """An idea as numbered steps, one under the other, joined by arrows."""
+    edge, ink, _ = HUES[label]
+    out = []
+    for i, x in enumerate(steps, 1):
+        if i > 1:
+            out.append(f'<tr><td align="center" style="font-size:17px;line-height:1.2;color:{ink}">↓</td><td></td></tr>')
+        out.append(f'<tr><td width="34" align="center" style="width:30px;height:30px;border:2px solid {edge};border-radius:17px;font-size:15px;font-weight:700;line-height:1;color:{ink}">{i}</td>'
+                   f'<td style="padding:0 0 0 12px;font-size:17px;font-weight:600;line-height:1.3">{html.escape(x, quote=False)}</td></tr>')
+    return TABLE.format("18px 0 4px", "") + "".join(out) + "</table>"
+
+
+def progress(k: int, n: int, label: str = "Do") -> str:
+    """Where today is in the week's project: one bar a day, filled up to today."""
+    edge, ink, _ = HUES[label]
+    cells = "".join(f'<td style="border-top:8px solid {ink if i < k else edge}">&nbsp;</td>'
+                    + ('<td width="6" style="width:6px"></td>' if i < n - 1 else "") for i in range(n))
+    return TABLE.format("0 0 4px", f' width="100%" aria-label="Day {k} of {n}"') + f'<tr style="font-size:15px;line-height:0.6">{cells}</tr></table>'
+
+
+def columns(counts: list[int], caption: str, label: str = "New papers") -> str:
+    """A topic's papers over time as columns, with the first and last counts written out."""
+    edge, ink, _ = HUES[label]
+    top = max(counts)
+    cells = "".join(f'<td valign="bottom" style="padding:0 2px"><div style="width:14px;height:0;border-bottom:{max(2, round(v / top * 56))}px solid {ink if i == len(counts) - 1 else edge}"></div></td>'
+                    for i, v in enumerate(counts))
+    return (f'<p style="margin:0;padding:14px 0 8px;border-top:1px solid {LINE};{SMALL}">{html.escape(caption, quote=False)}</p>'
+            + TABLE.format("0", "") + f'<tr><td valign="bottom" style="padding:0 6px 0 0;{SMALL};line-height:1">{counts[0]}</td>{cells}'
+            f'<td valign="bottom" style="padding:0 0 0 6px;font-size:17px;font-weight:700;line-height:1;color:{ink}">{counts[-1]}</td></tr></table>')
 
 
 def rows(items: list[tuple[str, str, str]], total: int, site: str, line: str = "") -> list[str]:
@@ -1361,7 +1410,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
 
 
 def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), shown=(), strip=(), news=(), stories=(), ask="", missed=(),
-              unmade="", week=None, preview="") -> str:
+              unmade="", week=None, preview="", grown=None) -> str:
     """The email you see (2026-12-31): the same blocks as the Today page, in the same order, with one short line an item;
     the first news story and the first paper also say what happened.
     The story, "Done when", the choices and each update's explanation are one tap away on the page."""
@@ -1375,6 +1424,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         big = point or hooks.get("insight") or story["headline"]
         at = hooks.get("insight_url", "") if hooks.get("insight") else story["url"]
         B += block("Learn", [f'<p style="{HEAD}">{e(big)}</p>'] + ([f'<p style="{BODY}">{e(hooks["insight"])}</p>'] if point and hooks.get("insight") else [])
+                   + ([flow(diagram(hooks))] if diagram(hooks) else [])
                    + ([link(at, "Source")] if at else []))
     if week:
         # The project first, by its short name and plain words, then the week's insight (2026-12-31): the move's own
@@ -1394,7 +1444,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         how = hooks.get("how") or (task_and_done(step)[0] if makes(step) else step)
         k = next((i for i, (m, _, _) in enumerate(strip, 1) if m == "●"), 0)
         at = steps.get("first_step") or ""
-        B += block("Do", [f'<p style="{HEAD}">{e(big)}</p>', f'<p style="{BODY}">{e(how)}</p>']
+        B += block("Do", ([progress(k, len(strip))] if k else []) + [f'<p style="{HEAD}">{e(big)}</p>', f'<p style="{BODY}">{e(how)}</p>']
                    + ([f'<p style="{BODY}"><b>Guess first:</b> {e(hooks["question"])}</p>'] if hooks.get("question") else [])
                    + ([link(at, "Open " + urlparse(at).netloc.removeprefix("www."))] if at.startswith("https://") else [])
                    + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}"><b>{e(ask)}</b></p>'] if ask else []),
@@ -1414,7 +1464,9 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
     new = sorted((x for x in new if x[1]["id"] not in hooks.get("skip", [])), key=lambda x: x[1]["id"] not in lines)
     if new:
         total = sum(len(ps) for ps in papers.values()) - any(story and p["id"] == story["paper"] for ps in papers.values() for p in ps)
-        B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site, lines.get(new[0][1]["id"], "")), str(total))
+        B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site, lines.get(new[0][1]["id"], ""))
+                   + ([columns(grown[new[0][0]], "Papers on this topic, every 12 weeks for about 3 years")]
+                      if (grown or {}).get(new[0][0]) else []), str(total))
     if due:
         B += block("Deadlines", [
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0"><tr><td width="120" style="padding:6px 14px 6px 0;'
@@ -1519,7 +1571,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     text = as_text(day, pick, papers, step, due, site, caveat, parts, kept,
                             part, steps, listed, shown, title, trends(day), strip, news, stories, ask, missed, no_brief(day), week)
     html_out = as_blocks(day, papers, step, due, site, caveat, kept, steps, listed, shown, strip, news, stories, ask, missed, no_brief(day), week,
-                         kept.get("insight") or kept.get("story", {}).get("teaser") or " · ".join(parts).capitalize())
+                         kept.get("insight") or kept.get("story", {}).get("teaser") or " · ".join(parts).capitalize(), growth(day))
     email = {"date": day.isoformat(), "send": send, "subject": subject, "text": text,
              "html": html_out, "html_figure": "", "attachments": [],          # no images since 2026-12-31; the daily task still reads both
              "paper_ids": [p["id"] for ps in papers.values() for p in ps],
@@ -1547,7 +1599,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        "week": week or None},
              "hooks": kept, "dropped": dropped, "missed": missed,
              "day": snapshot(day, pick, papers, step, due, kept, on_page, steps.get("pick", ""),
-                             step_url=(steps.get("first_step") or "") if step else "", unread=unread)}
+                             step_url=(steps.get("first_step") or "") if step else "", unread=unread,
+                             part=next(([i, len(strip)] for i, (m, _, _) in enumerate(strip, 1) if m == "●"), []))}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     email["late"] = arrived_late(day, papers, kept["lines"]) if hooks else []
     OUT.write_text(json.dumps(email, indent=1, ensure_ascii=False))
@@ -1561,7 +1614,7 @@ def how_for_page(step: str, hooks: dict) -> str:
     return f"{how} Done when: {done}" if how and done and makes(step) else how
 
 
-def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_url="", unread=()) -> dict:
+def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_url="", unread=(), part=()) -> dict:
     """What the website's Today section shows for this email: the same papers, step, deadlines and
     checked hook lines, plus every paper's abstract (the email only has room for titles). The
     story's headline is the day's lead, so the page's headline matches the email's. On step days "pick"
@@ -1577,6 +1630,7 @@ def snapshot(day, pick, papers, step, due, hooks, releases=(), label="", step_ur
             "step": step, "today": hooks.get("today", ""), "question": hooks.get("question", ""), "next": hooks.get("next", ""),
             # The rest of the email's step, so it can be done from the page too (2026-12-29).
             "choices": hooks.get("choices", []), "how": how_for_page(step, hooks), "step_url": step_url,
+            "sketch": diagram(hooks), "part": list(part),
             "answer": {"question": ans["question"], "text": said, "first": ans.get("first", "")} if ans else {},
             "topics": [{"topic": t, "is_pick": bool(pick and t == pick["topic"]), "search": search_url(t, day),
                         "papers": [{"id": p["id"], "title": p["title"], "plain": plain.get(p["id"], ""), "line": hooks.get("lines", {}).get(p["id"], ""),

@@ -425,7 +425,7 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     e = daily.compose(TUE, "", f, hooks=story_hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
     assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "30 min · day 1 of 4" in e["html"] and "Read the source: s1.example" in e["text"]
-    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and "Cheat it" not in e["html"]
+    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and ">Cheat it</td>" in e["html"]      # drawn as steps since 2026-12-31
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
     long = daily.compose(TUE, "", f, hooks=story_hooks | {"story": story | {"sketch": ["one two three four five six", "b"]}})
@@ -1162,3 +1162,22 @@ def test_each_story_names_your_area_and_the_top_areas_lead():
     assert h.index("Story c") < h.index("Agents · Lab") < h.index("Story b") < h.index("Serving · Lab") < h.index("Story a") and h.count("· Lab") == 2
     told = show({"a": "It happened."})
     assert told.index("Story a") < told.index("Story c") < told.index("Story b")          # an explained story still leads
+
+
+def test_the_idea_is_drawn_only_beside_its_own_insight():
+    story = {"paper": "2611.39420", "url": "https://arxiv.org/abs/2611.39420", "sketch": ["Leave a limit unsaid", "Bad action passes"]}
+    same = {"insight": "x", "insight_url": "https://arxiv.org/abs/2611.39420v2", "story": story}
+    assert daily.diagram(same) == story["sketch"]
+    assert daily.diagram(same | {"insight_url": "https://arxiv.org/abs/2612.00001"}) == []
+    assert daily.diagram(same | {"insight_url": "https://example.com/a"}) == []
+    assert daily.diagram({"story": story}) == story["sketch"] and daily.diagram({}) == []
+
+
+def test_pictures_are_tables_without_images_or_backgrounds():
+    flow, bars, cols = daily.flow(["A <b>", "B"]), daily.progress(2, 4), daily.columns([2, 0, 24], "Papers")
+    for x in (flow, bars, cols):
+        assert "<img" not in x and "<svg" not in x and "background" not in x
+    assert "A &lt;b&gt;" in flow and flow.count("↓") == 1
+    edge, ink, _ = daily.HUES["Do"]
+    assert bars.count(f"solid {ink}") == 2 and bars.count(f"solid {edge}") == 2 and "Day 2 of 4" in bars
+    assert ">2</td>" in cols and ">24</td>" in cols and "border-bottom:56px" in cols and "border-bottom:2px" in cols
