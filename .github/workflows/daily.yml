@@ -1,0 +1,43 @@
+# Gathers what the daily email needs, because Claude's cloud can't reach the sources (scripts/relay.py).
+# It composes the plain email and publishes it, with every page it fetched, as the branch daily/build.
+# A cloud Claude task then writes the email's words and sends it at 6:30 Pacific.
+name: Daily gather
+
+on:
+  schedule:
+    # GitHub's clock is UTC and often runs late. 12:40 UTC is 4:40 in winter and 5:40 in summer, Pacific.
+    - cron: "40 12 * * *"
+    # A second try, which does nothing when the first one published today's build.
+    - cron: "40 13 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["amal/automatic-sending-*"]    # TEMPORARY, for the first test run: removed before merging
+
+permissions:
+  contents: write          # to replace the branch daily/build; nothing else
+
+concurrency:
+  group: daily-gather
+  cancel-in-progress: false
+
+jobs:
+  gather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: America/Los_Angeles          # the email's day is the Pacific one
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          fetch-depth: 0               # every branch: Monday's files may still be on the brief's
+      - name: Is today's build already published?
+        id: built
+        run: echo "today=$(python3 scripts/relay.py built)" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86   # v5
+        if: steps.built.outputs.today != 'yes' || github.event_name != 'schedule'
+      - name: Gather and publish
+        if: steps.built.outputs.today != 'yes' || github.event_name != 'schedule'
+        run: |
+          python3 scripts/relay.py restore
+          uv run --no-dev python -m bleedingedge.daily compose
+          python3 scripts/relay.py pack
