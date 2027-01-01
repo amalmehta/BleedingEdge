@@ -88,7 +88,7 @@ def test_a_reminder_says_who_can_apply(paths, monkeypatch):
     e = daily.compose(TUE, "", lambda url: EMPTY)
     assert "Soon (only for full-time PhD students): closes 1 Dec" in e["text"]
     assert e["day"]["deadlines"][0]["name"] == "Soon (only for full-time PhD students)"
-    assert ">Soon</a>" in e["html"] and "by 1 Dec, only for full-time PhD students</span>" in e["html"]     # the condition goes in the small line
+    assert ">Soon</a>" in e["html"] and "by 1 Dec, only for full-time PhD students</p>" in e["html"]     # the condition goes in the small line
     brief.write_text("- **Fellowship:** [Other](https://z). Only for: someone else.\n- **Fellowship:** [Soon](https://a). Fits: x.\n")
     assert daily.deadlines(TUE)[0]["name"] == "Soon"
 
@@ -178,9 +178,8 @@ def test_a_checked_story_leads_on_a_day_without_a_step(paths):
     html = e["html"]
     t = e["text"]
     assert t.index("No robot finished") < t.index("THE IDEA") < t.index("ALSO NEW") < t.index("A second take.")
-    assert html.index(">Learn<") < html.index("No robot finished") < html.index(">New papers") < html.index("Another")
+    assert html.index(">Learn<") < html.index("No robot finished") < html.index(">New papers") < html.index("A second take.")
     assert "The idea" not in html and "A flow paper" not in html                              # the long parts are on the page
-    assert "A second take." not in html                                                       # a paper is one headline since 2027-01-01
     assert e["day"]["lead"] == STORY["headline"] and e["day"]["lead_paper"] == "2611.00001"
 
 
@@ -285,7 +284,7 @@ def test_tomorrows_question_is_carried_to_the_next_day(paths):
 def test_the_email_links_to_todays_page(paths):
     e = daily.compose(TUE, "https://site", lambda url: EMPTY)
     assert e["text"].splitlines()[1] == "Today's page: https://site"
-    assert "Today's page: the details →" in e["html"] and "Today's page" not in daily.compose(TUE, "", lambda url: EMPTY)["html"]
+    assert "Today's page →" in e["html"] and "Today's page" not in daily.compose(TUE, "", lambda url: EMPTY)["html"]
 
 
 def test_sent_saves_the_day_for_the_website(paths, monkeypatch):
@@ -425,8 +424,8 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     story_hooks = {"story": story, "today": "Do the first piece"}
     e = daily.compose(TUE, "", f, hooks=story_hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
-    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and ">30 min<" in e["html"] and "day 1 of 4" in e["html"] and "Read the source: s1.example" in e["text"]
-    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and ">Cheat it</td>" not in e["html"]      # the task below has its own numbered steps
+    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and ">30 min · day 1 of 4<" in e["html"] and "Read the source: s1.example" in e["text"]
+    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and "Cheat it" not in e["html"]
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
     long = daily.compose(TUE, "", f, hooks=story_hooks | {"story": story | {"sketch": ["one two three four five six", "b"]}})
@@ -493,7 +492,7 @@ def test_a_day_you_make_something_leads_with_the_task(paths):
     assert "Make a repo & write 10 requests for it.\nDone when: you have a list of 10 requests.\nGuess first: How many will trip your agent?\nThis week's project: h.example/start" in e["text"]
     assert e["dropped"] == []
     h = e["html"]
-    assert h.count("Make a repo &amp; write 10") == 1 and h.index("Make a repo") < h.index("Guess first:") and "Done when:" not in h
+    assert h.count("Make a repo &amp; write 10") == 1 and "Guess first:" not in h and "Done when:" not in h
     assert e["day"]["step"] == piece and e["day"]["how"] == ""                      # the Today page shows the whole piece
     riddle = tue(question="Which word changed?", choices=["my", "stale"])
     assert riddle["dropped"][0].startswith("question: today's piece has you make") and "Which word" not in riddle["text"]
@@ -509,7 +508,7 @@ def test_the_step_links_to_its_material_once(paths):
     for hooks in (None, {"question": "Which part breaks?", "how": "Guess, then check part one."}):
         e = daily.compose(TUE, "", f, hooks=hooks)
         assert "Open: h.example/start\n  https://h.example/start" in e["text"]
-        assert e["html"].count('href="https://h.example/start"') == 1
+        assert "https://h.example/start" not in e["html"]                            # the page's How has it
     assert e["text"].index("Guess, then check") < e["text"].index("Open: h.example")
 
 
@@ -678,7 +677,7 @@ def test_the_days_biggest_post_is_shown_even_when_the_task_leaves_it_out(paths):
     pick = lambda *ids, **kw: {"updates": [{"id": x} | kw for x in ids]}
     e = daily.compose(SAT, "https://site", hn(2049), hooks=pick(i[0]))
     assert e["release_ids"] == [i[0], i[4]] and "[Most discussed] New LLM number 4 (Hacker News · 2049 points)" in e["text"]
-    assert "Discussion: https://news.ycombinator.com/item?id=4" in e["text"] and "New LLM number 4" in e["html"] and "and 3 more" in e["text"]
+    assert "Discussion: https://news.ycombinator.com/item?id=4" in e["text"] and "4 more on today's page →" in e["html"] and "and 3 more" in e["text"]
     assert e["subject"] == "BleedingEdge: New LLM number 0" and daily.UNREAD in e["text"]
     page = lambda url: "<article><p>" + "Real words about a model. " * 60 + "</p></article>"
     read = daily.compose(SAT, "", hn(2049), hooks=pick(i[0]), page=page)["text"]
@@ -736,10 +735,10 @@ def test_updates_and_news_get_plain_headlines_and_the_page_gets_both_titles(path
     run = lambda titles, **kw: daily.compose(SAT, "https://site", many_hn(6), hooks={"updates": [{"id": i[4]}, {"id": i[0]}], "titles": titles,
         "lines": {i[4]: "It adds a tool to try.", i[5]: "It is faster.", "r0": "It makes test tools."}} | kw)
     e = run({i[4]: "A new model you can run at home.", "r0": "A test-tool maker raised money"})
-    assert e["dropped"] == [] and e["subject"] == "BleedingEdge: A new model you can run at home"
+    assert e["dropped"] == [] and e["subject"].removeprefix("BleedingEdge: ") in e["html"]       # the subject names the story you then see
+    assert "A new model you can run at home" in e["text"] and "A test-tool maker raised money" in e["text"] and "New LLM number 0" in e["text"]
     for part in (e["text"], e["html"]):
-        assert "A new model you can run at home" in part and "A test-tool maker raised money" in part
-        assert "New LLM number 4" not in part and "Company A raises money" not in part and "New LLM number 0" in part
+        assert "New LLM number 4" not in part and "Company A raises money" not in part
     page = {r["title"]: r["plain"] for r in e["day"]["releases"]}                      # the page gets both
     assert page["New LLM number 4"] == "A new model you can run at home" and page["Company A raises money"] == "A test-tool maker raised money" and page["New LLM number 0"] == ""
     bad = run({i[0]: "No line under it", i[5]: "Not shown", i[4]: "It is 40 times faster", "r0": "x" * 71})
@@ -882,8 +881,8 @@ def test_mondays_email_opens_the_week_once_the_brief_is_ready(paths, monkeypatch
     (paths / "steps" / "2026-11-30.json").write_text(json.dumps({"pick": "Write a rule", "kind": "move", "pieces": {}}))
     assert "first 30-minute piece comes tomorrow" in daily.compose(MON, "", papers)["html"]
     (paths / "steps" / "2026-11-30.json").write_text(json.dumps({"pick": "Set limits for your agent", "kind": "move", "first_step": "https://g.example/x", "pieces": {}}))
-    h = daily.compose(MON, "", papers)["html"]                                             # the block: its short name, plain words, then the week's insight
-    assert h.index("Set limits for your agent") < h.index("Write a rule., in plain words.") < h.index("Write limits down") < h.index("one more project idea")
+    h = daily.compose(MON, "", papers)["html"]                                             # the week's insight, then the project by its short name
+    assert h.index("Write limits down") < h.index("Set limits for your agent") < h.index("Write a rule., in plain words.")
     assert "Count errors" not in h
     assert daily.new_brief(date(2026, 12, 1)) == {}                                        # Monday only
     kept.update(insight="", moves=[])
@@ -1093,20 +1092,6 @@ def test_one_sentence_keeps_the_looser_grade():
     assert daily.prose_limit("One sentence here.") == daily.EMAIL_GRADE and daily.prose_limit("One here. Two here.") == daily.PROSE_GRADE
 
 
-def test_the_email_is_short_labelled_blocks(paths, monkeypatch):
-    """2026-12-31: "impossible to look at ... dense tiny / not easily categorized info"."""
-    with_move(paths)
-    monkeypatch.setattr(daily, "new_news", lambda day, fetch: [story(i, f"Company {c} raises money") for i, c in enumerate("ABCDE")])
-    papers = feed(*((f"2611.0000{i}", f"Paper {i}") for i in range(5)))
-    e = daily.compose(TUE, "https://site", fetch_map({"flow policies": papers}), hooks={
-        "story": {"paper": "move", "headline": "Your tests may be easy to cheat", "paragraphs": [{"text": "A long paragraph of the story."}]}, "today": "Do the first piece"})
-    h = e["html"]
-    at = [h.index(f">{x}") for x in ("Learn<", "Do <", "News<", "Do: how <", "News <", "New papers <")]      # the main points, then the detail
-    assert at == sorted(at) and "A long paragraph" not in h and "A long paragraph" in e["text"]
-    assert h.count("raises money") == daily.ROWS + 1 and "2 more →" in h.split("New papers <")[0] and h.count(">Paper ") == daily.ROWS
-    assert e["day"]["story"]["paragraphs"][0]["text"] == "A long paragraph of the story."       # the page shows it under "Why"
-
-
 def test_a_sources_own_title_is_tidied_and_one_story_gets_one_row():
     for raw, want in {
         "[AINews] AI Engineer Europe: the Major Themes of 2027": "AI Engineer Europe: the Major Themes of 2027",
@@ -1152,28 +1137,38 @@ def test_a_day_without_a_project_falls_back_to_the_weeks_topic_in_plain_words(mo
     assert daily.spare_topic(date(2027, 1, 2), "unknown") == {}
 
 
-def test_only_the_first_story_of_a_block_says_what_happened():
-    items = [("https://a.example/1", "First headline", "Lab"), ("https://a.example/2", "Second headline", "Lab")]
-    h = "".join(daily.rows([(*items[0], "What happened & why."), items[1]], 2, ""))
-    assert h.index("First headline") < h.index("What happened &amp; why.") < h.index("Lab") < h.index("Second headline")
-    assert h.count("What happened") == 1
-    ups = [{"id": k, "url": f"https://a.example/{k}", "title": f"Story {k}", "source": "Lab"} for k in "ab"]
-    papers = {"small new": [{"id": k, "url": f"https://p.example/{k}", "title": f"Paper {k}"} for k in "cd"]}
-    said = {"b": "B happened.", "d": "D was found."}                                       # the explained one leads its block
-    h = daily.as_blocks(TUE, papers, "", [], "", "", {"lines": said}, {}, ups, ups)
-    assert h.index("Story b") < h.index("B happened.") < h.index("Story a") < h.index("Paper d") < h.index("Paper c") and "D was found." not in h
-    assert "happened" not in daily.as_blocks(TUE, papers, "", [], "", "", {"lines": {}}, {}, ups, ups)
+def test_the_email_is_three_cards_and_says_each_thing_once(paths, monkeypatch):
+    """2027-01-01: "there are too many things shown at once". Before: a dozen headlines, most of them twice."""
+    up = [{"id": i, "url": f"https://a.example/{i}", "title": f"Story {i} has a full headline", "source": "Lab"} for i in "abcd"]
+    papers = {"small new": [{"id": k, "url": f"https://p.example/{k}", "title": f"Paper {k}"} for k in "ef"]}
+    due = [{"name": n, "days": d, "deadline": "2026-12-01", "url": f"https://d.example/{d}"} for n, d in (("Near prize", 7), ("Far prize", 14))]
+    hooks = {"point": "Write limits down", "insight": "A test showed why.", "insight_url": "https://s.example", "today": "Run it again", "how": "Undo it. Run it.",
+             "question": "How many?", "answer": {"question": "Yesterday?", "choice": None, "label": "", "why": "It failed."}, "lines": {"b": "What b found."}}
+    act = {"company": "Cog", "do": "Send it", "note": "", "read": "2026-11-24", "url": "https://board.example"}
+    h = daily.as_blocks(TUE, papers, "Undo it. Run it.", due, "https://site", "", hooks, {}, up, up, act=act)
+    shown = ["Write limits down", "A test showed why.", "Run it again", "How →", "Cog: send it", "Story b", "What b found.", "Near prize", "5 more on today's page →"]
+    assert [x for x in shown if h.count(x) != 1] == [] and [h.index(x) for x in shown] == sorted(h.index(x) for x in shown)
+    assert h.count("border-radius:10px") == 3
+    assert not any(x in h for x in ("Story a", "Story c", "Paper e", "Far prize", "Undo it", "How many?", "Yesterday?"))
+    assert "Undo it." in daily.as_blocks(TUE, {}, "Undo it. Run it.", [], "", "", hooks, {}, up, up)          # no page to open: the steps stay
 
 
-def test_each_story_names_your_area_and_the_top_areas_lead():
+def test_a_quiet_day_still_has_something_to_show():
+    due = [{"name": "Far prize", "days": 14, "deadline": "2026-12-08", "url": "https://d.example"}]
+    papers = {"small new": [{"id": "e", "url": "https://p.example/e", "title": "Paper e"}]}
+    show = lambda p, d: daily.as_blocks(TUE, p, "", d, "https://site", "", {"lines": {}}, {})
+    assert "Paper e" in show(papers, due) and "Far prize" not in show(papers, due) and ">Today's page →" in show(papers, [])
+    assert "Far prize" in show({}, due) and "14 days left" in show({}, due)
+
+
+def test_the_story_names_your_area_and_the_top_area_leads():
     assert daily.area({"focus": ["models", "serving", "evals"]}) == (3, "Evals") and daily.area({"focus": ["models"]}) == daily.area({}) == (9, "")
     ups = [{"id": k, "url": f"https://a.example/{k}", "title": f"Story {k}", "source": "Lab", "focus": f}
            for k, f in (("a", []), ("b", ["serving"]), ("c", ["models", "agents"]))]
-    show = lambda lines: daily.as_blocks(TUE, {}, "", [], "", "", {"lines": lines}, {}, ups, ups)
-    h = show({})
-    assert h.index("Story c") < h.index("Agents · Lab") < h.index("Story b") < h.index("Serving · Lab") < h.index("Story a") and h.count("· Lab") == 2
-    told = show({"a": "It happened."})
-    assert told.index("Story a") < told.index("Story c") < told.index("Story b")          # an explained story still leads
+    assert [r["id"] for r in daily.news_order(ups, [], {})] == ["c", "b", "a"]
+    assert [r["id"] for r in daily.news_order(ups, [], {"a": "It happened."})] == ["a", "c", "b"]          # an explained story still leads
+    h = daily.as_blocks(TUE, {}, "", [], "", "", {"lines": {}}, {}, ups, ups)
+    assert "Story c" in h and "Agents · Lab" in h and "Story b" not in h
 
 
 def test_the_idea_is_drawn_only_beside_its_own_insight():
@@ -1185,35 +1180,22 @@ def test_the_idea_is_drawn_only_beside_its_own_insight():
     assert daily.diagram({"story": story}) == story["sketch"] and daily.diagram({}) == []
 
 
-def test_pictures_are_tables_without_images_or_backgrounds():
-    flow, bars, steps = daily.flow(["A <b>", "B"]), daily.progress(2, 4), daily.numbered("Undo it. Add <b>. Run it.")
-    for x in (flow, bars, steps):
-        assert "<img" not in x and "<svg" not in x and "background" not in x
-    assert "A &lt;b&gt;" in flow and flow.count("↓") == 1
-    edge = daily.HUES["Do"][0]
-    assert bars.count(f"solid {edge}") == 2 and bars.count(f"solid {daily.LINE}") == 2 and "Day 2 of 4" in bars
+def test_a_tasks_steps_are_a_table():
+    steps = daily.numbered("Undo it. Add <b>. Run it.")
     assert steps.count("<tr>") == 3 and "Add &lt;b&gt;." in steps and "<table" not in daily.numbered("Just one thing.")
 
 
-def test_a_link_takes_its_blocks_colour():
+def test_a_link_takes_its_cards_colour():
     for name, (_, ink, _) in daily.HUES.items():
-        out = "".join(daily.block(name, [f'<a href="https://a.b" style="{daily.LINK}">Source</a>', *daily.rows([("https://a.b", "T", "s")] * 3, 5, "https://a.b")]))
-        assert out.count(f'style="color:{ink};text-decoration:none') == 2 and daily.LINK not in out.replace(daily.LINK if ink == daily.ACCENT else "\0", ""), name
-
-
-def test_a_blocks_last_line_has_no_gap_under_it():
-    one = [("https://a.b", "T", "s")]
-    assert "padding:0px 0 0px" in daily.rows(one, 1, "https://a.b")[0]
-    assert "padding:0px 0 14px" in daily.rows(one, 4, "https://a.b")[0]               # the link to the rest follows
+        assert f'<a href="https://a.b" style="color:{ink};text-decoration:none' in daily.card(name, [{"head": "A", "link": ("https://a.b", "Source")}]), name
 
 
 def test_the_email_reads_well_with_only_the_styles_that_arrive():
-    sent = daily.as_sent("\n".join([daily.band("Learn", "A point"), *daily.block("Learn", [daily.flow(["A", "B"]), daily.numbered("A. B."), daily.row("https://a.b", "T", "small")])]))
-    edge, ink, tint = daily.HUES["Learn"]
+    sent = daily.as_sent(daily.card("Learn", [{"head": "A point", "html": daily.numbered("A. B.")}, {"head": "Another"}]))
+    edge, _, tint = daily.HUES["Learn"]
     assert f"background-color:{tint}" in sent                                         # Gmail drops `background`, and keeps this
     assert "background:" not in daily.as_sent('<p style="background:#fff;color:#000">') and "background:" not in daily.BOX
-    assert sent.count(f"color:{edge}\">●") == 2 and f"border-top:1px solid {edge}" in sent                                     # the block's colour
-    assert 'width="34" height="30"' in sent and sent.count('<td width="24"') == 2      # sizes that don't need a style
+    assert sent.count(f"color:{edge}\">●") == 1 and sent.count("border-top:1px solid") == 1 and sent.count('<td width="24"') == 2
     for cell in re.findall(r"<td[^>]*>[^<]+</td>", sent):                             # a table doesn't always inherit its text colour
         assert "color:#" in cell, cell
 
@@ -1225,20 +1207,6 @@ def test_the_project_count_shows_only_once_one_is_done(paths, monkeypatch):
         monkeypatch.setattr(daily.fb, "tally", lambda day, c=count: c)
         e = daily.compose(fri, "", lambda url: EMPTY)
         assert daily.ASK in e["html"] and ("done so far" in e["html"]) == shown and ("done so far" in e["text"]) == shown
-
-
-def test_the_main_points_come_first_and_are_only_headlines():
-    """2027-01-01: "it is still hard to quickly parse main points"."""
-    up = [{"id": "a", "url": "https://a.example/a", "title": "Grok 5", "source": "HN", "tag": "Most discussed"}, {"id": "b", "url": "https://a.example/b", "title": "A lab lets agents find data", "source": "Lab"}]
-    due = [{"name": n, "days": d, "deadline": "2026-12-01", "url": f"https://d.example/{d}"} for n, d in (("Near prize", 7), ("Far prize", 14))]
-    hooks = {"point": "Write limits down", "insight": "A test showed why.", "insight_url": "https://s.example", "today": "Run it again", "how": "Undo it. Run it.",
-             "lines": {"a": "A maker says it beats the rest.", "b": "It covers public data."}}
-    h = daily.as_blocks(TUE, {}, "Run it.", due, "", "", hooks, {}, up, up)
-    first, detail = h.split(">Learn: why<")
-    assert [x for x in ("Write limits down", "Run it again", "A lab lets agents find data", "Near prize", "7 days left") if x not in first] == []
-    assert not any(x in first.split("overflow:hidden")[1] for x in ("A test showed why", "Undo it", "It covers", "Grok 5", "Far prize"))
-    assert "Write limits down" not in detail and "Run it again" not in detail and "Near prize" not in detail and "Far prize" in detail      # nothing said twice
-    assert detail.index("It covers") < detail.index("Grok 5") < detail.index("beats the rest")          # a bare name never leads, and says its news
 
 
 def test_no_colour_in_the_email_is_louder_than_another():
@@ -1256,8 +1224,8 @@ def test_a_story_from_earlier_in_the_week_shows_its_date_and_follows_todays():
     up[0] |= {"earlier": True, "published": "2026-12-27"}
     lines = {"a": "It found a thing.", "b": "It found another."}
     assert [r["id"] for r in daily.news_order(up, [], lines)] == ["b", "a"]
-    h = daily.as_blocks(date(2027, 1, 2), {}, "", [], "", "", {"lines": lines}, {}, up, up)
-    assert h.count("from 27 Dec") == 1 and "Lab · from 27 Dec" in h
+    show = lambda items: daily.as_blocks(date(2027, 1, 2), {}, "", [], "", "", {"lines": lines}, {}, items, items)
+    assert "from 27 Dec" not in show(up) and "Lab · from 27 Dec" in show(up[:1])
 
 
 def test_the_writers_table_of_limits_is_the_scripts():
@@ -1272,19 +1240,3 @@ def test_the_page_lists_its_news_in_the_emails_order(paths, monkeypatch):
     first = story(2, "x")["id"]
     e = daily.compose(date(2026, 11, 28), "", lambda url: EMPTY, hooks={"news": [{"id": first}], "lines": {first: "It sells tools to builders."}})
     assert [r["title"][0] for r in e["day"]["releases"]] == ["C", "A", "B"]
-
-
-def test_a_day_with_no_task_fills_its_main_points_with_news():
-    """2027-01-01: Saturday had two main points, with a good third story two screens down."""
-    up = [{"id": i, "url": f"https://a.example/{i}", "title": f"Story {i} has a full headline", "source": "Lab"} for i in "abcd"]
-    hooks = {"point": "Write limits down", "insight": "A test showed why.", "lines": {i: f"What {i} found." for i in "abc"}}
-    show = lambda items, due=(), step="", **k: daily.as_blocks(date(2027, 1, 2), {}, step, due, "", "", hooks | k, {}, items, items)
-    first, detail = show(up).split(">Learn: why<")
-    assert [i for i in "abcd" if f"Story {i}" in first] == ["a", "b"] and "What" not in first
-    assert "What a found" in detail and "What b found" in detail and "What c found" not in detail          # only main points are explained
-    assert ">4</span>" in detail and ">3</span>" not in show(up[:3])                                       # a count only when some are left out
-    near = [{"name": "Near prize", "days": 3, "deadline": "2027-01-05", "url": "https://d.example"}]
-    assert "Story b" not in show(up, near).split(">Learn: why<")[0]                                        # a near deadline takes the place
-    assert "Story b" not in show(up, step="Run it.", today="Run it again").split(">Learn: why<")[0]
-    hooks["lines"].pop("b"), hooks["lines"].pop("c")
-    assert "Story b" not in show(up).split(">Learn: why<")[0]                                              # nothing to say about it: not a main point
