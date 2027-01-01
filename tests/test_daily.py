@@ -180,7 +180,7 @@ def test_a_checked_story_leads_on_a_day_without_a_step(paths):
     assert t.index("No robot finished") < t.index("THE IDEA") < t.index("ALSO NEW") < t.index("A second take.")
     assert html.index(">Learn<") < html.index("No robot finished") < html.index(">New papers") < html.index("Another")
     assert "The idea" not in html and "A flow paper" not in html                              # the long parts are on the page
-    assert html.index(">New papers") < html.index("Another") < html.index("A second take.")   # the first paper says what it found
+    assert "A second take." not in html                                                       # a paper is one headline since 2027-01-01
     assert e["day"]["lead"] == STORY["headline"] and e["day"]["lead_paper"] == "2611.00001"
 
 
@@ -425,8 +425,8 @@ def test_a_moves_step_day_tells_the_moves_story_one_angle_a_day(paths):
     story_hooks = {"story": story, "today": "Do the first piece"}
     e = daily.compose(TUE, "", f, hooks=story_hooks)
     assert e["dropped"] == [] and e["subject"] == "BleedingEdge: Your tests may be easy to cheat"
-    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and "30 min · day 1 of 4" in e["html"] and "Read the source: s1.example" in e["text"]
-    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and ">Cheat it</td>" in e["html"]      # drawn as steps since 2026-12-31
+    assert "THE STORY BEHIND THIS WEEK'S PROJECT" in e["text"] and ">30 min<" in e["html"] and "day 1 of 4" in e["html"] and "Read the source: s1.example" in e["text"]
+    assert "Write a test  →  Cheat it  →  Fix it" in e["text"] and ">Cheat it</td>" not in e["html"]      # the task below has its own numbered steps
     daily.mark_sent()
     assert json.loads((paths / "thread.json").read_text())["paper"] == ""      # never looked up on arXiv
     long = daily.compose(TUE, "", f, hooks=story_hooks | {"story": story | {"sketch": ["one two three four five six", "b"]}})
@@ -534,7 +534,7 @@ def test_the_week_strip_ticks_only_days_that_were_sent(paths):
     assert daily.week_strip(daily.week_steps(date(2026, 11, 26)), date(2026, 11, 26)) == [
         ("✓", "Tue", "Set up"), ("–", "Wed", ""), ("●", "Thu", "Cheat it"), ("○", "Fri", "")]
     e = daily.compose(date(2026, 11, 26), "", lambda url: EMPTY)
-    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "30 min · day 3 of 4" in e["html"]
+    assert "Tue ✓ Set up · Wed – · Thu ● Cheat it · Fri ○" in e["text"] and "day 3 of 4" in e["html"]
 
 
 def test_only_the_last_step_of_a_move_asks_whether_you_did_it(paths):
@@ -961,7 +961,7 @@ def test_a_bet_on_your_own_work_is_followed_up(paths):
     ask()
     e = wed(lines={})
     assert "YESTERDAY'S GUESS\nHow many will you find?\n" + daily.OWN_BET + "\nNot done yet? Start here: Write 10 requests." in e["text"]
-    assert "Yesterday's guess" in e["html"] and daily.OWN_BET in e["html"]
+    assert "Yesterday's guess" not in e["html"]                                       # nothing to tell you (2027-01-01)
     assert e["day"]["answer"] == {"question": "How many will you find?", "text": daily.OWN_BET, "first": "Write 10 requests."}
     assert e["day"]["step_url"] == repo
     said = wed(answer={"why": "Most of them name a file."})["text"]                 # the task did find an answer
@@ -1035,7 +1035,7 @@ def test_todays_task_line_is_written_plainly_or_falls_back_to_the_whole_task(pat
     e = line("Do the first part and note what you see.")
     assert e["day"]["today"] == "Do the first part and note what you see"            # the Today page shows it too
     assert piece and f"TODAY'S TASK · ABOUT 30 MINUTES\nDo the first part and note what you see\n{piece}" in e["text"] and e["text"].count(piece) == 1    # told once
-    for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 18, "over 70")):
+    for bad, why in ((None, "today: missing"), ("What will it do?", "today: a question"), ("Run 97 requests", "numbers not in its source"), ("Run it " + "again " * 18, "over 55")):
         e = line(bad)
         assert f"TODAY'S TASK · ABOUT 30 MINUTES\n{piece}" in e["text"] and any(why in x for x in e["dropped"]), (bad, e["dropped"])
 
@@ -1090,9 +1090,9 @@ def test_the_email_is_short_labelled_blocks(paths, monkeypatch):
     e = daily.compose(TUE, "https://site", fetch_map({"flow policies": papers}), hooks={
         "story": {"paper": "move", "headline": "Your tests may be easy to cheat", "paragraphs": [{"text": "A long paragraph of the story."}]}, "today": "Do the first piece"})
     h = e["html"]
-    at = [h.index(f">{x}") for x in ("Learn", "Do <", "News <", "New papers <")]
+    at = [h.index(f">{x}") for x in ("Learn<", "Do <", "News<", "How <", "News <", "New papers <")]      # the main points, then the detail
     assert at == sorted(at) and "A long paragraph" not in h and "A long paragraph" in e["text"]
-    assert h.count("raises money") == daily.ROWS and "2 more →" in h.split("New papers <")[0] and h.count(">Paper ") == daily.ROWS
+    assert h.count("raises money") == daily.ROWS + 1 and "2 more →" in h.split("New papers <")[0] and h.count(">Paper ") == daily.ROWS
     assert e["day"]["story"]["paragraphs"][0]["text"] == "A long paragraph of the story."       # the page shows it under "Why"
 
 
@@ -1143,14 +1143,14 @@ def test_a_day_without_a_project_falls_back_to_the_weeks_topic_in_plain_words(mo
 
 def test_only_the_first_story_of_a_block_says_what_happened():
     items = [("https://a.example/1", "First headline", "Lab"), ("https://a.example/2", "Second headline", "Lab")]
-    h = "".join(daily.rows(items, 2, "", "What happened & why."))
+    h = "".join(daily.rows([(*items[0], "What happened & why."), items[1]], 2, ""))
     assert h.index("First headline") < h.index("What happened &amp; why.") < h.index("Lab") < h.index("Second headline")
     assert h.count("What happened") == 1
     ups = [{"id": k, "url": f"https://a.example/{k}", "title": f"Story {k}", "source": "Lab"} for k in "ab"]
     papers = {"small new": [{"id": k, "url": f"https://p.example/{k}", "title": f"Paper {k}"} for k in "cd"]}
     said = {"b": "B happened.", "d": "D was found."}                                       # the explained one leads its block
     h = daily.as_blocks(TUE, papers, "", [], "", "", {"lines": said}, {}, ups, ups)
-    assert h.index("Story b") < h.index("B happened.") < h.index("Story a") < h.index("Paper d") < h.index("D was found.") < h.index("Paper c")
+    assert h.index("Story b") < h.index("B happened.") < h.index("Story a") < h.index("Paper d") < h.index("Paper c") and "D was found." not in h
     assert "happened" not in daily.as_blocks(TUE, papers, "", [], "", "", {"lines": {}}, {}, ups, ups)
 
 
@@ -1175,13 +1175,13 @@ def test_the_idea_is_drawn_only_beside_its_own_insight():
 
 
 def test_pictures_are_tables_without_images_or_backgrounds():
-    flow, bars, cols = daily.flow(["A <b>", "B"]), daily.progress(2, 4), daily.columns([2, 0, 24], "Papers")
-    for x in (flow, bars, cols):
+    flow, bars, steps = daily.flow(["A <b>", "B"]), daily.progress(2, 4), daily.numbered("Undo it. Add <b>. Run it.")
+    for x in (flow, bars, steps):
         assert "<img" not in x and "<svg" not in x and "background" not in x
     assert "A &lt;b&gt;" in flow and flow.count("↓") == 1
     edge, ink, _ = daily.HUES["Do"]
     assert bars.count(f"solid {ink}") == 2 and bars.count(f"solid {edge}") == 2 and "Day 2 of 4" in bars
-    assert ">2</td>" in cols and ">24</td>" in cols and "border-bottom:56px" in cols and "border-bottom:2px" in cols
+    assert steps.count("<tr>") == 3 and "Add &lt;b&gt;." in steps and "<table" not in daily.numbered("Just one thing.")
 
 
 def test_a_link_takes_its_blocks_colour():
@@ -1197,12 +1197,12 @@ def test_a_blocks_last_line_has_no_gap_under_it():
 
 
 def test_the_email_reads_well_with_only_the_styles_that_arrive():
-    sent = daily.as_sent("\n".join(daily.block("Learn", [daily.flow(["A", "B"]), daily.columns([2, 24], "Papers"), daily.row("https://a.b", "T", "small")])))
+    sent = daily.as_sent("\n".join([daily.band("Learn", "A point"), *daily.block("Learn", [daily.flow(["A", "B"]), daily.numbered("A. B."), daily.row("https://a.b", "T", "small")])]))
     edge, ink, tint = daily.HUES["Learn"]
     assert f"background-color:{tint}" in sent                                         # Gmail drops `background`, and keeps this
     assert "background:" not in daily.as_sent('<p style="background:#fff;color:#000">') and "background:" not in daily.BOX
-    assert f"border-top:8px solid {edge}" in sent                                     # the block's colour
-    assert 'width="34" height="30"' in sent and sent.count('<td width="18"') == 2      # sizes that don't need a style
+    assert f"border-left:8px solid {edge}" in sent and f"border-top:2px solid {edge}" in sent                                     # the block's colour
+    assert 'width="34" height="30"' in sent and sent.count('<td width="24"') == 2      # sizes that don't need a style
     for cell in re.findall(r"<td[^>]*>[^<]+</td>", sent):                             # a table doesn't always inherit its text colour
         assert "color:#" in cell, cell
 
@@ -1214,3 +1214,17 @@ def test_the_project_count_shows_only_once_one_is_done(paths, monkeypatch):
         monkeypatch.setattr(daily.fb, "tally", lambda day, c=count: c)
         e = daily.compose(fri, "", lambda url: EMPTY)
         assert daily.ASK in e["html"] and ("done so far" in e["html"]) == shown and ("done so far" in e["text"]) == shown
+
+
+def test_the_main_points_come_first_and_are_only_headlines():
+    """2027-01-01: "it is still hard to quickly parse main points"."""
+    up = [{"id": "a", "url": "https://a.example/a", "title": "Grok 5", "source": "HN", "tag": "Most discussed"}, {"id": "b", "url": "https://a.example/b", "title": "A lab lets agents find data", "source": "Lab"}]
+    due = [{"name": n, "days": d, "deadline": "2026-12-01", "url": f"https://d.example/{d}"} for n, d in (("Near prize", 7), ("Far prize", 14))]
+    hooks = {"point": "Write limits down", "insight": "A test showed why.", "insight_url": "https://s.example", "today": "Run it again", "how": "Undo it. Run it.",
+             "lines": {"a": "A maker says it beats the rest.", "b": "It covers public data."}}
+    h = daily.as_blocks(TUE, {}, "Run it.", due, "", "", hooks, {}, up, up)
+    first, detail = h.split(">Why<")
+    assert [x for x in ("Write limits down", "Run it again", "A lab lets agents find data", "Near prize", "7 days left") if x not in first] == []
+    assert not any(x in first.split("overflow:hidden")[1] for x in ("A test showed why", "Undo it", "It covers", "Grok 5", "Far prize"))
+    assert "Write limits down" not in detail and "Run it again" not in detail and "Near prize" not in detail and "Far prize" in detail      # nothing said twice
+    assert detail.index("It covers") < detail.index("Grok 5") < detail.index("beats the rest")          # a bare name never leads, and says its news
