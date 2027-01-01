@@ -99,8 +99,8 @@ def test_items_filter_rank_and_report_failures(sources, tmp_path):
     assert errors == ["Broken: OSError: connection refused"] and errors_seen
     assert [i["kind"] for i in got][:4] == ["lab", "tool", "forum", "person"]   # one of each kind in turn
     hn = [i for i in got if i["kind"] == "forum"]
-    assert [i["points"] for i in hn] == [2321, 220]
-    assert hn[1]["url"] == "https://news.ycombinator.com/item?id=3"          # a Show HN without a link
+    assert [i["points"] for i in hn] == [220, 2321]                         # about a focus area first, then the one that only names a model
+    assert hn[0]["url"] == "https://news.ycombinator.com/item?id=3"          # a Show HN without a link
     tool = next(i for i in got if i["kind"] == "tool")
     assert tool["focus"] == ["serving"] and tool["id"].startswith("r")
 
@@ -200,3 +200,16 @@ def test_the_next_feed_starts_where_the_last_one_stopped(sources):
     assert latest.save(date(2026, 12, 21), 7, feed_on(mon, late, new), log=quiet) == path       # a re-run reads the same span
     assert set(latest.pool(date(2026, 12, 21))) == urls
     assert json.loads(latest.save(date(2027, 1, 4), 7, feed_on(new), log=quiet).read_text())["days"] == latest.CATCH_UP    # after a missed week
+
+
+def test_stories_about_your_areas_come_first_and_need_fewer_points(sources):
+    post = lambda title, points, focus, kind="forum": {"title": title, "points": points, "kind": kind, "focus": focus, "published": "2026-12-15"}
+    got = latest.ranked([post("Claude drama", 3000, ["models"]), post("Sandboxes for agents", 90, ["agents"]), post("My agent and me", 900, ["agents"]),
+                         post("New model", 0, ["models"], "lab"), post("Agent kit", 0, ["agents"], "lab")], latest.profile())
+    assert [i["title"] for i in got if i["kind"] == "forum"] == ["Sandboxes for agents", "Claude drama", "My agent and me"]
+    assert [i["title"] for i in got if i["kind"] == "lab"] == ["New model", "Agent kit"]        # a lab's posts keep their order
+    hits = [{"title": t, "points": p, "created_at": f"{DAY}T10:00:00Z", "objectID": str(i), "url": f"https://x.example/{i}"}
+            for i, (t, p) in enumerate([("A coding agent needs only bash", 70), ("Claude is odd", 149), ("Claude is odder", 150)])]
+    hn = lambda url: json.dumps({"hits": hits}) if "algolia" in url else get(url)
+    seen = {i["title"] for i in latest.items(DAY, 2, hn, log=lambda *_: None)[0]}
+    assert {"A coding agent needs only bash", "Claude is odder"} <= seen and "Claude is odd" not in seen

@@ -17,7 +17,7 @@ Sources are fixed in data/Sources.csv (every URL checked to return items on 2026
     pre-releases and patches don't. Some SDKs ship a minor every few days, so a version number
     alone would be noise.
   - person: the blogs of builders and researchers worth reading (Simon Willison, Latent Space, ...).
-  - forum: Hacker News stories with MIN_POINTS or more: what builders are reading this week. HN was
+  - forum: Hacker News stories with MIN_POINTS or more (FIT_POINTS about a focus area): what builders are reading this week. HN was
     too sparse to mark robotics trends (BACKTEST.md), but applied AI is its daily subject.
   - news: free technology news feeds (added 2026-12-26), for the email's "In the news" only: never in
     the Monday pool, so a move can't rest on a headline. See `news`.
@@ -46,6 +46,7 @@ POOL = ROOT / "data" / "latest"                       # the Monday pool, one fil
 FIRST_SEEN = CACHE / "latest" / "first_seen.json"     # sitemap URL -> the day it first appeared
 FRESH = 6 * 3600                                      # feeds are fetched again after 6 hours (seconds)
 MIN_POINTS = 150                                      # Hacker News points to count (invented)
+FIT_POINTS = 60                                       # the same for a story about a focus area, not only a model (invented; see `items`)
 DAYS = 2                                              # the daily email looks this far back
 KIND_ORDER = {"lab": 0, "tool": 1, "forum": 2, "person": 3}      # what `items` reads; "news" has its own section
 KIND_LABEL = {"lab": "lab", "tool": "release", "forum": "Hacker News", "person": "worth reading", "news": "news"}
@@ -193,7 +194,7 @@ def hn_url(day: date, since: date) -> str:
     ts = lambda d: int(datetime.combine(d, time(), tzinfo=timezone.utc).timestamp())
     return "https://hn.algolia.com/api/v1/search_by_date?" + urlencode({
         "tags": "story", "hitsPerPage": 1000,
-        "numericFilters": f"points>={MIN_POINTS},created_at_i>={ts(since)},created_at_i<{ts(day + timedelta(days=1))}"})
+        "numericFilters": f"points>={FIT_POINTS},created_at_i>={ts(since)},created_at_i<{ts(day + timedelta(days=1))}"})
 
 
 def from_hn(day: date, since: date, get=fetch) -> list[dict]:
@@ -241,7 +242,9 @@ def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict]
                 # Title only: lab summaries name products in passing ("...with Codex"), which let
                 # customer stories through on 15 Dec 2026's first run.
                 t = tags(it["title"], prof)
-                if not t:
+                # A story that only names a model needs more points than one about a focus area (2026-12-31): in the week to
+                # 31 Dec, 36 of 48 stories over 150 points only named one, and 7 about a focus area had 60 to 149.
+                if not t or src["kind"] == "forum" and not fits(t) and it["points"] < MIN_POINTS:
                     continue
             else:
                 t = tags(f"{it['title']} {it['summary']}", prof)
@@ -304,12 +307,20 @@ def deals(day: date, get=fetch, log=print) -> list[dict]:
     return sorted(out.values(), key=lambda i: (not i["field"], -i["published"].toordinal()))
 
 
+def fits(focus: list[str]) -> bool:
+    """Whether an item is about one of the profile's focus areas, and doesn't only name a model."""
+    return bool(set(focus) - {"models"})
+
+
 def ranked(got: list[dict], prof: dict) -> list[dict]:
     """One item from each kind in turn (lab, release, Hacker News, person), so a busy lab blog can't
     push a 2,000-point story off the list. Within a kind: threads and
-    personal stories (TALK) last, since complaints earn the most points; then most points, best focus rank, newest."""
+    personal stories (TALK) last, since complaints earn the most points; then, for Hacker News and people, those about a
+    focus area (2026-12-31), since arguments about the companies crowded them out. A lab's own posts keep their order: a new
+    model matters to every area. Then most points, best focus rank, newest. daily.most_discussed still adds the day's
+    biggest story, so this can't hide one about any company, Claude's maker included."""
     rank = {g["key"]: g["rank"] for g in [prof["models"]] + prof["focus"]}
-    key = lambda i: (i["kind"] == "forum" and bool(TALK.search(i["title"])), -i.get("points", 0), min((rank.get(k, 9) for k in i["focus"]), default=9),
+    key = lambda i: (i["kind"] == "forum" and bool(TALK.search(i["title"])), i["kind"] in ("forum", "person") and not fits(i["focus"]), -i.get("points", 0), min((rank.get(k, 9) for k in i["focus"]), default=9),
                      -date.fromisoformat(i["published"]).toordinal())
     queues = [sorted((i for i in got if i["kind"] == k), key=key) for k in sorted(KIND_ORDER, key=KIND_ORDER.get)]
     out = []
