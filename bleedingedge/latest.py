@@ -17,12 +17,13 @@ Sources are fixed in data/Sources.csv (every URL checked to return items on 2026
     pre-releases and patches don't. Some SDKs ship a minor every few days, so a version number
     alone would be noise.
   - person: the blogs of builders and researchers worth reading (Simon Willison, Latent Space, ...).
+  - press: robotics news sites (added 2027-01-01, when robotics became a main topic). Roundups and event notices are skipped.
   - forum: Hacker News stories with MIN_POINTS or more (FIT_POINTS about a focus area): what builders are reading this week. HN was
     too sparse to mark robotics trends (BACKTEST.md), but applied AI is its daily subject.
   - news: free technology news feeds (added 2026-12-26), for the email's "In the news" only: never in
     the Monday pool, so a move can't rest on a headline. See `news`.
 Lab posts and HN stories count only if they match the profile's keywords (data/Profile.json); tool
-releases are tagged with their source's focus; people's posts always count, because the person was
+releases, and any other source with a focus of its own, are tagged with it; people's posts always count, because the person was
 chosen for it. A source that fails is reported and skipped, never fatal.
 """
 import argparse
@@ -37,6 +38,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
+from .career import company
 from .http import CACHE, ROOT, get_text, wait_online
 
 PROFILE = ROOT / "data" / "Profile.json"
@@ -48,8 +50,8 @@ FRESH = 6 * 3600                                      # feeds are fetched again 
 MIN_POINTS = 150                                      # Hacker News points to count (invented)
 FIT_POINTS = 60                                       # the same for a story about a focus area, not only a model (invented; see `items`)
 DAYS = 2                                              # the daily email looks this far back
-KIND_ORDER = {"lab": 0, "tool": 1, "forum": 2, "person": 3}      # what `items` reads; "news" has its own section
-KIND_LABEL = {"lab": "lab", "tool": "release", "forum": "Hacker News", "person": "worth reading", "news": "news"}
+KIND_ORDER = {"lab": 0, "tool": 1, "press": 2, "forum": 3, "person": 4}      # what `items` reads; "news" has its own section
+KIND_LABEL = {"lab": "lab", "tool": "release", "press": "robotics news", "forum": "Hacker News", "person": "worth reading", "news": "news"}
 SUMMARY = 600                                         # characters of summary kept per item
 ATOM = "{http://www.w3.org/2005/Atom}"
 PRE = re.compile(r"(rc|alpha|beta|dev|pre|preview|nightly|canary|untagged|bleeding)", re.I)
@@ -60,6 +62,8 @@ DEAL = re.compile(r"\b(raises?|raised|bags|lands|secures|nabs|funding|acquir\w+|
 LAUNCH = re.compile(r"\b(launch\w*|releas\w+|unveil\w*|debut\w*|introduc\w+|announc\w+|open[- ]sourc\w+|brings|ships|rolls out|starts|now works with|is available)\b", re.I)
 # A thread or a personal story rather than a thing to use or know: ranked after the rest, never dropped.
 TALK = re.compile(r"^(?:ask|tell|warn) hn\b|\b(?:I|my|me)\b", re.I)
+# A press item that isn't a story: roundups, holiday videos, event notices (invented, from three sites' December 2026 posts).
+NOTICE = re.compile(r"\b(video friday|call for|holidays?|webinar|most popular|top \d+|award winners|roadmaps|robots in society|podcast|happy)\b", re.I)
 DATED = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -136,7 +140,7 @@ def notable(title: str, url: str) -> bool:
 
 def _pattern(words: list[str]) -> re.Pattern:
     parts = [re.escape(w[:-1]) + r"[\w-]*" if w.endswith("*") else re.escape(w) for w in words]
-    return re.compile(r"(?<![\w-])(?:" + "|".join(parts) + r")(?![\w-])", re.I)
+    return re.compile(r"(?<![\w-])(?:" + "|".join(parts) + r")(?![\w-]|\.txt)", re.I)          # "robots.txt" isn't about robots
 
 
 def matchers(prof: dict) -> list[tuple[str, int, re.Pattern]]:
@@ -214,9 +218,10 @@ def untracked(url: str) -> str:
     return url if len(keep) == len(query.split("&")) else head + ("?" + "&".join(keep) if keep else "") + h + anchor
 
 
-def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict], list[str]]:
+def items(day: date, days: int = DAYS, get=fetch, log=print, names=()) -> tuple[list[dict], list[str]]:
     """Every profile-relevant item published in the `days` days up to `day`, ranked (see `ranked`),
-    plus one line per source that failed."""
+    plus one line per source that failed. `names` (career.watch) also lets in any headline naming one of your companies, and
+    marks it. Only the daily email passes it: the Monday pool is committed, and must not show whom you follow."""
     prof, since = profile(), day - timedelta(days=days - 1)
     out, errors, urls, titles = [], [], set(), set()
     for src in (s for s in sources() if s["kind"] in KIND_ORDER):
@@ -238,13 +243,20 @@ def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict]
                     continue
                 it["title"] = f"{src['name']} {it['title']}" if src["name"].lower() not in it["title"].lower() else it["title"]
                 t = [src["focus"]] if src["focus"] else []
+            elif src["kind"] == "press":
+                if NOTICE.search(it["title"]):
+                    continue
+                t = tags(f"{it['title']}", prof)
+                t = t if src["focus"] in t else [src["focus"], *t]
             elif src["kind"] in ("lab", "forum"):
                 # Title only: lab summaries name products in passing ("...with Codex"), which let
                 # customer stories through on 15 Dec 2026's first run.
                 t = tags(it["title"], prof)
+                if src["focus"] and src["focus"] not in t:
+                    t.append(src["focus"])
                 # A story that only names a model needs more points than one about a focus area (2026-12-31): in the week to
                 # 31 Dec, 36 of 48 stories over 150 points only named one, and 7 about a focus area had 60 to 149.
-                if not t or src["kind"] == "forum" and not fits(t) and it["points"] < MIN_POINTS:
+                if not company(it["title"], names) and (not t or src["kind"] == "forum" and not fits(t) and it["points"] < MIN_POINTS):
                     continue
             else:
                 t = tags(f"{it['title']} {it['summary']}", prof)
@@ -254,15 +266,21 @@ def items(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict]
             urls.add(it["url"])
             titles.add(key)
             out.append(it | {"id": item_id(it["url"]), "url": untracked(it["url"]), "source": src["name"], "kind": src["kind"], "focus": t,
-                             "published": it["published"].isoformat()})
+                             "published": it["published"].isoformat()} | marked(it["title"], names))
     for e in errors:
         log(f"source failed: {e}")
     return ranked(out, prof), errors
 
 
-def news(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict], list[str]]:
+def marked(title: str, names) -> dict:
+    """{"company": name} when a headline names one of your companies. Absent otherwise, so saved pools never have the field."""
+    name = company(title, names)
+    return {"company": name} if name else {}
+
+
+def news(day: date, days: int = DAYS, get=fetch, log=print, names=()) -> tuple[list[dict], list[str]]:
     """Headlines about your fields that report an event, deals before launches, then best focus rank, then
-    newest. Judged on the title alone, like lab posts. A source that fails is reported and skipped."""
+    newest. Judged on the title alone, like lab posts. One about your companies (`names`) needs no event. A source that fails is reported and skipped."""
     prof, since = profile(), day - timedelta(days=days - 1)
     extra, rank = _pattern(prof["news"]["keywords"]), {k: r for k, r, _ in matchers(prof)}
     out, errors, seen = [], [], set()
@@ -276,14 +294,14 @@ def news(day: date, days: int = DAYS, get=fetch, log=print) -> tuple[list[dict],
             t = tags(it["title"], prof)
             deal, launch = bool(DEAL.search(it["title"])), bool(LAUNCH.search(it["title"]))
             if (not it["published"] or not since <= it["published"] <= day or it["url"] in seen
-                    or not (deal or launch) or not (t or extra.search(it["title"]))):
+                    or not company(it["title"], names) and (not (deal or launch) or not (t or extra.search(it["title"])))):
                 continue
             seen.add(it["url"])
             out.append(it | {"id": item_id(it["url"]), "source": src["name"], "kind": "news", "focus": t, "deal": deal,
-                             "published": it["published"].isoformat()})
+                             "published": it["published"].isoformat()} | marked(it["title"], names))
     for e in errors:
         log(f"source failed: {e}")
-    out.sort(key=lambda i: (not i["deal"], min((rank[k] for k in i["focus"]), default=9),
+    out.sort(key=lambda i: (not i.get("company"), not i["deal"], min((rank[k] for k in i["focus"]), default=9),
                             -date.fromisoformat(i["published"]).toordinal()))
     return out, errors
 

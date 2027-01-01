@@ -161,8 +161,8 @@ def test_news_needs_your_field_and_an_event_and_puts_deals_first(sources):
     latest.SOURCES.write_text(SOURCES + "Paper,news,feed,https://news.example/rss,,\nDown,news,feed,https://broken.example/news,,\n")
     fetch = lambda url: NEWS if "news.example" in url else get(url)
     got, errors = latest.news(DAY, 2, fetch, log=lambda *_: None)
-    assert [i["url"][-1] for i in got] == ["1", "2", "0"]
-    assert got[0]["kind"] == "news" and got[0]["focus"] == ["agents"] and errors == ["Down: OSError: connection refused"]
+    assert [i["url"][-1] for i in got] == ["2", "1", "0"]                       # robotics ranks first since 2027-01-01
+    assert got[1]["kind"] == "news" and got[1]["focus"] == ["agents"] and errors == ["Down: OSError: connection refused"]
     pool, _ = latest.items(DAY, 2, fetch, log=lambda *_: None)
     assert not any(i["kind"] == "news" for i in pool)             # a move can't rest on a headline
 

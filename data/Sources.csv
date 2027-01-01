@@ -38,3 +38,12 @@ TechCrunch Robotics,news,feed,https://techcrunch.com/category/robotics/feed/,,
 SiliconANGLE AI,news,feed,https://siliconangle.com/category/ai/feed/,,
 Ars Technica AI,news,feed,https://arstechnica.com/ai/feed/,,
 MedTech Dive,news,feed,https://www.medtechdive.com/feeds/news/,,Neurotech: most of its stories don't match
+The Robot Report,press,feed,https://www.therobotreport.com/feed/,robotics,Robotics trade news
+IEEE Spectrum Robotics,press,feed,https://spectrum.ieee.org/feeds/topic/robotics.rss,robotics,Reporting on robotics research and products
+Robohub,press,feed,https://robohub.org/feed/,robotics,Robotics research explained by the people who did it
+NVIDIA Robotics,lab,feed,https://developer.nvidia.com/blog/category/robotics/feed/,robotics,"Simulation, robot learning and the Isaac tools"
+Waymo,lab,feed,https://waymo.com/blog/rss.xml,robotics,Self-driving
+LeRobot,tool,feed,https://github.com/huggingface/lerobot/releases.atom,robotics,Robot learning library
+Isaac Lab,tool,feed,https://github.com/isaac-sim/IsaacLab/releases.atom,robotics,Robot learning in simulation
+MuJoCo,tool,feed,https://github.com/google-deepmind/mujoco/releases.atom,robotics,Physics simulator
+TechCrunch Transportation,news,feed,https://techcrunch.com/category/transportation/feed/,,"Self-driving and robot makers' deals"

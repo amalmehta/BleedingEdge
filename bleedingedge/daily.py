@@ -64,6 +64,7 @@ from pathlib import Path
 from urllib.parse import quote, urlparse
 
 from . import brief as br
+from . import career
 from . import feedback as fb
 from . import latest as lt
 from .http import CACHE, OFFLINE, get_text, online
@@ -96,12 +97,13 @@ MIN_TEXT = 600                                # a page with fewer (blocked, or d
 REMIND = (14, 7, 3, 1)                        # days before a deadline that earn a reminder
 RELEASES = 3                                  # items from labs, tools and people shown per email (invented; 5 until 2026-12-26)
 BIG = 1000                                    # Hacker News points at which the day's top post is always in the email (invented)
+COMPANIES = 2                                  # stories about your own companies added when the task left them out (invented)
 NEWS = 3                                      # news stories shown per email (invented)
 OFFER = 20                                    # of those, how many the task may choose from (10 hid about half the useful ones, 21-27 Dec 2026)
 OFFER_NEWS = 10
 THIN = 15                                     # with fewer new updates than this, unsent ones from the past week fill up to it
 WEEK = 7                                      # how far back those go, in days
-TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "forum": "Know"}   # a kind's tag unless the task picks one
+TAGS = {"tool": "Try", "person": "Read", "lab": "Know", "press": "Know", "forum": "Know"}   # a kind's tag unless the task picks one
 SOURCE_TEXT = 12000                           # characters of a move's source kept for the story
 STEP_DAYS = 6                                 # a steps file covers the 6 days after its Monday
 # The email's own headings. A story heading that repeats one looks like that part of the email: on 2026-12-30 the
@@ -1006,17 +1008,17 @@ def earlier_releases(day: date, new: list[dict], fetch=get_text) -> list[dict]:
     the week's arguments about models earn the most points. They never make a quiet day worth an email by themselves."""
     if len(new) >= THIN:
         return []
-    got, _ = lt.items(day, WEEK, fetch, log=lambda *_: None)
+    got, _ = lt.items(day, WEEK, fetch, log=lambda *_: None, names=career.watch())
     skip = seen() | {i["id"] for i in new}
     recent = (day - timedelta(days=lt.DAYS - 1)).isoformat()
     old = [i | {"earlier": True} for i in got if i["id"] not in skip and i["published"] < recent]
-    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: not lt.fits(i["focus"]))
+    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: (not i.get("company"), not lt.fits(i["focus"])))
     return old[:THIN - len(new)]
 
 
 def new_news(day: date, fetch=get_text) -> list[dict]:
     """News in your fields from the last few days (latest.news), never emailed before."""
-    got, _ = lt.news(day, lt.DAYS, fetch, log=lambda *_: None)
+    got, _ = lt.news(day, lt.DAYS, fetch, log=lambda *_: None, names=career.watch())
     done = seen()
     return [i for i in got if i["id"] not in done]
 
@@ -1056,6 +1058,24 @@ def most_discussed(listed: list[dict], shown: list[dict]) -> list[dict]:
     if not top or (top.get("points") or 0) < BIG or top["id"] in told:
         return []
     return [top | {"tag": "Most discussed", "also": []}]
+
+
+def about_yours(listed: list[dict], told: set[str]) -> list[dict]:
+    """Stories naming a company on your board that the task left out (2027-01-01): you asked for those first, so
+    it isn't left to a judgement. At most COMPANIES of them, and one a company."""
+    out = {}
+    for r in listed:
+        if r.get("company") and r["id"] not in told:
+            out.setdefault(r["company"], r)
+    return list(out.values())[:COMPANIES]
+
+
+def no_robotics(offered: list[dict], kept: dict) -> list[dict]:
+    """Robotics stories the task was offered when it chose none (2027-01-01, a main topic now). It's asked to look again; whether one is
+    good enough stays its call."""
+    got = {u["id"] for u in [*kept.get("updates", []), *kept.get("news", [])]} | {(kept.get("story") or {}).get("paper")}
+    some = [r for r in offered if "robotics" in r.get("focus", ())]
+    return [] if any(r["id"] in got for r in some) else some
 
 
 def short_title(title: str, size: int = 80) -> str:
@@ -1170,7 +1190,7 @@ INK, MUTED, LINE, ACCENT, MARK, PAGE = "#14191b", "#4c575b", "#d9e2e4", "#474f69
 # on every tint, so a mail app that drops the tint loses nothing.
 # 2027-01-01, "still a bit jarring": only the hue differs now. Every dot, label and tint has the same lightness and strength
 # (OKLCH 0.79/0.045, 0.43/0.045, 0.964/0.0105), and a small dot carries the colour instead of a thick edge.
-HUES = {"Learn": ("#9bc4bd", "#325852", "#ecf6f3"), "This week": ("#cab89b", "#5d4d33", "#f7f2eb"), "Do": ("#cab89b", "#5d4d33", "#f7f2eb"),
+HUES = {"Career": ("#b1c1a3", "#48553b", "#f1f5ed"), "Learn": ("#9bc4bd", "#325852", "#ecf6f3"), "This week": ("#cab89b", "#5d4d33", "#f7f2eb"), "Do": ("#cab89b", "#5d4d33", "#f7f2eb"),
         "News": ("#b0b9d8", "#474f69", "#f0f3fa"), "New papers": ("#c7b2ce", "#5a4860", "#f6f1f8"), "Deadlines": ("#d5b1a6", "#66473e", "#faf1ee"),
         "Yesterday's guess": ("#a0bfd5", "#385466", "#edf4f9")}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
@@ -1278,13 +1298,13 @@ def bare(title: str) -> bool:
 
 
 def news_order(shown: list[dict], stories: list[dict], lines: dict) -> list[dict]:
-    """The email's news, first thing first: explained ones, then those whose headline says something, then
+    """The email's news, first thing first: your companies (2027-01-01), then explained ones, then those whose headline says something, then
     today's before the week's leftovers, then by your focus areas.
     Today's page lists its news in this order too (2027-01-01: the two led with different stories)."""
-    told = sorted([*shown, *stories], key=lambda r: (not lines.get(r["id"]), bare(r["title"]), bool(r.get("earlier")), area(r)[0]))
+    told = sorted([*shown, *stories], key=lambda r: (not r.get("company"), not lines.get(r["id"]), bare(r["title"]), bool(r.get("earlier")), area(r)[0]))
     # The day's most discussed post keeps its place even when the others are explained.
     loud = next((r for r in told if r.get("tag") == "Most discussed"), None)
-    return [*told[:ROWS - 1], loud] if loud and loud not in told[:ROWS] else told
+    return [*[r for r in told if r is not loud][:ROWS - 1], loud] if loud and loud not in told[:ROWS] else told
 
 
 def rows(items: list[tuple], total: int, site: str) -> list[str]:
@@ -1304,7 +1324,7 @@ FEEDBACK_TEXT = "Reply in your own words to see more or less of a topic."
 
 
 def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=None,
-           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=(), unmade="", week=None) -> str:
+           steps=None, releases=(), shown=(), title="", bars=None, strip=(), news=(), stories=(), ask="", missed=(), unmade="", week=None, act=None) -> str:
     """The email's plain-text version, with everything in it. Hooks, when given, are already checked."""
     hooks = hooks or {"lines": {}}
     story, lines, skip = hooks.get("story"), hooks.get("lines", {}), set(hooks.get("skip", []))
@@ -1368,6 +1388,9 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
     elif len(contents) > 1:
         # What's in this email (2026-12-21), so a reader can see the parts before scrolling.
         T += ["In this email: " + " · ".join(contents)]
+    if act:
+        T += ["", "TODAY'S CAREER STEP", f"{act['company']}: {act['do'][:1].lower() + act['do'][1:]}" + (f" ({act['note']})" if act["note"] else ""),
+              f"From your board, {_short(act['read'])}" + (f"\n  {act['url']}" if act["url"] else ""), ""]
     if week:
         T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
         for k, m in enumerate(week["moves"]):
@@ -1470,7 +1493,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
 
 
 def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), shown=(), strip=(), news=(), stories=(), ask="", missed=(),
-              unmade="", week=None, preview="") -> str:
+              unmade="", week=None, preview="", act=None) -> str:
     """The email you see. First the day's main points, one headline each in its kind's colour (`band`): what to learn, what
     to do, the top story (more of them on a day with no task), and a deadline once it's a week away. Under them the detail, which never repeats the lesson or the
     task (2027-01-01). The story, "Done when", the choices and each update's explanation are one tap away on the page."""
@@ -1511,8 +1534,11 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                    + ([link(at, "Open " + urlparse(at).netloc.removeprefix("www."))] if at.startswith("https://") else [])
                    + ([f'<p style="{BODY}"><b>{e(ask)}</b></p>'] if ask else []),
                    f"day {k} of {len(strip)}" if k else "", "Do: how")
+    if act:                                                          # one line and no detail: the board has the rest
+        top.append(("Career", f"{act['company']}: {act['do'][:1].lower() + act['do'][1:]}", "today's one step",
+                    " · ".join(x for x in (act["note"], f"from your board, {_short(act['read'])}") if x), act["url"]))
     # Those the email explains come first, as on the page, then your focus areas in their order (2026-12-31).
-    said = lambda r: " · ".join(x for x in (area(r)[1], r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "") if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
+    said = lambda r: " · ".join(x for x in ("On your list" if r.get("company") else area(r)[1], r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "") if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
                                                                         and not (r.get("summary") or r.get("opening"))) else "")
     told = news_order(shown, stories, lines)
     if told:
@@ -1614,6 +1640,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     shown = chosen(listed + [r for r in older if r["id"] not in in_story], kept)
     words = {r["id"]: r.get("opening", "") for r in offered}
     top = most_discussed([r for r in releases if r["id"] != st.get("paper")], shown)
+    told = {i for r in shown for i in (r["id"], *r["also"])} | set(in_story) | {r["id"] for r in top}
+    shown += [r | {"tag": TAGS[r["kind"]], "also": []} for r in about_yours([*listed, *older], told)]
     shown = [r | {"also": [i for i in r["also"] if i not in {t["id"] for t in top}]} for r in shown] \
         + [r | {"opening": words.get(r["id"], "")} for r in top]
     unread = {r["id"] for r in offered if r.get("comments")}
@@ -1621,6 +1649,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     from_week = {i for r in shown for i in (r["id"], *r["also"])}
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     stories = chosen_news(news, kept)
+    stories += [r | {"also": []} for r in about_yours(news, {i for r in stories for i in (r["id"], *r["also"])})]
+    act = career.action(day) if send else {}
     on_page = folded([*releases, *from_week, *news], [*shown, *stories, *({"id": i} for i in in_story)])
     listed, news = [r for r in on_page if r["kind"] != "news" and r["id"] not in in_story], [r for r in on_page if r["kind"] == "news"]
     plain_titles = kept.get("titles", {})
@@ -1640,9 +1670,9 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
         ask = ASK + (f" ({so_far}.)" if so_far and not so_far.startswith("0 ") else "")      # "0 of 1" reads as a telling-off (2026-12-31)
     strip = week_strip(steps, day) if step else ()
     text = as_text(day, pick, papers, step, due, site, caveat, parts, kept,
-                            part, steps, listed, shown, title, trends(day), strip, news, stories, ask, missed, no_brief(day), week)
+                            part, steps, listed, shown, title, trends(day), strip, news, stories, ask, missed, no_brief(day), week, act)
     html_out = as_blocks(day, papers, step, due, site, caveat, kept, steps, listed, shown, strip, news, stories, ask, missed, no_brief(day), week,
-                         kept.get("insight") or kept.get("story", {}).get("teaser") or " · ".join(parts).capitalize())
+                         kept.get("insight") or kept.get("story", {}).get("teaser") or " · ".join(parts).capitalize(), act)
     email = {"date": day.isoformat(), "send": send, "subject": subject, "text": text,
              "html": html_out, "html_figure": "", "attachments": [],          # no images since 2026-12-31; the daily task still reads both
              "paper_ids": [p["id"] for ps in papers.values() for p in ps],
@@ -1652,9 +1682,10 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
                        "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "opening", "url", "points", "focus", "published", "earlier")}
-                                    | ({"comments": r["comments"]} if r.get("comments") else {})
+                                    | ({"your_company": r["company"]} if r.get("company") else {}) | ({"comments": r["comments"]} if r.get("comments") else {})
                                     for r in offered],
                        "news": [{k: r.get(k, "") for k in ("id", "source", "title", "summary", "url", "published", "focus")}
+                                | ({"your_company": r["company"]} if r.get("company") else {})
                                 for r in offered_news],
                        "pick": steps.get("pick", ""), "step_kind": steps.get("kind", "pick") if steps else "",
                        "step": step, "next_step": next_step,
@@ -1668,7 +1699,8 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        "yesterday": y or None,
                        # Monday's card about the week, already written: today's insight must say something else.
                        "week": week or None},
-             "hooks": kept, "dropped": dropped, "missed": missed,
+             "hooks": kept, "dropped": dropped, "missed": missed, "career": act.get("company", ""),
+             "robotics": [f"{r['id']} ({r['title'][:60]})" for r in no_robotics([*offered, *offered_news], kept)][:5] if hooks else [],
              "day": snapshot(day, pick, papers, step, due, kept, on_page, steps.get("pick", ""),
                              step_url=(steps.get("first_step") or "") if step else "", unread=unread,
                              part=next(([i, len(strip)] for i, (m, _, _) in enumerate(strip, 1) if m == "●"), []))}
@@ -1735,6 +1767,8 @@ def mark_sent() -> int:
     if email.get("day"):
         DAYS.mkdir(parents=True, exist_ok=True)
         (DAYS / f"{email['date']}.json").write_text(json.dumps(email["day"], ensure_ascii=False))
+    if email.get("career"):
+        career.mark_shown(email["career"], email["date"])
     done = seen() | set(email["paper_ids"]) | set(email.get("release_ids", []))
     SEEN.parent.mkdir(parents=True, exist_ok=True)
     SEEN.write_text(json.dumps(sorted(done)))
@@ -1799,5 +1833,7 @@ if __name__ == "__main__":
                 print(f"hard word: {d}")
             for d in k.get("hints", []):
                 print(f"hint {d}")
+            if e["robotics"]:
+                print(f"robotics: no story chosen, though these were offered: {'; '.join(e['robotics'])}")
             if e["late"]:
                 print(f"note: new since your draft, so no line yet: {', '.join(e['late'])}. Read them under draft.papers, add their lines and rerun")
