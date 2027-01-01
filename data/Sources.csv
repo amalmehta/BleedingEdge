@@ -23,6 +23,7 @@ Unsloth,tool,feed,https://github.com/unslothai/unsloth/releases.atom,post-traini
 vLLM,tool,feed,https://github.com/vllm-project/vllm/releases.atom,serving,
 SGLang,tool,feed,https://github.com/sgl-project/sglang/releases.atom,serving,
 Ollama,tool,feed,https://github.com/ollama/ollama/releases.atom,serving,
+Claude Code,claude,github-releases,https://api.github.com/repos/anthropics/claude-code/releases?per_page=60,agents,"Every release with its notes, for the weekly Use Claude better suggestion only (bleedingedge/tips.py); never in the feed or the email"
 Simon Willison,person,feed,https://simonwillison.net/atom/entries/,,
 Latent Space,person,feed,https://www.latent.space/feed,,
 Interconnects (Nathan Lambert),person,feed,https://www.interconnects.ai/feed,,

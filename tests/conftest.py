@@ -1,6 +1,6 @@
 import pytest
 
-from bleedingedge import brief, daily, feedback, latest, moves, site
+from bleedingedge import brief, daily, feedback, latest, moves, site, tips, usage
 
 
 @pytest.fixture(autouse=True)
@@ -16,6 +16,11 @@ def _no_real_private_files(tmp_path, monkeypatch):
     monkeypatch.setattr(latest, "POOL", tmp_path / "latest")
     monkeypatch.setattr(moves, "LEDGER", tmp_path / "Moves.csv")
     monkeypatch.setattr(moves, "MOVES", tmp_path / "moves")
+    monkeypatch.setattr(tips, "LEDGER", tmp_path / "ClaudeTips.csv")
+    monkeypatch.setattr(tips, "TIPS", tmp_path / "tips")
+    monkeypatch.setattr(tips, "DRAFTS", tmp_path / "private" / "tips")
+    monkeypatch.setattr(usage, "OUT", tmp_path / "private" / "ClaudeUsage.json")   # nor your real usage counts
+    monkeypatch.setattr(usage, "HOME", tmp_path / "claude-home")
     monkeypatch.setattr(brief, "online", lambda: True)          # nor whether this Mac is online right now
     monkeypatch.setattr(brief, "wait_online", lambda log: None)
     monkeypatch.setattr(latest, "wait_online", lambda log: None)

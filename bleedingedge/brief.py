@@ -63,6 +63,8 @@ GLANCE_DRAFT = "_The week in 30 seconds goes here once the sections below are wr
 MOVES_START, MOVES_END = "<!-- moves:start -->", "<!-- moves:end -->"      # bleedingedge/moves.py writes these two
 MOVES_DRAFT = "_No moves written yet. The weekly task writes them (prompts/Moves.md)._"
 LATEST_START, LATEST_END = "<!-- latest:start -->", "<!-- latest:end -->"
+CLAUDE_START, CLAUDE_END = "<!-- claude:start -->", "<!-- claude:end -->"   # one way to use Claude better (bleedingedge/tips.py)
+CLAUDE_DRAFT = "_No suggestion written yet. The weekly task writes it (prompts/ClaudeTips.md)._"
 LATEST_DRAFT = "_No feed items picked yet. The weekly task picks these from the week's feed (prompts/Moves.md)._"
 OPPS_AND_STORIES = [
     "## Opportunities to apply to", "", OPPS_START, OPPS_DRAFT, OPPS_END, "",
@@ -338,6 +340,7 @@ def render(day: date, week: int, recs: list[dict], ex: dict, start: date, shortl
          INSIGHT_START, INSIGHT_DRAFT, INSIGHT_END, "",
          GLANCE_START, GLANCE_DRAFT, GLANCE_END, "",
          "## Start doing now", "", MOVES_START, MOVES_DRAFT, MOVES_END, "",
+         "### Use Claude better", "", CLAUDE_START, CLAUDE_DRAFT, CLAUDE_END, "",
          "## Tools and labs this week", "",
          "From a fixed list of lab, tool and people feeds plus Hacker News (data/Sources.csv). A feed, not a forecast.", "",
          LATEST_START, LATEST_DRAFT, LATEST_END, ""]
@@ -406,6 +409,7 @@ def keep_pick(old: str, new: str) -> str:
     for start, end, draft in ((PICK_START, PICK_END, "_Not written yet."), (OPPS_START, OPPS_END, OPPS_DRAFT),
                               (STORIES_START, STORIES_END, STORIES_DRAFT), (DEEP_START, DEEP_END, DEEP_DRAFT),
                               (MOVES_START, MOVES_END, MOVES_DRAFT), (LATEST_START, LATEST_END, LATEST_DRAFT),
+                              (CLAUDE_START, CLAUDE_END, CLAUDE_DRAFT),
                               (INSIGHT_START, INSIGHT_END, INSIGHT_DRAFT), (GLANCE_START, GLANCE_END, GLANCE_DRAFT)):
         if start not in old or end not in old or start not in new:
             continue

@@ -255,7 +255,7 @@ def test_an_outage_costs_robotics_not_the_brief(tmp_path, monkeypatch):
     assert any("ROBOTICS NOT CHECKED" in s for s in said)
     assert not (tmp_path / "Trends.csv").exists() and not list((tmp_path / "data").glob("*.json"))  # nothing partial is kept
     assert not notify.finished(out)
-    for draft in (brief.MOVES_DRAFT, brief.LATEST_DRAFT, brief.OPPS_DRAFT, brief.STORIES_DRAFT):
+    for draft in (brief.MOVES_DRAFT, brief.LATEST_DRAFT, brief.CLAUDE_DRAFT, brief.OPPS_DRAFT, brief.STORIES_DRAFT):
         text = text.replace(draft, "**1. Written.**")
     out.write_text(text)
     assert not notify.finished(out)            # the 30-second box is still empty

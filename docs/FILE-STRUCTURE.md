@@ -23,6 +23,8 @@ BleedingEdge/
 │   ├── daily.py             Composes the daily email (sent by a scheduled task through Gmail)
 │   ├── latest.py            The latest feed: what labs, tools, people and Hacker News published, tailored to the profile
 │   ├── moves.py             Checks the Monday "Start doing now" moves and feed lines, writes them into the brief, keeps the moves ledger
+│   ├── usage.py             Counts how you used Claude Code lately (names and numbers only), into data/private/
+│   ├── tips.py              Checks the Monday "Use Claude better" suggestion against Claude's releases and your counts, writes it into the brief
 │   ├── feedback.py          Records your replies to the email as votes; mutes and ranks topics
 │   ├── harness.py           Hard checks every improver change must pass
 │   ├── mining.py            Mines 2023's new arXiv phrases into a candidate list
@@ -44,6 +46,7 @@ BleedingEdge/
 │   ├── WeeklyBrief.md       What the Monday task does
 │   ├── DeepDive.md          How the Monday task writes the weekly deep dive
 │   ├── Moves.md             How the Monday task writes "Start doing now" and "Tools and labs this week"
+│   ├── ClaudeTips.md        How the Monday task writes the one "Use Claude better" suggestion
 │   └── DailyHooks.md        How the 6:30 task writes the email's story, the step as a bet, and paper lines
 │
 ├── web/radar.html           The BleedingEdge Radar page (stored in a private claude.ai dashboard)
@@ -55,6 +58,8 @@ BleedingEdge/
 │   ├── latest/              Each Monday's 7-day feed pool, YYYY-MM-DD.json (public feeds only)
 │   ├── moves/               The Monday task's moves drafts, YYYY-MM-DD.json, before the check
 │   ├── Moves.csv            The moves ledger: each kept move, its check date, and your did_it and verdict
+│   ├── tips/                Each Monday's Claude release list (the suggestion's draft stays in data/private/tips/, out of git)
+│   ├── ClaudeTips.csv       The suggestions ledger: each kept one, the count it rested on (its name only), its check date, and your did_it and verdict
 │   ├── TestTopics.csv       The 3 test topics and their search phrases
 │   ├── CandidatesMined2023.csv  Precision-check topics mined from arXiv (backtest reads it)
 │   ├── Candidates2023.csv   Earlier precision-check topics, from 2023 workshops

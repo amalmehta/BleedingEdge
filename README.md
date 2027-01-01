@@ -12,7 +12,7 @@ A personal radar for an applied AI engineer: what labs, tools and builders put o
 
 - **Run it:** [Setup and instructions](docs/INSTRUCTIONS.md) (one `uv run` command; the first run fetches about 2 hours of data, then re-runs are free)
 - **Results:** [What the backtest found](docs/BACKTEST.md) · [Every count, query and chart](docs/BacktestResults.md)
-- **Tailor it:** [your profile](data/Profile.json) (role and focus areas) and [the sources it reads](data/Sources.csv) ([how](docs/INSTRUCTIONS.md#applied-ai-first-the-latest-feed-and-start-doing-now)) · [your moves and their check dates](data/Moves.csv)
+- **Tailor it:** [your profile](data/Profile.json) (role and focus areas) and [the sources it reads](data/Sources.csv) ([how](docs/INSTRUCTIONS.md#applied-ai-first-the-latest-feed-and-start-doing-now)) · [your moves and their check dates](data/Moves.csv) · [one way to use Claude better each week](data/ClaudeTips.csv) ([how](docs/INSTRUCTIONS.md#applied-ai-first-the-latest-feed-and-start-doing-now))
 - **Reading it:** each daily email links to a private page with that morning's papers, abstracts and each topic's 3-year trend ([how](docs/INSTRUCTIONS.md#read-the-day-on-one-page)). Each Monday brief also links a 15-minute [deep dive](briefs/deepdives/) on the newest flagged topic and lists the week's company and funding news ([how](docs/INSTRUCTIONS.md#deep-dives-and-company-news))
 - **How it works:** [System design](docs/SYSTEM-DESIGN.md) · [What's where](docs/FILE-STRUCTURE.md)
 

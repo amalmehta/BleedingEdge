@@ -273,13 +273,31 @@ Tuesday-to-Friday step in the daily email.
 When it comes, the Monday notification says so: fill in `did_it` (y/n) and `verdict` (`held`,
 `wrong` or `unclear`). The model never grades a move. Re-running the check keeps your marks.
 
+**Use Claude better.** Under the moves, each Monday brief gives one way to use Claude better, for you:
+something Claude shipped in the last 30 days, matched against counts of how you use Claude Code.
+
+```bash
+uv run python -m bleedingedge.usage                      # count your last 30 days (about 2 minutes)
+uv run python -m bleedingedge.usage tools.Agent          # print one count
+uv run python -m bleedingedge.tips 2027-01-04 --save     # read what Claude Code released
+uv run python -m bleedingedge.tips 2027-01-04 --check    # check the task's suggestion, write nothing
+```
+
+The counts are names and numbers only (which tools, skills, sub-agents, commands and models, how often,
+and token totals), never the text of a prompt or a reply. They stay in `data/private/ClaudeUsage.json`,
+which git ignores. The brief names the count a suggestion rests on and the command that prints it, never
+the number. It covers Claude Code on this Mac only: chats in the Claude apps and your own API calls aren't
+counted. [`data/ClaudeTips.csv`](../data/ClaudeTips.csv) gives each suggestion a check date 30 days on:
+when it comes, the Monday notification says so. Fill in `did_it` (y/n) and `verdict` (`helped`, `no use` or `unclear`). How it's written:
+[`prompts/ClaudeTips.md`](../prompts/ClaudeTips.md).
+
 **Retarget it.** Edit `Profile.json` (reorder the focus areas, change keywords) or add a row to
 `Sources.csv` (`kind`: lab, tool, person, forum or news; `format`: feed, sitemap or hn; a tool row names
-its focus area). Run `uv run python -m bleedingedge.latest` to see the effect before Monday.
+its focus area; kind `claude` with format `github-releases` is read only for the Claude suggestion). Run `uv run python -m bleedingedge.latest` to see the effect before Monday.
 
 **The Monday task's instructions** (outside the repo, because they hold the dashboard link) list
 the prompt's steps in short. After merging, add one line to that list so the task doesn't skip
-the new step: "write the moves and the week's feed (step 2b, prompts/Moves.md)". The daily task
+the new step: "write the moves and the week's feed (step 2b, prompts/Moves.md)". Since 2027-01-01 add one more: "write the Claude suggestion (step 2c, prompts/ClaudeTips.md)". The daily task
 needs no change: it follows `prompts/DailyHooks.md`.
 
 ## How the daily email keeps arriving

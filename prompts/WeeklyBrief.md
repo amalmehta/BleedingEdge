@@ -33,6 +33,15 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - It writes `data/latest/YYYY-MM-DD.json`: every item from the sources in `data/Sources.csv` since the last brief's feed that matches the profile (at least the past 7 days). It prints a line per source that failed; name those in your report.
    - Then follow `prompts/Moves.md`: write `data/moves/YYYY-MM-DD.json` and run `uv run python -m bleedingedge.moves YYYY-MM-DD`. It writes the brief's **Start doing now** and **Tools and labs this week** sections between their markers and logs the kept moves in `data/Moves.csv`.
    - If the feed fails entirely (it prints `FEED NOT READ` and writes no file), write "No moves this week: the feed couldn't be read." as the draft's `none` and still run the check, so the brief says why.
+   **2c. Write the Claude suggestion.** (Added 2027-01-01: you asked for ways to use Claude better, for you.) Run:
+   ```bash
+   uv run python -m bleedingedge.usage
+   uv run python -m bleedingedge.tips YYYY-MM-DD --save
+   ```
+   - The first counts how you used Claude Code over the past 30 days and writes `data/private/ClaudeUsage.json`: names and numbers only, never the text of a prompt or a reply. It takes about 2 minutes. The second writes `data/tips/YYYY-MM-DD.releases.json`: what Claude Code released in the past 30 days.
+   - Then follow `prompts/ClaudeTips.md`: write `data/private/tips/YYYY-MM-DD.json` and run `uv run python -m bleedingedge.tips YYYY-MM-DD`. It writes the brief's **Use Claude better** section between its markers and logs a kept suggestion in `data/ClaudeTips.csv`.
+   - `data/private/ClaudeUsage.json` is the one file in `data/private/` you may read, and `data/private/tips/` the one place there you may write, only for this step. The brief is public: never copy a count into the brief or your report.
+   - If the first command prints `NO USAGE FOUND`, or the second lists no releases, write `{"none": "<why, in one line>"}` as the draft and still run the check, so the brief says why.
 3. **Write the robotics study pick.** Replace the text between `<!-- pick:start -->` and `<!-- pick:end -->`, and keep the markers.
    - **Choose:** the first shortlist topic, in the order given, that has a concrete way in. The order is the detector score plus your taste boost from email feedback (`bleedingedge/feedback.py`), and muted topics are already left out, so don't re-sort by score. A way in means a paper you can read end to end, or a repo with code you can run.
      - The shortlist and its recent papers are in `data/briefs/YYYY-MM-DD.json`. Read the abstracts of the listed papers (arxiv.org/abs links) before choosing.
@@ -64,7 +73,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - **Write** at most 3. Prefer applied AI ones when there are more than 3, then those open to anyone before those limited to a group, then soonest deadline first, one line each: type, linked name, deadline, who it's limited to, why it fits, and anything else to check about eligibility. When the official page limits it to a group (PhD students, citizens of a country, early-career people), write it right after the deadline, exactly as `Only for: full-time PhD students.` with no other full stop in it; the 30-second box reads those words and prefers an opening without them. Link the official page, not a listing site, and say "checked DATE". Never invent a deadline, amount or requirement.
    - If nothing qualifies, write "None this week" and stop there. Never pad the list.
    - **Keep these separate from the pick:** don't tie them to this week's topic, because the detector scores about chance.
-6. **Record the opportunities.** Append each to `data/Opportunities.csv`: `date,type,name,deadline,url,checked_on`. Never read or write `data/private/`: what the user applied to stays out of the public repo and out of the brief.
+6. **Record the opportunities.** Append each to `data/Opportunities.csv`: `date,type,name,deadline,url,checked_on`. Never read or write `data/private/` (step 2c's usage counts and draft are the one exception): what the user applied to stays out of the public repo and out of the brief.
 
    **6b. Write the company and funding stories.** Replace the text between `<!-- stories:start -->` and `<!-- stories:end -->`, and keep the markers. This is news, the kind of story The Information ran on 9 Dec 2026 about a star neurosurgeon's Andreessen Horowitz-backed rival to Neuralink (Kaon).
    - **A story qualifies only if all of these hold:**
@@ -103,6 +112,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - It opens with the week's insight (step 2b, `insight` in prompts/Moves.md), and that still fits the finished brief. If not, fix it in data/moves/YYYY-MM-DD.json and run `bleedingedge.moves` again, or say in your report why there's none.
    - It's under 1,500 words, not counting anything folded (the tables and each move's evidence). If it's over, shorten the robotics pick and the stories first; never cut a move's sources or its "Wrong if".
    - Start doing now and Tools and labs this week are filled (by step 2b's check), or say why not.
+   - Use Claude better holds one suggestion (by step 2c's check) or says why not, and has none of your counts in it.
    - The track-record paragraph is intact.
    - No section has more than 5 items, and opportunities and stories have at most 3 each.
    - The deep dive is linked and passed its check, or the brief says why there's none.
@@ -115,7 +125,7 @@ This file is the instruction set for the weekly scheduled task. It's under versi
    - Then delete the five blobs the datasets pointed at before (Artifact `delete` with the old id as `path`).
    - If any upload or write fails, leave the old files in place and say so in your report.
 
-9. **Report** in 3 lines: the moves (and any dropped by the check), feed sources that failed, the robotics pick, the deep dive's topic, how many topics were early and how many opportunities and stories were listed, any change in the pick ledger, whether the website updated, and anything odd. That includes zero candidates, an error, or a number that looks wrong.
+9. **Report** in 3 lines: the moves (and any dropped by the check), the Claude suggestion or why there's none (never its count), feed sources that failed, the robotics pick, the deep dive's topic, how many topics were early and how many opportunities and stories were listed, any change in the pick ledger, whether the website updated, and anything odd. That includes zero candidates, an error, or a number that looks wrong.
 
 10. **Notify the user.** Run `uv run python -m bleedingedge.notify`. Always do this last, even if an earlier step failed, because it's how the user hears about a failure. A failed notification goes in your report.
 
