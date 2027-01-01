@@ -256,6 +256,13 @@ def sync():
             (work / RUNNER).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(str(HERE / RUNNER), str(work / RUNNER))
     link(root, work)
+    # The email now leaves from GitHub (scripts/relay.py, 2027-01-01). Its memory of what was sent comes home
+    # here, so this Mac's task sends nothing on a day GitHub already did, and the Today page has the day.
+    relay = work / "scripts" / "relay.py"
+    if relay.exists():
+        code, out = bounded([sys.executable, str(relay), "home", str(root)], work, 180)
+        notes.append(out.strip().replace("note: ", "") if code == 0 and out.strip() else
+                     "GitHub's memory of what was sent wasn't read (%s)" % ("timed out" if code is None else out.strip()[-200:]))
     store = root / "data" / "cache" / "daily" / "weekly"
     carry(root, store)
     laid = carry(store, work)

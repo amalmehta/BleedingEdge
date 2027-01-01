@@ -134,6 +134,13 @@ def test_a_morning_starts_from_yesterdays_memory_and_mondays_unmerged_files(runn
     assert "last email 2027-01-04" in (said := capsys.readouterr().out) and said.strip().endswith("READY")
     assert json.loads((runner / r.SEEN).read_text()) == ["2701.00001"]
 
+    # Before any run has stored one, the memory the Mac put in the repo's secrets is used: without its days.
+    monkeypatch.setenv(r.SEED, __import__("base64").b64encode(r.pack(yesterday, "k", keep=0)).decode())
+    (runner / r.SEEN).unlink(); (runner / r.THREAD).unlink()
+    assert r.restore(runner, github([])) == 0 and "last email 2027-01-04" in capsys.readouterr().out
+    assert json.loads((runner / r.SEEN).read_text()) == ["2701.00001"]
+    monkeypatch.delenv(r.SEED)
+
     sent(runner, DAY, days=0)                                                    # the run sends and `daily sent` writes
     assert r.keep(runner, str(tmp_path / "state.enc")) == 0
     out.write_text("")

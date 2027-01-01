@@ -3,6 +3,7 @@
     python3 scripts/relay.py restore     # GitHub, first: what was sent before, and Monday's unmerged files
     python3 scripts/relay.py keep FILE   # GitHub, last: the memory, encrypted, for the workflow to store
     python3 scripts/relay.py home DIR    # the Mac: bring the memory into the project at DIR
+    python3 scripts/relay.py seed DIR    # the Mac, once: print DIR's memory for the DAILY_STATE_SEED secret
 
 Why (2027-01-01): the email came from a task on the Mac, so it waited for the Mac to be awake, online, plugged in
 and not overloaded, with the Claude app open; that morning it left at 10:29 instead of 6:37. GitHub's runners need
@@ -15,14 +16,18 @@ the last 14 sent days (the Today page is built from them) and when each site pag
 public, and so is anything a workflow stores, to anyone signed in to GitHub. So the memory is stored as a
 workflow artifact named "daily-state", encrypted with a key that only the repo's secrets and the Mac's .env hold
 (DAILY_STATE_KEY). Losing the key or the artifact costs one morning in which everything counts as new.
+The first morning has no artifact yet, so it starts from the Mac's memory instead, put in the secret
+DAILY_STATE_SEED with `seed` (without the sent days, which only the Mac's page needs and a secret can't hold).
 Votes and anything else in data/private never leave the Mac.
 
 Standard library only, and it runs on Apple's /usr/bin/python3 (3.9), like scripts/morning.py.
 """
+import base64
 import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -37,6 +42,7 @@ import morning  # noqa: E402  (its git call, time limit and the list of Monday's
 
 NAME = "daily-state"
 KEY = "DAILY_STATE_KEY"
+SEED = "DAILY_STATE_SEED"
 SEEN = "data/cache/daily/seen.json"
 THREAD = "data/cache/daily/thread.json"
 DAYS = "data/cache/daily/days"
@@ -45,6 +51,9 @@ KEEP_DAYS = 14               # the Today page steps back this far (bleedingedge/
 RECENT = 10                  # days: a branch older than this can't hold this week's files
 LOOK = 20                    # newest artifacts to look through for one that is ours and opens
 ZONE = "America/Los_Angeles"
+# A scheduled task on the Mac starts with a short PATH, so look where gh usually is.
+GH = shutil.which("gh") or next((p for p in (str(Path.home() / ".local/bin/gh"), "/opt/homebrew/bin/gh", "/usr/local/bin/gh")
+                                 if Path(p).exists()), "gh")
 OPENSSL = "/usr/bin/openssl" if Path("/usr/bin/openssl").exists() else "openssl"
 CIPHER = ["enc", "-aes-256-cbc", "-pbkdf2", "-md", "sha256", "-iter", "100000", "-pass", "env:" + KEY]
 
@@ -82,7 +91,7 @@ def repo(root):
 def gh(root, *args, limit=120):
     """`gh api`'s output as bytes. It signs in with GH_TOKEN on a runner and as you on the Mac."""
     with tempfile.TemporaryFile() as out:
-        p = subprocess.run(["gh", "api", *args], cwd=str(root), stdin=subprocess.DEVNULL, stdout=out,
+        p = subprocess.run([GH, "api", *args], cwd=str(root), stdin=subprocess.DEVNULL, stdout=out,
                            stderr=subprocess.PIPE, timeout=limit)
         if p.returncode != 0:
             raise RuntimeError("gh api %s: %s" % (args[0], p.stderr.decode("utf-8", "replace").strip()[:200]))
@@ -90,9 +99,9 @@ def gh(root, *args, limit=120):
         return out.read()
 
 
-def pack(root, secret):
+def pack(root, secret, keep=KEEP_DAYS):
     """The memory as encrypted bytes."""
-    days = sorted((root / DAYS).glob("20*.json"))[-KEEP_DAYS:] if (root / DAYS).exists() else []
+    days = sorted((root / DAYS).glob("20*.json"))[-keep:] if keep and (root / DAYS).exists() else []
     plain = io.BytesIO()
     with tarfile.open(fileobj=plain, mode="w:gz") as tar:
         for p in [root / SEEN, root / THREAD, root / FIRST_SEEN, *days]:
@@ -172,6 +181,8 @@ def restore(root, api=gh):
     if not secret:
         raise RuntimeError("%s isn't set, so the memory can't be read: add it to the repo's secrets" % KEY)
     when = stored(root, secret, root, api)
+    if not when and os.environ.get(SEED) and unpack(base64.b64decode(os.environ[SEED]), secret, root):
+        when = "on the Mac, before the first run here"
     print("memory: %s" % ("stored %s, last email %s" % (when, last_email(root) or "unknown") if when
                           else "none yet, so everything counts as new"))
     print("Monday's files main lacks: %s" % (", ".join(unmerged(root)) or "none"))
@@ -248,7 +259,10 @@ def main(argv):
             return keep(HERE, argv[1])
         if argv[:1] == ["home"] and len(argv) == 2:
             return home(HERE, Path(argv[1]))
-    except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
+        if argv[:1] == ["seed"] and len(argv) == 2 and key(argv[1]):
+            print(base64.b64encode(pack(Path(argv[1]), key(argv[1]), keep=0)).decode())
+            return 0
+    except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as e:   # binascii.Error is a ValueError
         print("RELAY FAILED: %s" % e)
         return 1
     print(__doc__)

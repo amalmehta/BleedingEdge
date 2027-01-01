@@ -33,7 +33,10 @@ BleedingEdge/
 │       ├── hackernews.py    Hacker News stories via Algolia (comparison only)
 │       └── funding.py       Reads the hand-collected funding rounds
 │
-├── scripts/morning.py       Runs the daily email's commands from their own checkout, with a time limit and retries
+├── .github/workflows/daily.yml  The daily email's whole morning on GitHub: gather, write, send, remember
+├── scripts/morning.py       Runs the daily email's commands from their own checkout, with a time limit and retries (the Mac, now the backup)
+├── scripts/deliver.py       Sends the composed email through Gmail's mail server, to your own address, once a day
+├── scripts/relay.py         The email's memory of what was sent: encrypted on GitHub, and brought home to the Mac
 │
 ├── briefs/                  The Monday briefs, YYYY-MM-DD.md
 │   ├── img/                 Each brief's chart of early topics

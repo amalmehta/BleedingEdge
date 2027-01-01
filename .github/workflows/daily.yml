@@ -21,8 +21,6 @@ on:
         description: "Build the email but don't send it or remember it"
         type: boolean
         default: false
-  push:
-    branches: ["amal/automatic-sending-*"]    # TEMPORARY, a dry run for the first test: removed before merging
 
 permissions:
   contents: read
@@ -38,7 +36,7 @@ jobs:
     timeout-minutes: 30
     env:
       TZ: America/Los_Angeles          # the email's day is the Pacific one
-      DRY: ${{ (github.event_name == 'push' || inputs.dry_run == true) && 'yes' || 'no' }}
+      DRY: ${{ inputs.dry_run == true && 'yes' || 'no' }}
       # Whether each secret is set, never its value: a step gets a secret only if it needs it.
       HAVE_KEY: ${{ secrets.DAILY_STATE_KEY != '' }}
       HAVE_MAIL: ${{ secrets.GMAIL_ADDRESS != '' && secrets.GMAIL_APP_PASSWORD != '' }}
@@ -72,6 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DAILY_STATE_KEY: ${{ secrets.DAILY_STATE_KEY }}
+          DAILY_STATE_SEED: ${{ secrets.DAILY_STATE_SEED }}      # the Mac's memory, for the first morning only
         run: python3 scripts/relay.py restore
 
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86   # v5
