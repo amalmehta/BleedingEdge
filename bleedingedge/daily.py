@@ -1144,10 +1144,9 @@ HUES = {"Learn": ("#86b5ad", "#3a6b67", "#e6f1ee"), "This week": ("#e2cb9a", "#6
         "News": ("#9aa6d6", "#4a5891", "#f0f2fa"), "New papers": ("#bb9dc6", "#735380", "#f7f1f8"), "Deadlines": ("#dda391", "#8a4e3e", "#fbf0ec"),
         "Yesterday's guess": ("#8fb5d0", "#3d637e", "#edf4f8")}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
-SERIF = "Georgia,'Newsreader',serif"
 BOX = (f"max-width:600px;margin:0 auto;padding:0 14px 28px;background:{PAGE};"
        f"font-family:{SANS};font-size:17px;line-height:1.5;color:{INK}")
-HEAD = f"margin:0;font-family:{SERIF};font-size:28px;font-weight:700;line-height:1.18;color:{INK}"
+HEAD = f"margin:0;font-size:28px;font-weight:700;letter-spacing:-0.3px;line-height:1.2;color:{INK}"
 BODY = "margin:12px 0 0;font-size:17px;line-height:1.5"
 SMALL = f"font-size:15px;color:{MUTED}"
 LINK = f"color:{ACCENT};text-decoration:none"
@@ -1412,7 +1411,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site, lines.get(new[0][1]["id"], "")), str(total))
     if due:
         B += block("Deadlines", [
-            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0"><tr><td width="120" style="padding:6px 14px 6px 0;font-family:{SERIF};'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0"><tr><td width="120" style="padding:6px 14px 6px 0;'
             f'font-size:28px;font-weight:700;line-height:1.2;white-space:nowrap;color:{HUES["Deadlines"][1]}">{r["days"]} day{"s" if r["days"] != 1 else ""}</td><td style="padding:6px 0;line-height:1.35">'
             f'<a href="{ea(r["url"])}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{e(r["name"])}</a><br><span style="{SMALL}">by {_short(r["deadline"])}</span></td></tr></table>'
             for r in due])
@@ -1426,7 +1425,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         f'<div style="{BOX}">',
         # Preheader: the inbox preview line under the subject. Hidden in the email itself.
         f'<div style="display:none;max-height:0;overflow:hidden">{e(preview)}</div>',
-        f'<p style="margin:0;padding:22px 6px 14px;font-family:{SERIF};font-size:20px;line-height:1.3"><b>BleedingEdge</b> &nbsp;<span style="color:{MUTED}">{day:%A %-d %b}</span></p>',
+        f'<p style="margin:0;padding:22px 6px 14px;font-size:20px;line-height:1.3"><b>BleedingEdge</b> &nbsp;<span style="color:{MUTED}">{day:%A %-d %b}</span></p>',
         *B,
         *([f'<p style="margin:24px 0;text-align:center"><a href="{ea(site)}" style="display:inline-block;border:2px solid {MARK};border-radius:999px;padding:12px 24px;'
            f'color:{MARK};font-size:18px;font-weight:700;text-decoration:none">Today\'s page: the details →</a></p>'] if site else []),
