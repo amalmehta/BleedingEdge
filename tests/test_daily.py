@@ -1186,8 +1186,9 @@ def test_pictures_are_tables_without_images_or_backgrounds():
 
 def test_the_email_reads_well_with_only_the_styles_that_arrive():
     sent = daily.as_sent("\n".join(daily.block("Learn", [daily.flow(["A", "B"]), daily.columns([2, 24], "Papers"), daily.row("https://a.b", "T", "small")])))
-    assert "background" not in sent and "width:" not in re.sub(r"max-width:", "", sent)
-    edge, ink, _ = daily.HUES["Learn"]
+    edge, ink, tint = daily.HUES["Learn"]
+    assert f"background-color:{tint}" in sent                                         # Gmail drops `background`, and keeps this
+    assert "background:" not in daily.as_sent('<p style="background:#fff;color:#000">') and "background:" not in daily.BOX
     assert f"border-top:8px solid {edge}" in sent                                     # the block's colour
     assert 'width="34" height="30"' in sent and sent.count('<td width="18"') == 2      # sizes that don't need a style
     for cell in re.findall(r"<td[^>]*>[^<]+</td>", sent):                             # a table doesn't always inherit its text colour
