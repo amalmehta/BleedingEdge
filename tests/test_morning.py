@@ -134,8 +134,8 @@ def test_a_checkout_someone_put_on_a_branch_is_left_alone(repo, capsys, monkeypa
 
 def test_the_evening_check_warns_only_when_the_morning_is_at_risk(monkeypatch, capsys):
     batt = lambda src, pct, state: f"Now drawing from '{src}'\n -InternalBattery-0 (id=1)\t{pct}%; {state}; present: true"
-    ps = ("%CPU COMM\n 540.1 /Library/Developer/CoreSimulator/Volumes/x/mediaanalysisd\n 90.0 /Applications/Spark Forge.app/Contents/MacOS/Forge\n"
-          " 70.0 /Applications/Spark Forge.app/Contents/MacOS/Helper\n 3.0 /usr/bin/zsh")
+    ps = ("  PID  PPID  %CPU COMM\n 10 1 540.1 /Library/Developer/CoreSimulator/Volumes/x/mediaanalysisd\n 11 1 90.0 /Applications/Spark Forge.app/Contents/MacOS/Forge\n"
+          " 12 11 70.0 /Applications/Spark Forge.app/Contents/MacOS/Helper\n 13 1 3.0 /usr/bin/zsh")
     now = {"batt": "", "load": 1.0}
     sent = []
     def bounded(cmd, cwd, limit):
@@ -162,3 +162,17 @@ def test_the_evening_check_warns_only_when_the_morning_is_at_risk(monkeypatch, c
     m.main(["ready"])
     assert sent[-1].startswith("The Mac is overloaded, mostly by the iOS Simulator and Spark Forge.") and "tomorrow's email may not come" in sent[-1]
     assert "NOT READY: " + sent[-1] in capsys.readouterr().out and len(sent) == 3
+
+
+def test_an_overload_from_claude_sessions_never_tells_you_to_quit_claude(monkeypatch):
+    ps = ("  PID  PPID  %CPU COMM\n 20 1 30.0 /Applications/Claude.app/Contents/MacOS/Claude\n"
+          " 21 20 5.0 /Users/x/claude-code/2.1/claude.app/Contents/MacOS/claude\n 22 21 0.0 /bin/zsh\n"
+          " 23 22 200.0 /opt/Python.framework/Python.app/Contents/MacOS/Python\n 24 23 90.0 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n"
+          " 25 20 60.0 (git)\n 30 1 80.0 /Applications/Ollama.app/Contents/Resources/llama-server\n 41 42 1.0 a\n 42 41 1.0 b")       # a loop of parents ends
+    assert m.busiest(ps) == ["Claude sessions", "Ollama"]
+    sent = []
+    monkeypatch.setattr(m, "bounded", lambda cmd, *a: (0, sent.append(cmd[-1]) or "" if "osascript" in cmd[0] else "" if "pmset" in cmd[0] else ps))
+    monkeypatch.setattr(m.os, "getloadavg", lambda: (0, 192.0, 0))
+    monkeypatch.setattr(m.os, "cpu_count", lambda: 16)
+    m.main(["ready"])
+    assert "mostly by Claude sessions and Ollama. Stop the sessions you don't need, but keep the Claude app open." in sent[0] and "Quit" not in sent[0]

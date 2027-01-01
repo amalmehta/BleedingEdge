@@ -44,6 +44,7 @@ AWAKE = 1500         # seconds the Mac is asked to stay awake once a morning run
 LOW = 50             # percent: below this, plugged in without charging is worth a warning (invented)
 SLOW = 8             # hours to full: a battery below LOW that needs this long is barely charging (invented)
 VERY_LOW = 20        # percent: below this, charging with no estimate from macOS counts as slow too (invented)
+CLAUDE = "Claude sessions"
 BUSY = 3             # programs waiting per processor, over 5 minutes, that count as overloaded (invented)
 LINKS = ("data/cache", "data/private", "site")
 KEPT_DIRS = ("data/steps", "data/briefs", "data/latest", "data/moves")   # one new file per Monday
@@ -162,16 +163,25 @@ def power(text):
 
 
 def busiest(text):
-    """The two programs using the most processor time, from `ps -Ao pcpu,comm -r`, by a name the owner knows."""
-    use = {}
+    """The two programs using the most processor time, from `ps -Ao pid,ppid,pcpu,comm`, by a name the owner knows.
+    What a Claude session starts (tests, builds, browsers) counts as Claude's: on 2026-12-31 that was most of an
+    overload, and it showed up as "python" and "git"."""
+    rows = {}
     for line in text.splitlines():
-        cpu, _, path = line.strip().partition(" ")
-        try:
-            cpu = float(cpu)
-        except ValueError:
-            continue                             # the heading
+        m = re.match(r"\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(.+)", line)
+        if m:                                    # not the heading
+            rows[m[1]] = (m[2], float(m[3]), m[4].strip())
+    use = {}
+    for pid, (_, cpu, path) in rows.items():
         app = re.search(r"/([^/]+)\.app/", path)
-        name = "the iOS Simulator" if "/CoreSimulator/" in path else app[1] if app else path.strip().rsplit("/", 1)[-1]
+        name = "the iOS Simulator" if "/CoreSimulator/" in path else app[1] if app else path.rsplit("/", 1)[-1]
+        seen, at = set(), pid
+        while at in rows and at not in seen:
+            seen.add(at)
+            if re.search(r"/claude\.app/", rows[at][2], re.I):
+                name = CLAUDE
+                break
+            at = rows[at][0]
         use[name] = use.get(name, 0) + cpu
     return [n for n, c in sorted(use.items(), key=lambda x: -x[1])[:2] if c >= 50]
 
@@ -182,8 +192,10 @@ def ready():
     was missed. Silent when all is well; it changes nothing on the Mac."""
     said = [power(bounded(["/usr/bin/pmset", "-g", "batt"], HERE, 10)[1])]
     if os.getloadavg()[1] >= BUSY * (os.cpu_count() or 1):
-        top = busiest(bounded(["/bin/ps", "-Ao", "pcpu,comm", "-r"], HERE, 10)[1])
-        said.append("The Mac is overloaded%s. Quit what you don't need tonight." % (", mostly by " + " and ".join(top) if top else ""))
+        top = busiest(bounded(["/bin/ps", "-Ao", "pid,ppid,pcpu,comm"], HERE, 10)[1])
+        # The email runs inside the Claude app, so the advice is never to quit that (2026-12-31).
+        do = "Stop the sessions you don't need, but keep the Claude app open." if CLAUDE in top else "Quit what you don't need tonight."
+        said.append("The Mac is overloaded%s. %s" % (", mostly by " + " and ".join(top) if top else "", do))
     said = [x for x in said if x]
     if not said:
         print("READY")
