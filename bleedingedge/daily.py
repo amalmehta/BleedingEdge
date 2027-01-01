@@ -1202,6 +1202,7 @@ SMALL = f"font-size:15px;color:{MUTED}"
 LINK = f"color:{ACCENT};text-decoration:none"
 SOON = 7                                        # a deadline this many days away is one of the day's main points (invented)
 POINTS = 3                                      # main points on a day with no task: more news fills the places (invented)
+MOST = 4                                        # main points on any day (invented): with a lesson, a task, a career step and a deadline, the news waits below
 ROWS = 3                                        # headlines a block shows; the rest are on today's page
 
 
@@ -1545,10 +1546,10 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         total = len(releases) + len(news)
         # Weekends have no task, so the next stories take its place (2027-01-01): a second good one was two screens down.
         soon = sum(r["days"] <= SOON for r in due)
-        room = 1 if step or week else max(1, POINTS - len(top) - soon)
-        leads = [told[0], *[r for r in told[1:ROWS] if lines.get(r["id"]) and not bare(r["title"])][:room - 1]]
+        room = int(len(top) + soon < MOST) if step or week else max(1, POINTS - len(top) - soon)
+        leads = [told[0], *[r for r in told[1:ROWS] if lines.get(r["id"]) and not bare(r["title"])][:max(room, 1) - 1]]
         told = [*leads, *(r for r in told if r not in leads)]
-        top += [("News", r["title"], "", "", r["url"]) for r in leads]
+        top += [("News", r["title"], "", "", r["url"]) for r in leads[:room]]
         # Only main points say what happened (2026-12-31), and one whose headline is just a name.
         B += block("News", rows([(r["url"], r["title"], said(r), lines.get(r["id"], "") if k < len(leads) or bare(r["title"]) else "") for k, r in enumerate(told)], total, site),
                    str(total) if total > ROWS else "")
@@ -1650,7 +1651,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     stories = chosen_news(news, kept)
     stories += [r | {"also": []} for r in about_yours(news, {i for r in stories for i in (r["id"], *r["also"])})]
-    act = career.action(day) if send else {}
+    act = career.action(day, {r["company"] for r in (*shown, *stories) if r.get("company")}) if send else {}
     on_page = folded([*releases, *from_week, *news], [*shown, *stories, *({"id": i} for i in in_story)])
     listed, news = [r for r in on_page if r["kind"] != "news" and r["id"] not in in_story], [r for r in on_page if r["kind"] == "news"]
     plain_titles = kept.get("titles", {})
@@ -1699,7 +1700,7 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
                        "yesterday": y or None,
                        # Monday's card about the week, already written: today's insight must say something else.
                        "week": week or None},
-             "hooks": kept, "dropped": dropped, "missed": missed, "career": act.get("company", ""),
+             "hooks": kept, "dropped": dropped, "missed": missed, "career": act.get("names", []),
              "robotics": [f"{r['id']} ({r['title'][:60]})" for r in no_robotics([*offered, *offered_news], kept)][:5] if hooks else [],
              "day": snapshot(day, pick, papers, step, due, kept, on_page, steps.get("pick", ""),
                              step_url=(steps.get("first_step") or "") if step else "", unread=unread,

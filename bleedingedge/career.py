@@ -11,18 +11,24 @@ Without the file, the email is the same as before.
 import argparse
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from .http import ROOT
 
 BOARD = ROOT / "data" / "private" / "Board.json"
 SHOWN = ROOT / "data" / "private" / "CareerShown.json"        # company -> the last day its action was in a sent email
-FIELDS = ("name", "status", "next", "due")                    # all that's kept: no contacts, no dates of contact
+FIELDS = ("name", "status", "next", "due", "contact", "touched")      # "touched" is the day you last changed it on the board
+QUIET = 10                                                    # days without a change before you ask for news; your board's own limit
+AGAIN = 3                                                     # a company in the news can jump the queue, but not this soon after its turn (invented)
 STAGE = {"Offer": 0, "In a loop": 0, "Recruiter screen": 1, "Referral asked": 2, "Applied": 2, "Not contacted": 3}
 # A next step that starts with one of these is yours to do. The rest ("Waiting on...", "Resume shortlisted") is someone else's.
 YOURS = re.compile(r"(send|reply|apply|rebook|book|tell|ask|record|email|call|message|follow up|schedule|prepare|write|confirm|submit|finish|find|"
                    r"update|contact|reach out|thank|share|practi[cs]e|research|read|fix|draft)\b", re.I)
+
+# Steps that need nobody to answer, for weekends. The rest are messages, which wait for a working day.
+ALONE = re.compile(r"(apply|send (the|your|my) application|submit|finish|record|find|prepare|research|read|update|practi[cs]e|draft)\b", re.I)
+WHOM = re.compile(r"^(\w+) (?:him|her|them)\b", re.I)          # "send him the go-ahead": the note's first half said who
 
 
 def load() -> dict:
@@ -75,36 +81,75 @@ def yours(text: str) -> tuple[str, str]:
     return ("", "") if k is None else (parts[k], "; ".join(parts[k + 1:]))
 
 
-def action(day: date) -> dict:
-    """The day's one career action: {"company", "do", "note", "read", "url"}, or {}. Each company takes its turn: the one shown longest
-    ago first, then what's due, then the one in your board's next move, then the furthest along. A company with no next
-    step and no contact yet comes last, with finding someone to write to as its step."""
+def person(contact: str) -> str:
+    """The first name in a contact ("Sam Lee, Hire Co"), or "" when it isn't a person ("Direct application")."""
+    who, comma, _ = contact.partition(",")
+    words = who.split()
+    return words[0] if words and all(w[:1].isupper() for w in words) and (comma or len(words) == 2) else ""
+
+
+def joined(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def action(day: date, news=()) -> dict:
+    """The day's one career action: {"company", "names", "do", "note", "read", "url"}, or {}. Each company takes its turn: the one shown
+    longest ago first, then what's due, then one in today's news (`news`: names), then the one in your board's next move. After
+    those come your own steps, then the quiet ones, then companies with nobody to write to yet; the furthest along first in each.
+
+    Waiting on someone is a step of yours once it's late (2027-01-01: the email skipped a recruiter screen whose date had
+    passed): its date has passed, nothing changed on your board for QUIET days, or the company gives you a reason to write by
+    being in the news. At weekends a step you can do alone comes first, since recruiters are away: applying, or finding
+    someone to write to at a company you haven't contacted. One person looking after several quiet companies gets one message about all of them."""
     b, shown = load(), {}
     try:
         shown = json.loads(SHOWN.read_text())
     except (OSError, ValueError):
         pass
-    got = []
+    lately = (day - timedelta(days=AGAIN)).isoformat()
+    got, quiet = [], {}
     for i, c in enumerate(b.get("companies", [])):
         if c["status"] in ("Closed", "Offer"):
             continue
+        name = c["name"]
+        late, told = bool(c["due"]) and c["due"] <= day.isoformat(), name in news
         do, note = yours(c["next"])
-        if not do and not c["next"] and c["status"] == "Not contacted":
-            do = "Find one person to message"
-        if do:
-            first = c["name"].split(" (")[0]
-            got.append(((shown.get(c["name"], ""), not (c["due"] and c["due"] <= day.isoformat()), first.lower() not in b.get("move", "").lower(),
-                         not c["next"], STAGE.get(c["status"], 3), i), {"company": c["name"], "do": do, "note": note, "read": b["read"], "url": b.get("url", "")}))
-    return min(got, key=lambda x: x[0])[1] if got else {}
+        who = person(c.get("contact", ""))
+        do = WHOM.sub(rf"\1 {who}", do) if who else do
+        kind = 0
+        if not do and c["next"]:
+            still = (day - date.fromisoformat(c["touched"])).days if re.fullmatch(r"\d{4}-\d\d-\d\d", c.get("touched", "")) else 0
+            if not (late or told or still >= QUIET):
+                continue
+            kind = 1
+            do = f"ask {who} for an update" if who else "ask for an update"
+            note = f"{date.fromisoformat(c['due']):%-d %b} came and went" if late else "" if told else f"no change on your board for {still} days"
+            if who and not late and not told:
+                quiet.setdefault(c["contact"], []).append(name)
+        elif not do and c["status"] == "Not contacted":
+            do, kind = "Find one person to message", 2
+        if not do:
+            continue
+        note = "; ".join(x for x in (note, "" if not told else "in the news below" if ALONE.match(do) else "in the news below, so you have a reason to write") if x)
+        seen = shown.get(name, "")
+        key = (day.weekday() >= 5 and not ALONE.match(do), "" if told and seen < lately else seen, not late, not told, name.split(" (")[0].lower() not in b.get("move", "").lower(), kind, STAGE.get(c["status"], 3), i)
+        got.append((key, {"company": name, "names": [name], "do": do, "note": note, "read": b["read"], "url": b.get("url", ""), "contact": c.get("contact", "")}))
+    if not got:
+        return {}
+    best = min(got, key=lambda x: x[0])[1]
+    same = quiet.get(best.pop("contact"), [])
+    if best["company"] in same and len(same) > 1:
+        best |= {"company": joined(same), "names": same, "note": f"no change on your board for {QUIET} days or more"}
+    return best
 
 
-def mark_shown(name: str, day: str) -> None:
+def mark_shown(names: list[str], day: str) -> None:
     try:
         shown = json.loads(SHOWN.read_text())
     except (OSError, ValueError):
         shown = {}
     SHOWN.parent.mkdir(parents=True, exist_ok=True)
-    SHOWN.write_text(json.dumps(shown | {name: day}, indent=1, ensure_ascii=False))
+    SHOWN.write_text(json.dumps(shown | {n: day for n in names}, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":
