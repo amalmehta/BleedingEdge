@@ -1,7 +1,10 @@
-"""The hand-off from GitHub to the cloud task: the day's build, what was sent, and the Mac's copy."""
+"""The daily email's memory on GitHub: packed and encrypted, found again, and brought home to the Mac."""
 import importlib.util
+import io
 import json
 import subprocess
+import tarfile
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -14,106 +17,152 @@ spec.loader.exec_module(r)
 DAY = "2027-01-05"
 
 
-def git(cwd, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
 def put(root, path, value):
     (root / path).parent.mkdir(parents=True, exist_ok=True)
     (root / path).write_text(value if isinstance(value, str) else json.dumps(value))
 
 
+def zipped(blob):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("state.enc", blob)
+    return out.getvalue()
+
+
+def github(artifacts):
+    """A stand-in for `gh api`: the artifact list, newest first, and each one's download."""
+    def api(root, path, limit=120):
+        if "/zip" in path:
+            return zipped(artifacts[int(path.split("/")[-2])]["blob"])
+        return json.dumps({"artifacts": [{"id": i, "expired": a.get("expired", False), "created_at": a.get("at", DAY) + "T14:20:00Z",
+                                          "workflow_run": {"head_branch": a.get("branch", "main")}}
+                                         for i, a in enumerate(artifacts)]}).encode()
+    return api
+
+
+@pytest.fixture(autouse=True)
+def _a_repo_and_a_day(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/radar")
+    monkeypatch.delenv(r.KEY, raising=False)
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    monkeypatch.setattr(r, "today", lambda: DAY)
+
+
+def sent(root, day=DAY, days=20):
+    put(root, r.SEEN, ["2701.00001"])
+    put(root, r.THREAD, {"date": day, "question": "q"})
+    put(root, r.FIRST_SEEN, {"Lab": {"u": day}})
+    for k in range(days):
+        put(root, "%s/2026-12-%02d.json" % (r.DAYS, k + 1), {"date": k})
+    put(root, "%s/%s.json" % (r.DAYS, day), {"date": day})
+
+
+def test_the_memory_opens_only_with_its_key_and_holds_only_the_last_days(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    sent(a)
+    put(a, "data/private/Feedback.csv", "your words")
+    put(a, "site/email.json", {"html": "the private page's link"})
+    blob = r.pack(a, "right key")
+    assert b"2701.00001" not in blob and b"Lab" not in blob
+    assert not r.unpack(blob, "wrong key", b) and not b.exists()
+    assert r.unpack(blob, "right key", b)
+    assert json.loads((b / r.SEEN).read_text()) == ["2701.00001"] and json.loads((b / r.THREAD).read_text())["date"] == DAY
+    assert len(list((b / r.DAYS).glob("*.json"))) == r.KEEP_DAYS and (b / r.DAYS / (DAY + ".json")).exists()
+    assert not (b / "data/private").exists() and not (b / "site").exists()        # never your votes, never the email
+
+
+def test_an_archive_with_any_other_file_in_it_is_refused(tmp_path, monkeypatch):
+    plain = io.BytesIO()
+    with tarfile.open(fileobj=plain, mode="w:gz") as tar:
+        for name in (r.SEEN, "../outside.txt"):
+            info = tarfile.TarInfo(name)
+            info.size = 2
+            tar.addfile(info, io.BytesIO(b"[]"))
+    monkeypatch.setenv(r.KEY, "k")
+    blob = subprocess.run([r.OPENSSL, *r.CIPHER, "-salt"], input=plain.getvalue(), stdout=subprocess.PIPE, check=True).stdout
+    assert not r.unpack(blob, "k", tmp_path / "to")
+    assert not (tmp_path / "outside.txt").exists() and not (tmp_path / "to").exists()
+
+
+def test_the_newest_memory_from_main_that_opens_is_the_one_used(tmp_path):
+    old, new, to = tmp_path / "old", tmp_path / "new", tmp_path / "to"
+    sent(old, "2027-01-04", days=0)
+    sent(new, DAY, days=0)
+    api = github([{"blob": b"not ours", "branch": "someones-pull-request"},
+                  {"blob": r.pack(new, "another key")},
+                  {"blob": r.pack(new, "k"), "expired": True},
+                  {"blob": r.pack(old, "k"), "at": "2027-01-04"}])
+    assert r.stored(tmp_path, "k", to, api) == "2027-01-04"
+    assert json.loads((to / r.THREAD).read_text())["date"] == "2027-01-04"
+    assert r.stored(tmp_path, "k", tmp_path / "none", github([])) == ""
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
 @pytest.fixture
-def repos(tmp_path, monkeypatch):
-    """GitHub (a bare repo) with a main branch, and a clone for each machine: the runner, the cloud and the Mac."""
-    hub = tmp_path / "hub.git"
+def runner(tmp_path):
+    """A runner's checkout of main, with Monday's brief still on its own branch on GitHub."""
+    hub, seed, run = tmp_path / "hub.git", tmp_path / "seed", tmp_path / "runner"
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(hub))
-    seed = tmp_path / "seed"
     git(tmp_path, "clone", "-q", str(hub), str(seed))
     put(seed, ".gitignore", "data/cache/\nsite/\n")
     put(seed, "data/Picks.csv", "date,topic\n2026-12-28,old\n")
     git(seed, "add", "-A"); git(seed, "commit", "-qm", "main"); git(seed, "push", "-q", "origin", "HEAD:main")
-    clones = {}
-    for name in ("runner", "cloud", "mac"):
-        git(tmp_path, "clone", "-q", str(hub), str(tmp_path / name))
-        clones[name] = tmp_path / name
-    monkeypatch.setattr(r, "today", lambda: DAY)
-    return seed, clones
-
-
-def test_a_build_reaches_the_cloud_and_what_it_sent_reaches_the_next_build_and_the_mac(repos, capsys):
-    seed, c = repos
-    # Monday's brief is on its own branch, not merged.
     git(seed, "checkout", "-qb", "amal/brief")
     put(seed, "data/steps/2027-01-04.json", {"pick": "x"})
     put(seed, "data/Picks.csv", "date,topic\n2026-12-28,old\n2027-01-04,new\n")
     git(seed, "add", "-A"); git(seed, "commit", "-qm", "brief"); git(seed, "push", "-q", "origin", "amal/brief")
-    run = c["runner"]
-    git(run, "fetch", "-q", "origin")
-    assert r.restore(run) == 0
-    assert "none yet" in capsys.readouterr().out
-    assert (run / "data/steps/2027-01-04.json").exists() and "new" in (run / "data/Picks.csv").read_text()
-    put(run, "data/cache/example.org/abc.txt", "a fetched page")
-    put(run, "data/cache/latest/first_seen.json", {"Lab": {"u": DAY}})
-    put(run, r.EMAIL, {"date": DAY, "send": True})
-    assert r.pack(run) == 0
-    assert git(run, "status", "--porcelain", "--untracked-files=no") == "M data/Picks.csv"    # its own index is untouched
+    git(tmp_path, "clone", "-q", str(hub), str(run))
+    return run
 
-    cloud = c["cloud"]
-    assert r.open_(cloud) == 0
-    assert capsys.readouterr().out.strip().endswith("READY")
-    assert (cloud / "data/cache/example.org/abc.txt").read_text() == "a fetched page"
-    assert (cloud / "data/steps/2027-01-04.json").exists() and json.loads((cloud / r.EMAIL).read_text())["send"]
-    # The cloud task sends, and `daily sent` writes the memory.
-    put(cloud, r.SEEN, ["2701.00001"])
-    put(cloud, r.THREAD, {"date": DAY, "question": "q"})
-    for k in range(20):
-        put(cloud, "%s/2026-12-%02d.json" % (r.DAYS, k + 1), {"date": k})
-    put(cloud, "%s/%s.json" % (r.DAYS, DAY), {"date": DAY})
-    put(cloud, r.EMAIL, {"date": DAY, "send": True, "html": "the private page's link"})
-    assert r.save(cloud) == 0
-    assert r.read(cloud, r.fetch(cloud, r.SENT), r.EMAIL) is None                      # the sent email isn't published
-    assert r.open_(cloud) == 0 and "ALREADY SENT" in capsys.readouterr().out          # the second run of the morning
 
-    git(run, "clean", "-qfdx"); git(run, "checkout", "-q", ".")                       # tomorrow's runner starts clean
-    assert r.restore(run) == 0
-    assert "last email " + DAY in capsys.readouterr().out
-    assert json.loads((run / r.SEEN).read_text()) == ["2701.00001"]
-    assert json.loads((run / r.FIRST_SEEN).read_text()) == {"Lab": {"u": DAY}}
-    assert len(list((run / r.DAYS).glob("*.json"))) == r.KEEP_DAYS
+def test_a_morning_starts_from_yesterdays_memory_and_mondays_unmerged_files(runner, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv(r.KEY, "k")
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    assert r.restore(runner, github([])) == 0                                   # the very first morning
+    said = capsys.readouterr().out
+    assert "none yet" in said and said.strip().endswith("READY") and out.read_text() == "sent=no\n"
+    assert (runner / "data/steps/2027-01-04.json").exists() and "new" in (runner / "data/Picks.csv").read_text()
 
-    mac = c["mac"]
+    yesterday = tmp_path / "y"
+    sent(yesterday, "2027-01-04", days=0)
+    assert r.restore(runner, github([{"blob": r.pack(yesterday, "k"), "at": "2027-01-04"}])) == 0
+    assert "last email 2027-01-04" in (said := capsys.readouterr().out) and said.strip().endswith("READY")
+    assert json.loads((runner / r.SEEN).read_text()) == ["2701.00001"]
+
+    sent(runner, DAY, days=0)                                                    # the run sends and `daily sent` writes
+    assert r.keep(runner, str(tmp_path / "state.enc")) == 0
+    out.write_text("")
+    assert r.restore(runner, github([{"blob": (tmp_path / "state.enc").read_bytes()}])) == 0      # the morning's second run
+    assert capsys.readouterr().out.strip().endswith("ALREADY SENT: today's email went out in an earlier run")
+    assert out.read_text() == "sent=yes\n"
+
+
+def test_without_the_key_a_morning_stops_rather_than_send_everything_again(runner, capsys):
+    assert r.main(["restore"]) == 1 and r.KEY in capsys.readouterr().out
+
+
+def test_the_mac_adds_githubs_memory_to_its_own_and_loses_nothing(tmp_path, capsys):
+    cloud, mac = tmp_path / "cloud", tmp_path / "mac"
+    sent(cloud, DAY, days=0)
+    put(mac, ".env", "OTHER=1\n%s = k\n" % r.KEY)
     put(mac, r.SEEN, ["2612.00009"])
     put(mac, r.THREAD, {"date": "2027-01-04", "question": "older"})
     put(mac, r.FIRST_SEEN, {"Lab": {"u": "before", "v": "2026-12-30"}})
     put(mac, "%s/2026-11-30.json" % r.DAYS, {"date": "kept"})
-    assert r.home(mac, mac) == 0
+    assert r.home(mac, mac, github([{"blob": r.pack(cloud, "k")}])) == 0
+    assert "brought home from GitHub: " + DAY in capsys.readouterr().out
     assert json.loads((mac / r.SEEN).read_text()) == ["2612.00009", "2701.00001"]
     assert json.loads((mac / r.THREAD).read_text())["question"] == "q"
     assert json.loads((mac / r.FIRST_SEEN).read_text()) == {"Lab": {"u": "before", "v": "2026-12-30"}}
     assert (mac / r.DAYS / "2026-11-30.json").exists() and (mac / r.DAYS / (DAY + ".json")).exists()
-
-
-def test_the_cloud_task_is_told_when_there_is_no_build_for_today(repos, capsys, monkeypatch):
-    _, c = repos
-    assert r.open_(c["cloud"]) == 3 and "NO BUILD" in capsys.readouterr().out
-    run = c["runner"]
-    r.restore(run)
-    put(run, r.EMAIL, {"date": DAY, "send": False})
-    r.pack(run)
-    capsys.readouterr()
-    monkeypatch.setattr(r, "today", lambda: "2027-01-06")
-    assert r.open_(c["cloud"]) == 3 and "STALE: the newest build is for " + DAY in capsys.readouterr().out
-    assert not (c["cloud"] / r.EMAIL).exists()                 # yesterday's email is never laid down
-    assert r.main(["built"]) in (0, 1)
-
-
-def test_an_email_for_another_day_is_never_published(repos, capsys):
-    _, c = repos
-    run = c["runner"]
-    r.restore(run)
-    put(run, r.EMAIL, {"date": "2027-01-04", "send": True})
-    with pytest.raises(RuntimeError):
-        r.pack(run)
-    assert r.fetch(run, r.BUILD) == ""
+    # An older memory never takes the Mac back, and a Mac without the key only says so.
+    put(mac, r.THREAD, {"date": "2027-01-09", "question": "the Mac sent this one"})
+    r.home(mac, mac, github([{"blob": r.pack(cloud, "k")}]))
+    assert json.loads((mac / r.THREAD).read_text())["date"] == "2027-01-09"
+    (mac / ".env").unlink()
+    assert r.home(mac, mac, github([])) == 0 and "no " + r.KEY in capsys.readouterr().out
