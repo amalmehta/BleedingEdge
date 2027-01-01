@@ -14,6 +14,39 @@ This file tells the daily task how to write the words that pull you into the ema
 
 After `daily compose` says `send: true`, and before sending. On a quiet day (`send: false`) skip this file.
 
+## Which parts today needs
+
+This file is long, and most days need half of it. Look at the draft first, then skip what doesn't apply:
+
+- **`step` is empty** (Saturday to Monday): skip "Today's task in one line" and "The bet", and write no `today`, `question`, `choices`, `how`, `done` or `next`.
+- **`yesterday` is empty**: skip "Yesterday's answer".
+- **`papers` is empty** (most weekends): skip "The other papers", and write no `skip`.
+- **`figures` is empty**: write no `figure` or `caption`.
+- **`news` is empty**: skip "In the news".
+- **You wrote an insight**: leave out the story's `teaser`, which is only used without one.
+
+Every limit in one place (the script's own, checked by a test):
+
+| Part | At most | Numbers |
+|---|---|---|
+| the insight's `point` | 60 characters | 0 |
+| the insight's `text` | 25 words | 1 |
+| the story's `headline` | 80 characters | 0 |
+| `teaser` | 90 characters | 0 |
+| each `sketch` step | 5 words | 0 |
+| a paragraph's `label` | 4 words | 0 |
+| a story paragraph | 45 words | 2 |
+| `caption` | 35 words | 1 |
+| `today` | 55 characters | 1 |
+| `question` | 30 words | 1 |
+| each of `choices` | 6 words | 1 |
+| `how` | 30 words | 3 |
+| `done` | 30 words | 2 |
+| `next` | 25 words | 1 |
+| the answer's `why` | 40 words | 2 |
+| each of `titles` | 55 characters | 1 |
+| each of `lines` | 25 words | 1 |
+
 ## What to read
 
 `site/email.json`, the `draft` part:
@@ -41,7 +74,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "story": {
     "paper": "<arXiv id, \"move\", or an update's id>",
     "headline": "<the idea, in plain words, no numbers>",
-    "teaser": "<the inbox preview line, no numbers>",
+    "teaser": "<only without an insight: the inbox preview line, no numbers>",
     "sketch": ["<step>", "<step>", "<step>"],
     "figure": 0,
     "caption": "<what the figure shows, in plain words>",
@@ -74,17 +107,17 @@ You said: "at first glance, i should gain an important insight about the day." T
 - **from**: the id of what it rests on: the story's `paper`, or an update, news story or paper with a line that's shown in this email. Use only that item's own text. For an update that's its title, summary and `opening`, or its `page` when it's also the story; for a move, `story_paper`'s abstract and `source`.
 - **Never tell it twice** (2026-12-29). When it rests on an update, news story or paper listed below, that item's title and line must add something else: another finding, the catch, how it was measured or what to try. Don't repeat the insight's number or its finding there. The story may repeat the number when the reader needs both sides of a comparison: "28.6% of replays, against 1.1% from ordinary moments" means something, and either number alone doesn't.
 - Say whose claim it is when it's a claim, and keep qualifiers ("some", "early tests"). If the day is thin, give the most useful small thing plainly. Never inflate it.
-- With an insight, the story's `teaser` is only a fallback.
+- With an insight, write no `teaser` for the story: the insight's `text` is the preview line.
 - On a Monday, the draft's `week` is the card about the week ahead, which the script adds under your insight (2026-12-29). Write none of it, and don't repeat its insight or its moves: today's insight must be about something else.
 
 ### The story
 
 - **One subject per email.** When `story_paper` is a move, write `"paper": "move"` and tell the story of the move from today's `angle`, so the story sets up the step below it. The four days share one move, so don't retell yesterday's story: Tuesday is why to start now, Wednesday and Thursday are what another source adds, Friday is what would prove it wrong. Say who claims what ("Hamel Husain's audit found…").
 - **Which paper.** On step days with a `story_paper`, it must be that paper. On other days, and on step days without one, applied AI comes first (2026-12-26): pick the update in `story_updates` an applied AI engineer would most want explained, meaning something they could use, or an idea or finding that changes how they'd build. A year-in-review, a complaint thread, a licence argument or a small version bump isn't one. If no update clears that bar, pick the one paper in `papers` a research engineer in RL and robot learning would most want explained: a new idea over a new benchmark score. If neither has one, leave `story` out.
-- **A story about an update**: `"paper"` is the update's id. Use only its title, summary and `page`; the page is someone's own claim, so say who says it ("Anthropic says…"). There's no figure, so a sketch helps. Put other posts on the same news in `"also": ["<id>"]` inside the story, and don't list the update again under `updates`.
+- **A story about an update**: `"paper"` is the update's id. Use only its title, summary and `page`; the page is someone's own claim, so say who says it ("Anthropic says…"). Put other posts on the same news in `"also": ["<id>"]` inside the story, and don't list the update again under `updates`.
 - **headline**, at most 80 characters, with no numbers at all. It's the big line on top of the story, and the subject only when the insight has no `point`. Say the idea, or the puzzle the paper solves, in words anyone in the field would get. Good: "Why a robot hand has to imagine where the object will be". Bad: "DexLaWAM reaches 42.7% on DexJoCo".
-- **teaser**, at most 90 characters, no numbers. The grey preview line in the inbox, so it adds to the headline rather than repeating it. On step days, point at the bet: "today: guess which part DexLaWAM can't do without". With no bet, point at the task.
-- **sketch** (since 2026-12-31 it is drawn under the insight in the email and on the page, when both come from the same source, so it must make sense beside the insight without the story): the idea as 2 to 4 short steps, at most 5 words each and no numbers, drawn as boxes joined by arrows. Good: "Gather experience" → "Write rules" → "Turn rules into habits". Use it when the idea is a sequence or a cause and effect; leave it out when it isn't. It matters most when there's no figure.
+- **teaser**, only on a day without an insight, at most 90 characters, no numbers. The grey preview line in the inbox, so it adds to the headline rather than repeating it. On step days, point at the bet: "today: guess which part DexLaWAM can't do without". With no bet, point at the task.
+- **sketch** (since 2026-12-31 it is drawn under the insight in the email and on the page, when both come from the same source, so it must make sense beside the insight without the story): the idea as 2 to 4 short steps, at most 5 words each and no numbers, drawn as boxes joined by arrows. Good: "Gather experience" → "Write rules" → "Turn rules into habits". Use it when the idea is a sequence or a cause and effect; leave it out when it isn't. **It must show why the insight is true** (2027-01-01): someone who reads only the steps gets the cause and its effect. A comparison ("the new model did it, the old one didn't") isn't a sequence, and neither is the order things happened in a test: "Team asks for user data" → "Agent builds the tracking" → "Agent asks for privacy review" explained nothing. When unsure, leave it out.
 - **figure**: the position (0 for the first) of one of the paper's figures in `figures`. Choose the one that shows the idea: an overview or teaser figure, not a results table. Leave it out if none helps or the list is empty.
 - **caption**, at most 35 words and at most one number, required with a figure. Say what the figure shows in plain words, using the paper's caption as the source. Don't copy its jargon.
 - **paragraphs**: 1 or 2 (2026-12-31; "easier to read"), each at most 45 words with at most 2 numbers. With a `sketch`, don't retell its steps in the first one. An optional `label` of up to 4 words, such as "The idea", "Why you'd care", "The catch", with no numbers in it. It says what its paragraph is about, and never repeats one of the email's own headings, such as "Today's step" or "Yesterday's bet": the last paragraph could be "The catch".
@@ -99,6 +132,7 @@ A rehearsed story said "A guard that stops you all day gets turned off". Its sou
 
 - **support**, for the insight's `text` and each story paragraph: one entry per sentence, in order. Each is copied exactly from the source, at least 4 words, only as long as it needs to be; join two places with "...". The reader never sees it.
 - The source is the same one the part's numbers are checked against: the paper's title, abstract and `source`, an update's title, summary and `page` (for the insight, its `opening`), or today's step piece.
+- **When a source disagrees with itself**, use its weaker claim: "mostly refused", not "never did it".
 - **Find the words first, then write the sentence from them.** If you can't find words that say it, the sentence is yours, not the source's: cut it, or say only what the source does. Don't attach words that are merely on the same topic.
 - A sentence about today's step rests on the step piece's words. For a move, `story_paper`'s title, `abstract` and `source` all count.
 - **Advice** has no source to quote. For a sentence that only tells the reader to do something ("Test it on your own agent."), write `"advice"` as its entry: at most one per part, with no number and no claim in it. "It's one benchmark, so test it" makes a claim, so split it in two.
@@ -143,7 +177,7 @@ When the piece has you read something:
   - **Your areas first** (2026-12-31): each update lists its `focus`. Choose one about agents, evals, post-training or serving over one that only names a model or a company, when it's readable. Take a story about a company's conduct, whichever company it is, only when it changes what you'd do: your data, your costs, a tool you use. A new model is always worth a place.
   - **The day's most discussed post** (2026-12-28): if you leave out the Hacker News post with the most points and it has 1,000 or more, the script adds it at the end by itself, with a link to the discussion. Don't put that post in another's `also`: its headline would be lost, so the script takes it out and shows it by itself. Don't choose a post only because it's popular, or avoid one because it's about Anthropic. If it has only `comments`, write its line from them, as below, under its id in `lines`; it doesn't have to be in `updates`. If it has an `opening`, you can write its line too.
   - **From the comments** (2026-12-28): a post with `comments` has a page nobody could read. Use them to say what the headline is about, in a line that says it comes from commenters: "Commenters say this looks like one badly worded instruction in an add-on, not a ban." Report what several say, or what one explains with specifics ("One commenter says…"), and any doubt about the headline. Never state it as fact, repeat insults, or name a commenter. The script drops a line that doesn't mention the comments, and an insight that rests on one. If the comments explain nothing, write no line.
-  - **Earlier ones** (`earlier`, 2026-12-28): choose one over a new update when it's plainly more useful to you: something to run, a new model, a finding. The email shows its date, so don't write the line as if it happened today. The first update should be new when a good one is.
+  - **Earlier ones** (`earlier`, 2026-12-28): choose one over a new update when it's plainly more useful to you: something to run, a new model, a finding. The email shows its date beside the source, so don't write the line as if it happened today. The first update should be new when a good one is.
   - **tag**: `Try` (something to run or upgrade), `Read` (worth the time to read), `Know` (news to be aware of).
   - **also**: ids of other posts about the same news, so one launch never takes two places. The one exception is the day's most discussed post, which always stands by itself; choose at most one other post on its news, and only if it gives the reader something to do or the company's own account.
 - **lines** for updates use the update's id (it starts with "r"), at most 25 words (aim for 20) and at most one number. A model's name ("Qwen3-32B") doesn't count as a number, nor does "Qwen Image 3.5". Say what changed and what an applied AI engineer could do with it this week, using only the update's title, summary and `opening`. **Every update you choose gets a line when it has a summary or an opening** (2026-12-27): three bare headlines gave no reason to click. Lead with the finding or what it does, not "This post looks at…". Say whose claim it is when it's a claim ("Epoch AI finds…", "its authors say…"), and say so when they sell what they recommend ("E2B, which sells Firecracker sandboxes, says…"). Between two equally useful updates, choose the one you can explain. Never write that people are reading it, or that the title doesn't say more; the script drops those lines. An update with neither gets no line rather than a guess.
@@ -196,7 +230,16 @@ It keeps a part only if:
 - the headline, titles, question and answer read at grade 12 or below, the insight and story paragraphs at 10;
 - the answer's choice is one of yesterday's options, and its numbers appear in yesterday's paper.
 
-It prints what it dropped and why. If the insight, `today`, any part of the story, the question, a title or a line was dropped, fix it and rerun once. A line starting `fix` names a part that is kept although it runs long or reads hard: nothing is lost, but shorten or simplify it in the same rerun. A line starting `unsupported` names a sentence whose source words are missing or aren't in the source: nothing is dropped for it, so cut or reword that sentence in the same rerun. If any are still there after it, delete those sentences and rerun a last time. A line starting `hard word` names an insider term and plainer words for it: nothing is dropped, so in the same rerun use the plainer words, or keep the term only if the same sentence explains it. A line starting `hint` names a choice of today's bet that yesterday's answer already mentions: nothing is dropped for it either, so in the same rerun change the choice, the bet or `why`, unless the shared word gives nothing away. If it says papers are new since your draft (arXiv can refuse one run and answer the next), read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun. If your fix itself got something dropped, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
+It prints what it dropped and why. Fix everything it names in one go, then rerun once:
+
+- `dropped`: the part is gone. Fix it if it's the insight, `today`, the question, a title, a line or any part of the story.
+- `fix`: kept, but it runs long or reads hard. Shorten or simplify it. If it's the only thing printed and the part reads well, leave it and send.
+- `unsupported`: kept, but that sentence's source words are missing or aren't in the source. Cut or reword the sentence. If it's still there after the rerun, delete the sentence and rerun a last time.
+- `hard word`: kept. Use the plainer words it gives, or keep the term only if the same sentence explains it.
+- `hint`: kept, but yesterday's answer already mentions a choice of today's bet. Change the choice, the bet or `why`, unless the shared word gives nothing away.
+- papers new since your draft (arXiv can refuse one run and answer the next): read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun.
+
+If your fix itself got something dropped, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
 
 What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, an answer that hints at today's bet in other words, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 

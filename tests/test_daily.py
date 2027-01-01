@@ -1250,6 +1250,23 @@ def test_no_colour_in_the_email_is_louder_than_another():
         assert max(map(light, cs)) - min(map(light, cs)) < .06 and max(map(spread, cs)) <= most, cs
 
 
+def test_a_story_from_earlier_in_the_week_shows_its_date_and_follows_todays():
+    """2027-01-01: a rehearsed Saturday email had a story from 27 December among its main points, with no date."""
+    up = [{"id": i, "url": f"https://a.example/{i}", "title": f"Story {i} has a full headline", "source": "Lab"} for i in "ab"]
+    up[0] |= {"earlier": True, "published": "2026-12-27"}
+    lines = {"a": "It found a thing.", "b": "It found another."}
+    assert [r["id"] for r in daily.news_order(up, [], lines)] == ["b", "a"]
+    h = daily.as_blocks(date(2027, 1, 2), {}, "", [], "", "", {"lines": lines}, {}, up, up)
+    assert h.count("from 27 Dec") == 1 and "Lab · from 27 Dec" in h
+
+
+def test_the_writers_table_of_limits_is_the_scripts():
+    rules = (daily.br.ROOT / "prompts" / "DailyHooks.md").read_text()
+    got = [(int(n), unit, int(most)) for n, unit, most in re.findall(r"^\| [^|]+ \| (\d+) (characters|words) \| (\d+) \|$", rules, re.M)]
+    chars = ("point", "today", "headline", "teaser", "title")
+    assert sorted(got) == sorted((n, "characters" if k in chars else "words", daily.MAX_NUMBERS[k]) for k, n in daily.LIMITS.items())
+
+
 def test_the_page_lists_its_news_in_the_emails_order(paths, monkeypatch):
     monkeypatch.setattr(daily, "new_news", lambda day, fetch: [story(i, t) for i, t in enumerate(("Acme buys a chip maker", "Banks test voice agents", "Coder startup hires judges"))])
     first = story(2, "x")["id"]
