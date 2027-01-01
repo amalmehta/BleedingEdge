@@ -1173,6 +1173,7 @@ BODY = "margin:12px 0 0;font-size:17px;line-height:1.5"
 SMALL = f"font-size:15px;color:{MUTED}"
 LINK = f"color:{ACCENT};text-decoration:none"
 SOON = 7                                        # a deadline this many days away is one of the day's main points (invented)
+POINTS = 3                                      # main points on a day with no task: more news fills the places (invented)
 ROWS = 3                                        # headlines a block shows; the rest are on today's page
 
 
@@ -1448,7 +1449,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
 def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), shown=(), strip=(), news=(), stories=(), ask="", missed=(),
               unmade="", week=None, preview="") -> str:
     """The email you see. First the day's main points, one headline each in its kind's colour (`band`): what to learn, what
-    to do, the top story, and a deadline once it's a week away. Under them the detail, which never repeats the lesson or the
+    to do, the top story (more of them on a day with no task), and a deadline once it's a week away. Under them the detail, which never repeats the lesson or the
     task (2027-01-01). The story, "Done when", the choices and each update's explanation are one tap away on the page."""
     e, ea = (lambda v: html.escape(v, quote=False)), html.escape
     story, lines, titles = hooks.get("story"), hooks.get("lines", {}), hooks.get("titles", {})
@@ -1463,7 +1464,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         # On a step day the sketch would say the task again, which is numbered just below.
         why = ([para(hooks["insight"], 0)] if point and hooks.get("insight") else []) + ([flow(diagram(hooks))] if diagram(hooks) and not step else []) \
             + ([link(at, "Source")] if at else [])
-        B += block("Learn", why, title="Why") if why else []
+        B += block("Learn", why, title="Learn: why") if why else []
     if week:
         # The project first, by its short name and plain words, then the week's insight (2026-12-31): the move's own
         # wording ("count the out-of-scope actions it still approves") is for the brief.
@@ -1475,7 +1476,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                 + [link(m["url"], "Open " + urlparse(m["url"]).netloc.removeprefix("www."))]
                 + ([f'<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE};font-size:18px;font-weight:600;line-height:1.35">{e(said)}</p>', *idea] if said else [])
                 + ([f'<p style="{BODY};{SMALL}">This week\'s brief has one more project idea.</p>'] if len(week["moves"]) > 1 else [])) if m else idea
-        B += block("This week", body, title="About the project" if m else "") if body else []
+        B += block("This week", body, title="This week: the project" if m else "") if body else []
     if step:
         label = named.get(steps.get("pick", ""), steps.get("pick", ""))
         how = hooks.get("how") or (task_and_done(step)[0] if makes(step) else step)
@@ -1486,7 +1487,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
                    + ([f'<p style="{BODY}"><b>Guess first:</b> {e(hooks["question"])}</p>'] if hooks.get("question") else [])
                    + ([link(at, "Open " + urlparse(at).netloc.removeprefix("www."))] if at.startswith("https://") else [])
                    + ([f'<p style="{BODY}"><b>{e(ask)}</b></p>'] if ask else []),
-                   f"day {k} of {len(strip)}" if k else "", "How")
+                   f"day {k} of {len(strip)}" if k else "", "Do: how")
     # Those the email explains come first, as on the page, then your focus areas in their order (2026-12-31).
     said = lambda r: " · ".join(x for x in (area(r)[1], r["source"]) if x) + (" · we couldn't open the page" if r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"])
                                                                         and not (r.get("summary") or r.get("opening"))) else "")
@@ -1497,16 +1498,22 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         told = [*told[:ROWS - 1], loud]
     if told:
         total = len(releases) + len(news)
-        top.append(("News", told[0]["title"], "", "", told[0]["url"]))
-        # Only the first says what happened (2026-12-31), and one whose headline is just a name.
-        B += block("News", rows([(r["url"], r["title"], said(r), lines.get(r["id"], "") if k == 0 or bare(r["title"]) else "") for k, r in enumerate(told)], total, site), str(total))
+        # Weekends have no task, so the next stories take its place (2027-01-01): a second good one was two screens down.
+        soon = sum(r["days"] <= SOON for r in due)
+        room = 1 if step or week else max(1, POINTS - len(top) - soon)
+        leads = [told[0], *[r for r in told[1:ROWS] if lines.get(r["id"]) and not bare(r["title"])][:room - 1]]
+        told = [*leads, *(r for r in told if r not in leads)]
+        top += [("News", r["title"], "", "", r["url"]) for r in leads]
+        # Only main points say what happened (2026-12-31), and one whose headline is just a name.
+        B += block("News", rows([(r["url"], r["title"], said(r), lines.get(r["id"], "") if k < len(leads) or bare(r["title"]) else "") for k, r in enumerate(told)], total, site),
+                   str(total) if total > ROWS else "")
     new = [(t, p) for t, ps in papers.items() for p in ps if not story or p["id"] != story["paper"]]
     new = sorted((x for x in new if x[1]["id"] not in hooks.get("skip", [])), key=lambda x: x[1]["id"] not in lines)
     if new:
         if not top:                                                  # nothing else today: the first paper is the main point
             top.append(("New papers", titles.get(new[0][1]["id"]) or new[0][1]["title"], "", "", new[0][1]["url"]))
         total = sum(len(ps) for ps in papers.values()) - any(story and p["id"] == story["paper"] for ps in papers.values() for p in ps)
-        B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site), str(total))
+        B += block("New papers", rows([(p["url"], titles.get(p["id"]) or p["title"], (lambda n: n[:1].upper() + n[1:])(named.get(t, t))) for t, p in new], total, site), str(total) if total > ROWS else "")
     far = []
     for r in due:
         name, left = re.sub(ONLY_FOR, "", r["name"]), f"{r['days']} day{'s' if r['days'] != 1 else ''} left"
