@@ -81,6 +81,6 @@ def test_the_tally_counts_moves_already_asked_about_and_only_a_yes(tmp_path):
     weeks(tmp_path, "2026-12-21", "2026-12-28")
     assert feedback.tally(date(2026, 12, 25)) == ""
     feedback.did("2026-12-26", "m1", "yes")
-    assert feedback.tally(date(2027, 1, 1)) == "1 of 1 move done so far"
+    assert feedback.tally(date(2027, 1, 1)) == "1 of 1 project done so far"
     feedback.did("2027-01-02", "m2", "partly")
-    assert feedback.tally(date(2027, 1, 8)) == "1 of 2 moves done so far"
+    assert feedback.tally(date(2027, 1, 8)) == "1 of 2 projects done so far"

@@ -940,6 +940,9 @@ def limited_to(r: dict) -> str:
     return next((who for link, who in br.openings(text) if link.endswith(f"]({r['url']})")), "")
 
 
+ONLY_FOR = r" \((only for [^()]*)\)$"            # who a deadline is limited to, at the end of its name
+
+
 def deadlines(day: date) -> list[dict]:
     """The deadlines due a reminder today. One limited to a group says so in its name, so the email, its
     subject and the Today page all do."""
@@ -1471,7 +1474,7 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         B += block("Deadlines", [
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0"><tr><td width="120" style="padding:6px 14px 6px 0;'
             f'font-size:28px;font-weight:700;line-height:1.2;white-space:nowrap;color:{HUES["Deadlines"][1]}">{r["days"]} day{"s" if r["days"] != 1 else ""}</td><td style="padding:6px 0;line-height:1.35">'
-            f'<a href="{ea(r["url"])}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{e(r["name"])}</a><br><span style="{SMALL}">by {_short(r["deadline"])}</span></td></tr></table>'
+            f'<a href="{ea(r["url"])}" style="color:{INK};font-size:18px;font-weight:600;text-decoration:none">{e(re.sub(ONLY_FOR, "", r["name"]))}</a><br><span style="{SMALL}">by {_short(r["deadline"])}{e("".join(f", {m}" for m in re.findall(ONLY_FOR, r["name"])))}</span></td></tr></table>'
             for r in due])
     ans = hooks.get("answer")
     if ans:
@@ -1561,12 +1564,12 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
     subject = f"BleedingEdge: {written or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""
     rec = record()[0]
-    caveat = f"Flags are long shots: {rec['took_off']} of {rec['flagged']} took off in the backtest."
+    caveat = f"Most robotics topics we flag never take off: {rec['took_off']} of {rec['flagged']} did when we tested this on past years."
     # The last step of a move asks whether you did it (2026-12-26); your reply is the only record of that.
     ask = ""
     if step and steps.get("kind") == "move" and part and part[0] == part[1]:
         so_far = fb.tally(day)
-        ask = ASK + (f" ({so_far}.)" if so_far else "")
+        ask = ASK + (f" ({so_far}.)" if so_far and not so_far.startswith("0 ") else "")      # "0 of 1" reads as a telling-off (2026-12-31)
     strip = week_strip(steps, day) if step else ()
     text = as_text(day, pick, papers, step, due, site, caveat, parts, kept,
                             part, steps, listed, shown, title, trends(day), strip, news, stories, ask, missed, no_brief(day), week)
