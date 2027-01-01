@@ -10,8 +10,6 @@ on:
     # A second try, which does nothing when the first one published today's build.
     - cron: "40 13 * * *"
   workflow_dispatch:
-  push:
-    branches: ["amal/automatic-sending-*"]    # TEMPORARY, for the first test run: removed before merging
 
 permissions:
   contents: write          # to replace the branch daily/build; nothing else
