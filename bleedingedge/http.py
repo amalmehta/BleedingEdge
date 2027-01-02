@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "cache"
 
 # Seconds between calls to each host: arXiv asks for 3 s; GitHub search allows 30 a minute.
-DELAYS = {"export.arxiv.org": 3.5, "api.github.com": 2.2, "hn.algolia.com": 0.3}
+DELAYS = {"export.arxiv.org": 3.5, "api.github.com": 2.2, "hn.algolia.com": 0.3, "boards-api.greenhouse.io": 0.3}
 OFFLINE = 75      # exit code for "no internet"; scripts/morning.py waits and tries again on it
 _last_call: dict[str, float] = {}
 _github_token: str | None = None
