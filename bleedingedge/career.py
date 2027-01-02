@@ -15,6 +15,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from .http import ROOT
+from .jobs import wants
 
 BOARD = ROOT / "data" / "private" / "Board.json"
 SHOWN = ROOT / "data" / "private" / "CareerShown.json"        # company -> the last day its action was in a sent email
@@ -151,24 +152,24 @@ def action(day: date, news=(), jobs=()) -> dict:
 
 
 def opening(day: date, jobs: list[dict], b: dict, shown: dict) -> dict:
-    """The opening worth a day's step, or {}: never one you've been shown, one at a company on your board first. A company you're
-    already talking to is left out, since applying around the person helping you can hurt. Others get a turn every EVERY days."""
+    """The opening worth a day's step, or {}: never one you've been shown, one that doesn't ask for more years than you have first, then one at a company on your board. A company you're
+    already talking to is left out, since applying around the person helping you can hurt. Others, and those that ask for more, get a turn every EVERY days."""
     names, status = watch(), {c["name"]: c for c in b.get("companies", [])}
     closed = [c["name"].split(" (")[0].lower() for c in status.values()]
     wait = (day - timedelta(days=EVERY)).isoformat() < max((d for n, d in shown.items() if n.startswith("job:")), default="")
     got = []
     for i, j in enumerate(jobs):
         mine = company(j["company"], names)
-        if f"job:{j['url']}" in shown or (not mine and (wait or j["company"].lower() in closed)) \
+        if f"job:{j['url']}" in shown or (wait and (not mine or j.get("stretch"))) or (not mine and j["company"].lower() in closed) \
                 or mine and (status[mine]["status"] != "Not contacted" or person(status[mine].get("contact", ""))):
             continue
-        got.append((not mine, i, mine, j))
+        got.append((bool(j.get("stretch")), not mine, i, mine, j))
     if not got:
         return {}
-    _, _, mine, j = min(got, key=lambda x: x[:2])
-    when, place = f"{date.fromisoformat(j['posted']):%-d %b}", re.split(r"\s*[;|]\s*", j["place"])[0]
-    return {"company": j["company"], "names": [f"job:{j['url']}"] + ([mine] if mine else []), "do": f"Apply for {j['title']}", "job": True,
-            "note": " · ".join(x for x in (f"new opening, {when}", place) if x), "read": day.isoformat(), "url": j["url"]}
+    *_, mine, j = min(got, key=lambda x: x[:3])
+    when, place = f"{date.fromisoformat(j['posted']):%-d %b}", re.sub(r"\s*\(HQ\)", "", j.get("spot") or j["place"])
+    return {"company": j["company"], "names": [f"job:{j['url']}"] + ([mine] if mine else []), "do": f"Apply for {j['title']}", "job": True, "checked": j.get("asks") is not None,
+            "note": " · ".join(x for x in (f"new opening, {when}", place, wants(j.get("asks"))) if x), "read": day.isoformat(), "url": j["url"]}
 
 
 def mark_shown(names: list[str], day: str) -> None:

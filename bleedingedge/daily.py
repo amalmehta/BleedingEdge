@@ -1394,7 +1394,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
         T += ["In this email: " + " · ".join(contents)]
     if act:
         T += ["", "TODAY'S CAREER STEP", f"{act['company']}: {act['do'][:1].lower() + act['do'][1:]}" + (f" ({act['note']})" if act["note"] else ""),
-              ("Read the posting first: only its title was checked" if act.get("job") else f"From your board, {_short(act['read'])}") + (f"\n  {act['url']}" if act["url"] else ""), ""]
+              (("Read the posting first: only its years and degree were checked" if act.get("checked") else "Read the posting first: only its title was checked") if act.get("job") else f"From your board, {_short(act['read'])}") + (f"\n  {act['url']}" if act["url"] else ""), ""]
     if week:
         T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
         for k, m in enumerate(week["moves"]):

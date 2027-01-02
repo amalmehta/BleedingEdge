@@ -162,3 +162,50 @@ def test_feeds_are_read_side_by_side_and_one_failure_stays_its_own():
     assert (give("a"), give("b"), give("later")) == ("A", "B", "LATER")
     with pytest.raises(OSError):
         give("bad")
+
+
+def test_a_posting_is_read_for_what_it_needs_and_not_for_what_it_would_like():
+    for said, years, degree in (
+            ("<li>PhD degree in Computer Science, or an equivalent amount of research, with 5+ years of experience</li>", 5, "a PhD or similar experience"),
+            ("<li>3+ years of experience in industry or as part of a PhD.</li><li>You have an M.Sc. or Ph.D. in Mathematics</li>", 3, "a master's"),
+            ("<li>A BS with 3-5 years of relevant experience, or an MS with 1-3 years, or a PhD, in Robotics</li>", 3, ""),
+            ("&lt;li&gt;Five years of experience with C++&lt;/li&gt;", 5, ""),
+            ("<h3>Requirements</h3><li>Strong Python</li><h3>Nice to have</h3><li>8+ years of experience</li><li>PhD in Robotics</li>", None, ""),
+            ("<li>Master’s degree in Computer Science and 3+ years of experience</li>", 3, "a master's"),
+            ("<li>Advanced degree (MS or PhD) in Robotics</li><p>Minimum education: Bachelor’s degree or similar</p>", None, ""),
+            ("<li>7+ years of experience preferred</li><p>We have shipped robots for 10 years.</p>", None, "")):
+        a = jobs.asks(said)
+        assert (a["years"], a["degree"]) == (years, degree), said
+    assert jobs.asks("<p>Applicants must be a U.S. citizen.</p>")["citizen"] and not jobs.asks("<p>We hire without regard to citizenship.</p>")["citizen"]
+    assert jobs.wants({"years": 3, "degree": "a master's", "citizen": False}) == "asks for 3+ years and a master's" and jobs.wants(None) == ""
+
+
+def test_roles_asking_for_more_years_than_you_have_go_last():
+    def get(url):
+        if url.endswith("/jobs/1") or url.endswith("/jobs/2"):
+            return json.dumps({"content": f"<li>{6 if url.endswith('1') else 3}+ years of experience</li>"})
+        if url != jobs.URLS["greenhouse"].format(next(b["board"] for b in jobs.boards() if b["system"] == "greenhouse")):
+            raise OSError("down")
+        return json.dumps({"jobs": [{"id": n, "title": t, "absolute_url": f"https://g.example/{n}", "first_published": "2027-01-02T00:00:00Z"}
+                                    for n, t in ((1, "Robot Learning Engineer"), (2, "ML Engineer"), (3, "Simulation Engineer"))]})
+    def order():
+        return [j["url"][-1] for j in jobs.openings(DAY, get)]
+    got = jobs.openings(DAY, get)
+    assert order() == ["2", "3", "1"] and got[1]["asks"] is None and "said" not in got[0]      # an unread posting still counts
+    jobs.PREFS.parent.mkdir(parents=True, exist_ok=True)
+    jobs.PREFS.write_text('{"years": 8}')
+    assert order()[0] == "1"
+    jobs.PREFS.write_text('{"years": 2}')
+    assert order()[0] == "3"
+    jobs.PREFS.write_text('{"near": ["Boston"]}')
+    many = lambda url: json.dumps({"jobs": [{"id": 1, "title": "ML Engineer", "absolute_url": "https://g.example/1", "location": {"name": "Austin; Boston, MA"}, "first_published": "2027-01-02T00:00:00Z"}]})
+    assert jobs.openings(DAY, lambda u: many(u) if "greenhouse" in u else "[]")[0]["spot"] == "Boston, MA"
+
+
+def test_a_role_that_asks_for_more_waits_even_at_a_company_on_your_board():
+    board({"name": "Cog", "status": "Not contacted"})
+    both = [opening("Acme") | {"asks": {"years": 2, "degree": "", "citizen": False}}, opening("Cog") | {"stretch": True, "asks": {"years": 7, "degree": "", "citizen": False}}]
+    x = career.action(DAY, (), both)
+    assert x["company"] == "Acme" and x["note"].endswith("asks for 2+ years") and x["checked"]
+    career.mark_shown(x["names"], DAY.isoformat())
+    assert career.action(date(2027, 1, 6), (), both)["do"] == "Find one person to message"
