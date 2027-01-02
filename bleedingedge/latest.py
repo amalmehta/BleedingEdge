@@ -35,6 +35,7 @@ import html
 import json
 import re
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -51,6 +52,7 @@ FIRST_SEEN = CACHE / "latest" / "first_seen.json"     # sitemap URL -> the day i
 FRESH = 6 * 3600                                      # feeds are fetched again after 6 hours (seconds)
 MIN_POINTS = 150                                      # Hacker News points to count (invented)
 FIT_POINTS = 60                                       # the same for a story about a focus area, not only a model (invented; see `items`)
+READERS = 6                                           # feeds read at once (invented)
 DAYS = 2                                              # the daily email looks this far back
 KIND_ORDER = {"lab": 0, "tool": 1, "press": 2, "forum": 3, "person": 4}      # what `items` reads; "news" has its own section
 KIND_LABEL = {"lab": "lab", "tool": "release", "press": "robotics news", "forum": "Hacker News", "person": "worth reading", "news": "news"}
@@ -229,6 +231,25 @@ def untracked(url: str) -> str:
     return url if len(keep) == len(query.split("&")) else head + ("?" + "&".join(keep) if keep else "") + h + anchor
 
 
+def together(urls: list[str], get=fetch):
+    """A `get` that has read these pages side by side already, and gives each one's text or its error. One at a time, 30 release feeds used up
+    the daily email's 80 seconds (2027-01-01), and whatever came after them was never read."""
+    def read(u: str):
+        try:
+            return get(u)
+        except Exception as e:
+            return e
+    with ThreadPoolExecutor(READERS) as pool:
+        got = dict(zip(urls, pool.map(read, urls)))
+
+    def give(u: str) -> str:
+        x = got[u] if u in got else get(u)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    return give
+
+
 def items(day: date, days: int = DAYS, get=fetch, log=print, names=(), tools=()) -> tuple[list[dict], list[str]]:
     """Every profile-relevant item published in the `days` days up to `day`, ranked (see `ranked`),
     plus one line per source that failed. `names` (career.watch) also lets in any headline naming one of your companies, and
@@ -236,7 +257,9 @@ def items(day: date, days: int = DAYS, get=fetch, log=print, names=(), tools=())
     either: the Monday pool is committed, and must not show whom you follow or what you run."""
     prof, since = profile(), day - timedelta(days=days - 1)
     out, errors, urls, titles = [], [], set(), set()
-    for src in (s for s in sources() if s["kind"] in KIND_ORDER or s["kind"] == "yours" and s["name"] in tools):
+    read = [s for s in sources() if s["kind"] in KIND_ORDER or s["kind"] == "yours" and s["name"] in tools]
+    get = together([s["url"] for s in read if s["format"] != "hn"], get)          # Hacker News has its own address for each span of days
+    for src in read:
         mine = src["kind"] == "yours"
         src = src | {"kind": "tool"} if mine else src
         try:

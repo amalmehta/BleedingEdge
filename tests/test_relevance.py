@@ -2,6 +2,8 @@
 import json
 from datetime import date
 
+import pytest
+
 from bleedingedge import career, daily, jobs, stack
 from bleedingedge import latest as lt
 
@@ -145,3 +147,18 @@ def test_the_email_says_an_opening_was_judged_by_its_title():
     assert "Cog: apply for Robot Learning Engineer" in h and "New opening, 3 Jan · Austin" in h and 'href="https://jobs.example/Cog/1"' in h
     t = daily.as_text(DAY, None, {}, "", [], "", "", [], {"lines": {}}, act=act)
     assert "Read the posting first" in t and "From your board" not in t
+
+
+def test_feeds_are_read_side_by_side_and_one_failure_stays_its_own():
+    import threading
+    both = threading.Barrier(2, timeout=5)                       # passes only if two are being read at the same time
+    def get(url):
+        if url == "bad":
+            raise OSError("down")
+        if url in ("a", "b"):
+            both.wait()
+        return url.upper()
+    give = lt.together(["a", "b", "bad"], get)
+    assert (give("a"), give("b"), give("later")) == ("A", "B", "LATER")
+    with pytest.raises(OSError):
+        give("bad")
