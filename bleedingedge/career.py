@@ -20,6 +20,7 @@ BOARD = ROOT / "data" / "private" / "Board.json"
 SHOWN = ROOT / "data" / "private" / "CareerShown.json"        # company -> the last day its action was in a sent email
 FIELDS = ("name", "status", "next", "due", "contact", "touched")      # "touched" is the day you last changed it on the board
 QUIET = 10                                                    # days without a change before you ask for news; your board's own limit
+EVERY = 3                                                     # days between openings at companies that aren't on your board (invented)
 AGAIN = 3                                                     # a company in the news can jump the queue, but not this soon after its turn (invented)
 STAGE = {"Offer": 0, "In a loop": 0, "Recruiter screen": 1, "Referral asked": 2, "Applied": 2, "Not contacted": 3}
 # A next step that starts with one of these is yours to do. The rest ("Waiting on...", "Resume shortlisted") is someone else's.
@@ -92,14 +93,15 @@ def joined(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def action(day: date, news=()) -> dict:
+def action(day: date, news=(), jobs=()) -> dict:
     """The day's one career action: {"company", "names", "do", "note", "read", "url"}, or {}. Each company takes its turn: the one shown
     longest ago first, then what's due, then one in today's news (`news`: names), then the one in your board's next move. After
     those come your own steps, then the quiet ones, then companies with nobody to write to yet; the furthest along first in each.
 
     Waiting on someone is a step of yours once it's late (2027-01-01: the email skipped a recruiter screen whose date had
     passed): its date has passed, nothing changed on your board for QUIET days, or the company gives you a reason to write by
-    being in the news. At weekends a step you can do alone comes first, since recruiters are away: applying, or finding
+    being in the news. A new opening (`jobs`, from jobs.openings) goes before the rest, but never before a late follow-up or your
+    board's next move. At weekends a step you can do alone comes first, since recruiters are away: applying, or finding
     someone to write to at a company you haven't contacted. One person looking after several quiet companies gets one message about all of them."""
     b, shown = load(), {}
     try:
@@ -134,13 +136,39 @@ def action(day: date, news=()) -> dict:
         seen = shown.get(name, "")
         key = (day.weekday() >= 5 and not ALONE.match(do), "" if told and seen < lately else seen, not late, not told, name.split(" (")[0].lower() not in b.get("move", "").lower(), kind, STAGE.get(c["status"], 3), i)
         got.append((key, {"company": name, "names": [name], "do": do, "note": note, "read": b["read"], "url": b.get("url", ""), "contact": c.get("contact", "")}))
+    key, best = min(got, key=lambda x: x[0]) if got else (None, {})
+    # key: (a message at the weekend, last shown, not late, not in the news, not your board's next move, ...)
+    if not key or key[0] or key[2] and (key[1] or key[4]):
+        job = opening(day, jobs, b, shown) if b else {}
+        if job:
+            return job
     if not got:
         return {}
-    best = min(got, key=lambda x: x[0])[1]
     same = quiet.get(best.pop("contact"), [])
     if best["company"] in same and len(same) > 1:
         best |= {"company": joined(same), "names": same, "note": f"no change on your board for {QUIET} days or more"}
     return best
+
+
+def opening(day: date, jobs: list[dict], b: dict, shown: dict) -> dict:
+    """The opening worth a day's step, or {}: never one you've been shown, one at a company on your board first. A company you're
+    already talking to is left out, since applying around the person helping you can hurt. Others get a turn every EVERY days."""
+    names, status = watch(), {c["name"]: c for c in b.get("companies", [])}
+    closed = [c["name"].split(" (")[0].lower() for c in status.values()]
+    wait = (day - timedelta(days=EVERY)).isoformat() < max((d for n, d in shown.items() if n.startswith("job:")), default="")
+    got = []
+    for i, j in enumerate(jobs):
+        mine = company(j["company"], names)
+        if f"job:{j['url']}" in shown or (not mine and (wait or j["company"].lower() in closed)) \
+                or mine and (status[mine]["status"] != "Not contacted" or person(status[mine].get("contact", ""))):
+            continue
+        got.append((not mine, i, mine, j))
+    if not got:
+        return {}
+    _, _, mine, j = min(got, key=lambda x: x[:2])
+    when, place = f"{date.fromisoformat(j['posted']):%-d %b}", re.split(r"\s*[;|]\s*", j["place"])[0]
+    return {"company": j["company"], "names": [f"job:{j['url']}"] + ([mine] if mine else []), "do": f"Apply for {j['title']}", "job": True,
+            "note": " · ".join(x for x in (f"new opening, {when}", place) if x), "read": day.isoformat(), "url": j["url"]}
 
 
 def mark_shown(names: list[str], day: str) -> None:

@@ -261,7 +261,8 @@ the Monday moves. On quiet days there may be none.
 **Your companies and the day's career step.** `data/private/Board.json` holds the companies you're following and
 your next step with each, copied from your board. It's never committed. With it, the daily email puts news about those companies first,
 marked "On your list", and shows one career step a day, each company in turn. When you're waiting on someone, the step is to ask for an update
-once its date has passed or nothing has changed on your board for 10 days. Without it, nothing changes.
+once its date has passed or nothing has changed on your board for 10 days. A new opening that fits you can be the step too. To put places near you first, write
+`{"near": ["City", "Region"]}` in `data/private/JobPrefs.json`; to add a company, add its job board to `data/JobBoards.csv`. Without it, nothing changes.
 
 ```bash
 uv run python -m bleedingedge.career save site/board.json   # {"pipeline": {...}, "moves": {...}, "url": "..."} from your board

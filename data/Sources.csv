@@ -1,4 +1,4 @@
-name,kind,format,url,focus,note
+name,kind,format,url,focus,note,counts
 OpenAI,lab,feed,https://openai.com/news/rss.xml,,News feed; kept only when a post matches the profile (customer stories don't)
 Anthropic,lab,sitemap,https://www.anthropic.com/sitemap.xml,,No feed; a news or research page counts as new the first day it appears in the sitemap (lastmod is an edit date)
 Google DeepMind,lab,feed,https://deepmind.google/blog/rss.xml,,
@@ -23,7 +23,7 @@ Unsloth,tool,feed,https://github.com/unslothai/unsloth/releases.atom,post-traini
 vLLM,tool,feed,https://github.com/vllm-project/vllm/releases.atom,serving,
 SGLang,tool,feed,https://github.com/sgl-project/sglang/releases.atom,serving,
 Ollama,tool,feed,https://github.com/ollama/ollama/releases.atom,serving,
-Claude Code,claude,github-releases,https://api.github.com/repos/anthropics/claude-code/releases?per_page=60,agents,"Every release with its notes, for the weekly Use Claude better suggestion only (bleedingedge/tips.py); never in the feed or the email"
+Claude Code,claude,github-releases,https://api.github.com/repos/anthropics/claude-code/releases?per_page=60,agents,"Every release with its notes, for the weekly Use Claude better suggestion (bleedingedge/tips.py) and one line a week in the daily email; never in the Monday feed"
 Simon Willison,person,feed,https://simonwillison.net/atom/entries/,,
 Latent Space,person,feed,https://www.latent.space/feed,,
 Interconnects (Nathan Lambert),person,feed,https://www.interconnects.ai/feed,,
@@ -44,6 +44,14 @@ Robohub,press,feed,https://robohub.org/feed/,robotics,Robotics research explaine
 NVIDIA Robotics,lab,feed,https://developer.nvidia.com/blog/category/robotics/feed/,robotics,"Simulation, robot learning and the Isaac tools"
 Waymo,lab,feed,https://waymo.com/blog/rss.xml,robotics,Self-driving
 LeRobot,tool,feed,https://github.com/huggingface/lerobot/releases.atom,robotics,Robot learning library
-Isaac Lab,tool,feed,https://github.com/isaac-sim/IsaacLab/releases.atom,robotics,Robot learning in simulation
-MuJoCo,tool,feed,https://github.com/google-deepmind/mujoco/releases.atom,robotics,Physics simulator
+Isaac Lab,tool,feed,https://github.com/isaac-sim/IsaacLab/releases.atom,robotics,Robot learning in simulation,minor
+MuJoCo,tool,feed,https://github.com/google-deepmind/mujoco/releases.atom,robotics,Physics simulator,minor
 TechCrunch Transportation,news,feed,https://techcrunch.com/category/transportation/feed/,,"Self-driving and robot makers' deals"
+PyTorch,yours,pypi,https://pypi.org/rss/project/torch/releases.xml,,"For the daily email, when your projects use it (bleedingedge/stack.py)",minor
+NumPy,yours,feed,https://github.com/numpy/numpy/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",minor
+Transformers,yours,feed,https://github.com/huggingface/transformers/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",minor
+Gymnasium,yours,feed,https://github.com/Farama-Foundation/Gymnasium/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",minor
+FastAPI,yours,feed,https://github.com/fastapi/fastapi/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",
+Playwright,yours,feed,https://github.com/microsoft/playwright/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",minor
+Vite,yours,feed,https://github.com/vitejs/vite/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",
+Claude SDK for JavaScript,yours,feed,https://github.com/anthropics/anthropic-sdk-typescript/releases.atom,,"For the daily email, when your projects use it (bleedingedge/stack.py)",

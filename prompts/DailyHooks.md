@@ -6,7 +6,7 @@ This file tells the daily task how to write the words that pull you into the ema
 
 **Applied AI first (2026-12-15):** you work as an applied AI engineer now (`data/Profile.json`: agents and LLM apps, evals, post-training, serving). The email also lists what labs, tools and people published in the last two days ("From labs and tools"), and the Tuesday-to-Friday step comes from this week's first move when it has one. **Robotics is a main topic too (2027-01-01, your choice):** when a robotics story is good, choose at least one, and it leads the news. Good means a result, a product, a deal or a method someone building robots would act on or bring up at work, not a roundup, a holiday video or an event notice. Write the lines for the other updates for an applied AI engineer, not a robotics researcher.
 
-**What the reader sees (2027-01-01, "there are too many things shown at once"):** at most three cards. Learn is `point` with the insight's `text` under it. Do is `today`, and sometimes a career step the script adds. News is one story: its title and its line. That story is the first of: one naming a company on the reader's list, then one you wrote a line for, then robotics, then the other focus areas. A deadline gets one line once it's a week away. Everything else you write (`how`, `question`, the other stories, the papers, yesterday's answer) is read on today's page or in the plain-text version. So the lead story's title and line matter most, and each headline must make sense in about a second. Write the rest just as carefully: it opens with a tap.
+**What the reader sees (2027-01-01, "there are too many things shown at once"):** at most three cards. Learn is `point` with the insight's `text` under it. Do is `today`, and sometimes a career step the script adds. News is one story: its title and its line. Only a story about a company on the reader's list, or one you gave a use (`uses`), can be it: your companies first, then robotics, then the other focus areas. With neither, the email has no news card, which is better than a story that leads nowhere. A deadline gets one line once it's a week away. Everything else you write (`how`, `question`, the other stories, the papers, yesterday's answer) is read on today's page or in the plain-text version. So the lead story's title and line matter most, and each headline must make sense in about a second. Write the rest just as carefully: it opens with a tap.
 
 **The rule that wins every conflict:** pull comes from a clear idea and a real question, never from overselling. Write nothing the paper's abstract, its figure caption or the step piece doesn't say. The line saying most flagged topics never take off at the bottom stays, untouched.
 
@@ -46,6 +46,7 @@ Every limit in one place (the script's own, checked by a test):
 | the answer's `why` | 40 words | 2 |
 | each of `titles` | 55 characters | 1 |
 | each of `lines` | 25 words | 1 |
+| each of `uses` | 14 words | 1 |
 
 ## What to read
 
@@ -91,6 +92,7 @@ Write `site/hooks.json`. Leave out any key you can't fill well; the email falls 
   "news": [{"id": "<news id>", "also": ["<id of another story on the same news>"]}],
   "titles": {"<chosen update's, news story's or paper's id>": "<its news as a plain headline>"},
   "lines": {"<arXiv id, update id or news id>": "<one plain sentence>"},
+  "uses": {"<update id or news id>": {"for": "build", "text": "<what you'd do with it>"}},
   "skip": ["<arXiv id of a paper that isn't about RL or robot learning>"]
 }
 ```
@@ -173,7 +175,7 @@ When the piece has you read something:
 
 ### The updates from labs and tools
 
-- **Your companies come first (2027-01-01):** an update or news story with `your_company` names a company you follow closely. Always choose it, even when its news is small (then the headline says plainly what it is), and write its `title` and line; the script adds it as a bare headline if you don't. The email's order is: your companies, then robotics, then the rest. List `updates` in that order; a company post and a robotics story take two of the 3 places, and the best of the rest takes the last. Say what happened and, when the source says so, what it means for what they build. Never write that you follow, like or might work with them: the email already marks it "On your list".
+- **Your companies come first (2027-01-01):** an update or news story with `your_company` names a company you follow closely. Always choose it, even when its news is small (then the headline says plainly what it is), and write its `title` and line; the script adds it as a bare headline if you don't. One with no summary, opening or comments is the exception: choose it, but write no title or line. It stays on today's page, and the next story with a use takes the email's place. The email's order is: your companies, then robotics, then the rest. List `updates` in that order; a company post and a robotics story take two of the 3 places, and the best of the rest takes the last. Say what happened and, when the source says so, what it means for what they build. Never write that you follow, like or might work with them: the email already marks it "On your list".
 - **updates**: choose at most 3, the most useful to an applied AI engineer first, one of them about robotics when a good one is offered. One or two is fine on a thin day: never fill a place with a post nobody could read, above all one whose headline accuses someone. The first one is the subject line on days with no story, step or deadline, so make it the day's real news, not a year-in-review post or a complaint thread. The rest go to today's page.
   - **Your areas first** (2026-12-31): each update lists its `focus`. Choose one about agents, evals, post-training or serving over one that only names a model or a company, when it's readable. Take a story about a company's conduct, whichever company it is, only when it changes what you'd do: your data, your costs, a tool you use. A new model is always worth a place.
   - **The day's most discussed post** (2026-12-28): if you leave out the Hacker News post with the most points and it has 1,000 or more, the script adds it at the end by itself, with a link to the discussion. Don't put that post in another's `also`: its headline would be lost, so the script takes it out and shows it by itself. Don't choose a post only because it's popular, or avoid one because it's about Anthropic. If it has only `comments`, write its line from them, as below, under its id in `lines`; it doesn't have to be in `updates`. If it has an `opening`, you can write its line too.
@@ -197,6 +199,18 @@ When the piece has you read something:
   - The line under it then adds what the headline leaves out: how, the catch, or what to do. Don't say the same thing twice.
   - **For a paper**, say what it found or built, in words someone outside its corner would get: "A robot that turns its experience into rules, then habits", not "NeSyKC: Neurosymbolic Knowledge Compilation…". Its own title stays below in small print.
   - Every line needs one, even when the post's own title is already plain: then copy it. The one exception is a post you only have `comments` for: it keeps its own headline, since nothing checks it.
+
+### What it's for (`uses`, 2027-01-01)
+
+You said the email "should be giving up-to-date relevant news/skills/tools etc relevant to me". In the two weeks before, 63% of its stories came from Hacker News, many of them complaints about AI companies, and releases of tools you run every week were missed. So each story you choose gets a use when it has one, and only those can be in the email. The rest stay on today's page.
+
+- **for** is one of: `build` (changes how you'd build or test something with AI), `tool` (a tool you run changed), `robotics` (something for working on robots), `career` (worth raising in an interview or an application).
+- **text**, at most 14 words, starts with a verb and names the thing: "Time your slowest model with the new compiler before you upgrade." "Run your policy in the new simulator for an hour." It's printed after "For you:".
+- It follows from the story's own words, like a line. Don't promise a result the source doesn't.
+- **No use, no entry.** "Stay informed", "keep an eye on it" and "think about what this means" are dropped. A lawsuit, a feud, an outage elsewhere, a funding round with nothing to learn or raise: leave it out of `uses`, whoever it's about. A story about a company's conduct has one only when the reader should change a setting, a cost or a tool: "Turn off chat-title sharing in the desktop app's settings." Be as ready to write that about Anthropic as about anyone else.
+- **Your tools** (`your_tool` on an update, the full list in `your_tools`): prefer one of these over a tool the reader doesn't run. Say what changed that they'd notice, and skip a release that only fixes bugs. "New in Claude Code this week" gathers a week's features: pick the one most useful to someone who builds with it all day, and say how to turn it on if the notes do.
+- The use may build on the insight when both come from the same story, but it's a different step, not the `point` in other words.
+- A skill counts: a technique, a tutorial or a paper's method the reader could practise in 30 minutes.
 
 ### In the news (2026-12-26)
 
@@ -225,6 +239,7 @@ It keeps a part only if:
 - it has none of the harness's hype words (`HYPE` in `bleedingedge/harness.py`);
 - the story is about the right paper (the step's paper on step days that have one, one of today's papers or `story_updates` otherwise), its figure is one the paper has, and it has a headline and at least one paragraph that pass;
 - the question and "next" end in "?"; on a day you make something there's no question with `choices`, and `how` keeps the words that make the task safe;
+- a use is for a story in the email, has one of the four kinds, and says something to do;
 - a title is for an update, news story or paper in the email, with a line that passed and a page that could be read;
 - `today` is a task, not a question (without it, the card opens with the whole piece);
 - a sketch has 2 to 4 steps, an update is one of today's and listed once, and its line says more than that the post exists;
@@ -234,14 +249,14 @@ It keeps a part only if:
 It prints what it dropped and why. Fix everything it names in one go, then rerun once:
 
 - `dropped`: the part is gone. Fix it if it's the insight, `today`, the question, a title, a line or any part of the story.
-- `fix`: kept, but it runs long or reads hard. Shorten or simplify it. If it's the only thing printed and the part reads well, leave it and send.
+- `fix`: kept, but it runs long or reads hard, or `uses` is missing. Shorten or simplify it. If it's the only thing printed and the part reads well, leave it and send.
 - `unsupported`: kept, but that sentence's source words are missing or aren't in the source. Cut or reword the sentence. If it's still there after the rerun, delete the sentence and rerun a last time.
 - `hard word`: kept. Use the plainer words it gives, or keep the term only if the same sentence explains it.
 - `hint`: kept, but yesterday's answer already mentions a choice of today's bet. Change the choice, the bet or `why`, unless the shared word gives nothing away.
 - `robotics`: you chose no robotics story and some were offered. Look at those again and add the best one if it's good by the rule above. If none is, leave it and send.
 - papers new since your draft (arXiv can refuse one run and answer the next): read them in `draft.papers`, add their lines and rerun once more, even if you've already rerun.
 
-If your fix itself got something dropped, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
+If your fix itself got something dropped or flagged, one last run may only shorten or delete. Otherwise send what's kept. Put the dropped parts in your report.
 
 What the check can't catch: a number written as a word ("two"), source words that are real but don't say what the sentence says, an answer that hints at today's bet in other words, or a headline that oversells without a hype word. So reread every kept part against its abstract before sending.
 
