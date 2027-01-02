@@ -20,6 +20,8 @@ Sources are fixed in data/Sources.csv (every URL checked to return items on 2026
   - press: robotics news sites (added 2027-01-01, when robotics became a main topic). Roundups and event notices are skipped.
   - forum: Hacker News stories with MIN_POINTS or more (FIT_POINTS about a focus area): what builders are reading this week. HN was
     too sparse to mark robotics trends (BACKTEST.md), but applied AI is its daily subject.
+  - yours: release feeds of tools your own projects use (2027-01-01, bleedingedge/stack.py), for the daily email only. A row whose
+    `counts` is "minor" has every new minor version count, since those tools rarely make a major one.
   - news: free technology news feeds (added 2026-12-26), for the email's "In the news" only: never in
     the Monday pool, so a move can't rest on a headline. See `news`.
 Lab posts and HN stories count only if they match the profile's keywords (data/Profile.json); tool
@@ -123,9 +125,9 @@ def parse_feed(text: str) -> list[dict]:
     return [i for i in out if i["title"] and i["url"].startswith("http")]
 
 
-def notable(title: str, url: str) -> bool:
+def notable(title: str, url: str, minor: bool = False) -> bool:
     """A release worth a line: a new major version (x.0.0, x >= 1), a new minor below 1.0 (0.y.0), or a
-    dated spec version. Pre-releases, patches and minors above 1.0 aren't."""
+    dated spec version. Pre-releases, patches and minors above 1.0 aren't. With `minor`, every new minor counts."""
     tag = url.rstrip("/").rsplit("/", 1)[-1]
     if PRE.search(title) or PRE.search(tag):
         return False
@@ -134,8 +136,8 @@ def notable(title: str, url: str) -> bool:
     m = VERSION.search(title) or VERSION.search(tag)
     if not m:
         return False
-    major, minor, patch = int(m[1]), int(m[2]), int(m[3] or 0)
-    return patch == 0 and ((major >= 1 and minor == 0) or (major == 0 and minor > 0))
+    major, minor_, patch = int(m[1]), int(m[2]), int(m[3] or 0)
+    return patch == 0 and ((major >= 1 and (minor_ == 0 or minor)) or (major == 0 and minor_ > 0))
 
 
 def _pattern(words: list[str]) -> re.Pattern:
@@ -191,6 +193,15 @@ def from_sitemap(src: dict, day: date, since: date, get=fetch) -> list[dict]:
     return out
 
 
+# PyTorch's own release feed is full of build tags, so its versions come from PyPI and the link goes to their notes.
+NOTES = {"PyTorch": "https://github.com/pytorch/pytorch/releases/tag/v{}"}
+
+
+def from_pypi(src: dict, get=fetch) -> list[dict]:
+    return [i | {"url": NOTES[src["name"]].format(i["title"]) if src["name"] in NOTES else i["url"], "title": f"v{i['title']}", "summary": ""}
+            for i in parse_feed(get(src["url"]))]
+
+
 TRACKING = re.compile(r"(utm_\w+|referrer|fbclid|gclid)=", re.I)
 
 
@@ -218,18 +229,23 @@ def untracked(url: str) -> str:
     return url if len(keep) == len(query.split("&")) else head + ("?" + "&".join(keep) if keep else "") + h + anchor
 
 
-def items(day: date, days: int = DAYS, get=fetch, log=print, names=()) -> tuple[list[dict], list[str]]:
+def items(day: date, days: int = DAYS, get=fetch, log=print, names=(), tools=()) -> tuple[list[dict], list[str]]:
     """Every profile-relevant item published in the `days` days up to `day`, ranked (see `ranked`),
     plus one line per source that failed. `names` (career.watch) also lets in any headline naming one of your companies, and
-    marks it. Only the daily email passes it: the Monday pool is committed, and must not show whom you follow."""
+    marks it. `tools` (stack.tools) lets in the release feeds of kind "yours" for the tools you use. Only the daily email passes
+    either: the Monday pool is committed, and must not show whom you follow or what you run."""
     prof, since = profile(), day - timedelta(days=days - 1)
     out, errors, urls, titles = [], [], set(), set()
-    for src in (s for s in sources() if s["kind"] in KIND_ORDER):
+    for src in (s for s in sources() if s["kind"] in KIND_ORDER or s["kind"] == "yours" and s["name"] in tools):
+        mine = src["kind"] == "yours"
+        src = src | {"kind": "tool"} if mine else src
         try:
             if src["format"] == "sitemap":
                 got = from_sitemap(src, day, since, get)
             elif src["format"] == "hn":
                 got = from_hn(day, since, get)
+            elif src["format"] == "pypi":
+                got = from_pypi(src, get)
             else:
                 got = parse_feed(get(src["url"]))
         except Exception as e:                                       # one bad source never stops the rest
@@ -239,7 +255,7 @@ def items(day: date, days: int = DAYS, get=fetch, log=print, names=()) -> tuple[
             if not it["published"] or not since <= it["published"] <= day or it["url"] in urls:
                 continue
             if src["kind"] == "tool":
-                if not notable(it["title"], it["url"]):
+                if not notable(it["title"], it["url"], src.get("counts") == "minor"):
                     continue
                 it["title"] = f"{src['name']} {it['title']}" if src["name"].lower() not in it["title"].lower() else it["title"]
                 t = [src["focus"]] if src["focus"] else []
@@ -266,7 +282,7 @@ def items(day: date, days: int = DAYS, get=fetch, log=print, names=()) -> tuple[
             urls.add(it["url"])
             titles.add(key)
             out.append(it | {"id": item_id(it["url"]), "url": untracked(it["url"]), "source": src["name"], "kind": src["kind"], "focus": t,
-                             "published": it["published"].isoformat()} | marked(it["title"], names))
+                             "published": it["published"].isoformat()} | marked(it["title"], names) | ({"your_tool": True} if mine else {}))
     for e in errors:
         log(f"source failed: {e}")
     return ranked(out, prof), errors

@@ -64,7 +64,7 @@ from pathlib import Path
 from urllib.parse import quote, urlparse
 
 from . import brief as br
-from . import career
+from . import career, jobs, stack
 from . import feedback as fb
 from . import latest as lt
 from .http import CACHE, OFFLINE, get_text, online
@@ -112,7 +112,10 @@ OWN_HEADINGS = ("today's task", "today's step", "today's 30 minutes", "your 30 m
                 "in this email", "this week's", "from labs and tools", "in the news")
 # Hook limits (invented): point, today, headline and teaser in characters (the subject and inbox preview), the rest in words.
 # A headline over two lines on a phone is slow to take in, so titles went from 70 to 55 on 2027-01-01 (SOFT keeps a longer one).
-LIMITS = {"point": 60, "today": 55, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 55,
+USES = ("build", "tool", "robotics", "career")      # what a story can be for (2027-01-01): your work, a tool you run, robotics, your job search
+EMPTY_USE = re.compile(r"\b(stay (?:informed|up to date|current)|keep an eye|be aware|good to know|worth (?:knowing|watching|a look)|keep in mind|"
+                       r"follow (?:this|the) |interesting|think about)\b", re.I)
+LIMITS = {"use": 14, "point": 60, "today": 55, "insight": 25, "headline": 80, "teaser": 90, "label": 4, "paragraph": 45, "caption": 35, "line": 25, "title": 55,
           "question": 30, "choice": 6, "how": 30, "done": 30, "next": 25, "why": 40, "sketch": 5}
 # A good line isn't lost over a few words (2026-12-29): in 4 of 7 rehearsals lines of 26 to 28 words were
 # dropped, which cost a rerun or left a bare title. The writer is still told 25.
@@ -123,7 +126,7 @@ SLACK = {"line": 3, "paragraph": 5}
 SOFT = {"insight": (40, 13), "point": (80, 14), "title": (70, 12), "today": (90, 14), "paragraph": (70, 13)}
 # At most this many numbers per part, not counting pointers such as "Table 3": you said the email read like
 # a results table (2026-12-13), so the subject and preview carry none and a paragraph at most two.
-MAX_NUMBERS = {"point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
+MAX_NUMBERS = {"use": 1, "point": 0, "today": 1, "insight": 1, "headline": 0, "teaser": 0, "label": 0, "paragraph": 2, "caption": 1, "line": 1, "title": 1,
                "question": 1, "choice": 1, "how": 3, "done": 2, "next": 1, "why": 2, "sketch": 0}
 MAX_PARAGRAPHS = 2                            # "easier to read" (2026-12-31): 3 of up to 70 words until then
 # Plain words (2026-12-21): the story and the bet must read at this Flesch-Kincaid grade or below, or
@@ -816,6 +819,24 @@ def check_hooks(hooks: dict, papers: dict[str, list[dict]], step: str, next_step
             dropped.append(f"title {rid}: needs a line under it that passes")
         elif ok(f"title {rid}", text, lines_src[rid], "title"):
             kept.setdefault("titles", {})[rid] = text.strip().rstrip(".")
+    # What each story is for (2027-01-01: "it should be giving up-to-date relevant news/skills/tools etc relevant to me"). Two weeks
+    # of emails were 63% Hacker News, much of it about AI companies' conduct. Only a story with one can be the email's.
+    if "uses" in hooks:
+        kept["uses"] = {}
+        for rid, u in (hooks["uses"] or {}).items():
+            kind, text = (u.get("for"), u.get("text")) if isinstance(u, dict) else (None, u)
+            if rid not in may or rid in by_id:
+                dropped.append(f"use {rid}: only for an update or news story listed in this email")
+            elif rid not in kept["lines"]:
+                dropped.append(f"use {rid}: needs a line above it that passes")
+            elif kind not in USES:
+                dropped.append(f"use {rid}: \"for\" must be one of {', '.join(USES)}, got {kind!r}")
+            elif EMPTY_USE.search(str(text)) or str(text).strip().endswith("?"):
+                dropped.append(f"use {rid}: says nothing to do; name the thing to try, change, check or bring up, or leave the use out")
+            elif ok(f"use {rid}", text, lines_src[rid], "use"):
+                kept["uses"][rid] = {"for": kind, "text": text.strip()}
+    elif ups or stories:
+        weak.append("uses: missing, so the email's story may be one the reader can't use; write one for each story that has one")
     # Without one, the post's own title is the headline: "The Mind of a DeepSeek Engineer" went out on 31 December, unnoticed.
     own = {r["id"]: r["title"] for r in (*by_id.values(), *releases, *news)}
     weak += [f"title {i}: missing, so its headline is its own title, {own[i]!r}; say its news in plain words"
@@ -996,9 +1017,25 @@ def step_part(day: date) -> tuple[int, int] | None:
 def new_releases(day: date, fetch=get_text) -> list[dict]:
     """What labs, tools and people published in the last few days (bleedingedge/latest.py), tailored to
     data/Profile.json and never emailed before, ranked one kind at a time. A source that fails is skipped."""
-    got, _ = lt.items(day, lt.DAYS, fetch, log=lambda *_: None)
+    got, _ = lt.items(day, lt.DAYS, fetch, log=lambda *_: None, names=career.watch(), tools=stack.tools(day))
     done = seen()
-    return [i for i in got if i["id"] not in done]
+    return [i for i in [*claude_code(day, fetch), *got] if i["id"] not in done]
+
+
+def claude_code(day: date, fetch=get_text) -> list[dict]:
+    """The week's new features in Claude Code as one update (2027-01-01), from Wednesday on: it ships most days, so no single version is
+    news, and Monday's brief has its own suggestion. The id is the week's, so it's emailed once a week at most."""
+    from . import tips                                          # it imports this module
+    if day.weekday() < 2:
+        return []
+    got, _ = tips.releases(day, fetch)
+    new = [r for r in got if r["published"] > (day - timedelta(days=WEEK)).isoformat()]
+    added = [n for r in new for n in r["notes"] if n.lower().startswith("added")]
+    if not added:
+        return []
+    year, week, _ = day.isocalendar()
+    return [{"id": lt.item_id(f"claude-code-{year}-{week}"), "title": "New in Claude Code this week", "url": new[0]["url"], "source": "Claude Code", "kind": "tool", "focus": ["agents"],
+             "summary": "; ".join(added)[:OPENING], "published": new[0]["published"], "your_tool": True}]
 
 
 def earlier_releases(day: date, new: list[dict], fetch=get_text) -> list[dict]:
@@ -1008,11 +1045,11 @@ def earlier_releases(day: date, new: list[dict], fetch=get_text) -> list[dict]:
     the week's arguments about models earn the most points. They never make a quiet day worth an email by themselves."""
     if len(new) >= THIN:
         return []
-    got, _ = lt.items(day, WEEK, fetch, log=lambda *_: None, names=career.watch())
+    got, _ = lt.items(day, WEEK, fetch, log=lambda *_: None, names=career.watch(), tools=stack.tools(day))
     skip = seen() | {i["id"] for i in new}
     recent = (day - timedelta(days=lt.DAYS - 1)).isoformat()
     old = [i | {"earlier": True} for i in got if i["id"] not in skip and i["published"] < recent]
-    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: (not i.get("company"), not lt.fits(i["focus"])))
+    old = sorted(lt.ranked(old, lt.profile()), key=lambda i: (not i.get("company"), not i.get("your_tool"), not lt.fits(i["focus"])))
     return old[:THIN - len(new)]
 
 
@@ -1222,6 +1259,7 @@ def card(label: str, items: list[dict], small: str = "", big: bool = False) -> s
         gap = f"margin:16px 0 0;padding-top:14px;border-top:1px solid {LINE}" if k else "margin:0"
         out.append(f'<p style="{HEAD}">{words}</p>' if big and not k else f'<p style="{gap};font-size:20px;font-weight:700;line-height:1.3;color:{INK}">{words}</p>')
         out += [f'<p style="margin:8px 0 0;font-size:17px;line-height:1.5;color:{INK}">{e(x["text"])}</p>'] if x.get("text") else []
+        out += [f'<p style="margin:8px 0 0;font-size:17px;line-height:1.5;color:{INK}"><b style="color:{ink}">For you:</b> {e(x["use"])}</p>'] if x.get("use") else []
         out += [x["html"]] if x.get("html") else []
         out += [f'<p style="margin:6px 0 0;{SMALL}">{e(x["under"])}</p>'] if x.get("under") else []
         if x.get("link"):
@@ -1264,11 +1302,18 @@ def bare(title: str) -> bool:
     return len(title.split()) < 4
 
 
-def news_order(shown: list[dict], stories: list[dict], lines: dict) -> list[dict]:
+def usable(told: list[dict], hooks: dict) -> list[dict]:
+    """The stories good enough for the email's one place: with a use the writer could name, or about a company of yours and with a line that
+    says what happened (a bare headline hid two useful stories in a rehearsal). The rest are on
+    today's page, the day's most discussed post too, whoever it's about. When the writer named no uses at all, every story is."""
+    return [r for r in told if r["id"] in hooks["uses"] or r.get("company") and r["id"] in hooks.get("lines", {})] if "uses" in hooks else told
+
+
+def news_order(shown: list[dict], stories: list[dict], lines: dict, uses=()) -> list[dict]:
     """The email's news, first thing first: your companies (2027-01-01), then explained ones, then those whose headline says something, then
     today's before the week's leftovers, then by your focus areas.
     Today's page lists its news in this order too (2027-01-01: the two led with different stories)."""
-    told = sorted([*shown, *stories], key=lambda r: (not r.get("company"), not lines.get(r["id"]), bare(r["title"]), bool(r.get("earlier")), area(r)[0]))
+    told = sorted([*shown, *stories], key=lambda r: (not (r.get("company") and (not uses or r["id"] in lines)), r["id"] not in uses, not lines.get(r["id"]), bare(r["title"]), bool(r.get("earlier")), area(r)[0]))
     # The day's most discussed post keeps its place even when the others are explained.
     loud = next((r for r in told if r.get("tag") == "Most discussed"), None)
     return [*[r for r in told if r is not loud][:ROWS - 1], loud] if loud and loud not in told[:ROWS] else told
@@ -1349,7 +1394,7 @@ def as_text(day, pick, papers, step, due, site, caveat, parts, hooks=None, part=
         T += ["In this email: " + " · ".join(contents)]
     if act:
         T += ["", "TODAY'S CAREER STEP", f"{act['company']}: {act['do'][:1].lower() + act['do'][1:]}" + (f" ({act['note']})" if act["note"] else ""),
-              f"From your board, {_short(act['read'])}" + (f"\n  {act['url']}" if act["url"] else ""), ""]
+              ("Read the posting first: only its title was checked" if act.get("job") else f"From your board, {_short(act['read'])}") + (f"\n  {act['url']}" if act["url"] else ""), ""]
     if week:
         T += ["", "THE WEEK AHEAD"] + ([week["point"]] if week["point"] else []) + ([week["insight"], f"  {week['url']}"] if week["insight"] else [])
         for k, m in enumerate(week["moves"]):
@@ -1486,12 +1531,12 @@ def as_blocks(day, papers, step, due, site, caveat, hooks, steps, releases=(), s
         label, small = (label, small) if len(todo) > 1 else ("Career", "today's one step")
     if todo:
         cards.append((label, todo, small))
-    told = news_order(shown, stories, lines)
+    told = usable(news_order(shown, stories, lines, hooks.get("uses", ())), hooks)
     if told:
         r, used = told[0], int(not told[0].get("earlier"))
         unseen = r.get("hearsay") or (r.get("tag") == "Most discussed" and not lines.get(r["id"]) and not (r.get("summary") or r.get("opening")))
-        cards.append(("News", [{"head": r["title"], "url": r["url"], "text": lines.get(r["id"], ""), "under": " · ".join(x for x in (
-            "On your list" if r.get("company") else area(r)[1], r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "",
+        cards.append(("News", [{"head": r["title"], "url": r["url"], "text": lines.get(r["id"], ""), "use": hooks.get("uses", {}).get(r["id"], {}).get("text", ""), "under": " · ".join(x for x in (
+            "On your list" if r.get("company") else "A tool you use" if r.get("your_tool") else area(r)[1], r["source"], f"from {_short(r['published'])}" if r.get("earlier") else "",
             "we couldn't open the page" if unseen else "") if x)}]))
     new = [(t, p) for t, ps in papers.items() for p in ps if not story or p["id"] != story["paper"]]
     new = sorted((x for x in new if x[1]["id"] not in hooks.get("skip", [])), key=lambda x: x[1]["id"] not in lines)
@@ -1591,14 +1636,17 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
     from_week = [r for r in older if r["id"] in from_week]          # today's page lists only the earlier ones that were sent
     stories = chosen_news(news, kept)
     stories += [r | {"also": []} for r in about_yours(news, {i for r in stories for i in (r["id"], *r["also"])})]
-    act = career.action(day, {r["company"] for r in (*shown, *stories) if r.get("company")}) if send else {}
+    # Job boards are read last, with the time that's left, so they never cost a story its page. They go in the career step, which needs your board.
+    hiring = jobs.openings(day, fetch) if send and career.load() else []
+    lead = usable(news_order(shown, stories, kept.get("lines", {}), kept.get("uses", ())), kept)[:1]
+    act = career.action(day, {r["company"] for r in lead if r.get("company")}, hiring) if send else {}
     on_page = folded([*releases, *from_week, *news], [*shown, *stories, *({"id": i} for i in in_story)])
     listed, news = [r for r in on_page if r["kind"] != "news" and r["id"] not in in_story], [r for r in on_page if r["kind"] == "news"]
     plain_titles = kept.get("titles", {})
     shown, stories = ([r | {"title": plain_titles.get(r["id"]) or tidy(r["title"])} for r in rs] for rs in (shown, stories))
-    place = {r["id"]: k for k, r in enumerate(news_order(shown, stories, kept.get("lines", {})))}
+    place = {r["id"]: k for k, r in enumerate(news_order(shown, stories, kept.get("lines", {}), kept.get("uses", ())))}
     on_page = sorted(on_page, key=lambda r: place.get(r["id"], len(place)))
-    title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, news_order(shown, stories, kept.get("lines", {})),
+    title = plain_headline(step, plain_names().get(steps.get("pick", ""), steps.get("pick", "")), due, usable(news_order(shown, stories, kept.get("lines", {}), kept.get("uses", ())), kept),
                            {t: [p | {"title": plain_titles.get(p["id"], p["title"])} for p in ps] for t, ps in papers.items()})
     # Keep "BleedingEdge" in front: Gmail filters and the feedback search look for it.
     subject = f"BleedingEdge: {written or (kept['story']['headline'] if kept.get('story') else kept.get('question') or title)}" if send else ""
@@ -1623,11 +1671,12 @@ def compose(day: date, site: str = "", fetch=get_text, hooks: dict | None = None
              "draft": {"papers": [{"id": p["id"], "topic": t, "title": p["title"], "abstract": p.get("abstract", "")}
                                   for t, ps in papers.items() for p in ps[:PER_TOPIC]],
                        "releases": [{k: r.get(k, "") for k in ("id", "kind", "source", "title", "summary", "opening", "url", "points", "focus", "published", "earlier")}
-                                    | ({"your_company": r["company"]} if r.get("company") else {}) | ({"comments": r["comments"]} if r.get("comments") else {})
+                                    | ({"your_company": r["company"]} if r.get("company") else {}) | ({"your_tool": True} if r.get("your_tool") else {}) | ({"comments": r["comments"]} if r.get("comments") else {})
                                     for r in offered],
                        "news": [{k: r.get(k, "") for k in ("id", "source", "title", "summary", "url", "published", "focus")}
                                 | ({"your_company": r["company"]} if r.get("company") else {})
                                 for r in offered_news],
+                       "your_tools": stack.tools(day),
                        "pick": steps.get("pick", ""), "step_kind": steps.get("kind", "pick") if steps else "",
                        "step": step, "next_step": next_step,
                        "step_url": (steps.get("first_step") or "") if step else "",

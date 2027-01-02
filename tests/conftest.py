@@ -1,6 +1,6 @@
 import pytest
 
-from bleedingedge import brief, career, daily, feedback, latest, moves, site, tips, usage
+from bleedingedge import brief, career, daily, feedback, jobs, latest, moves, site, stack, tips, usage
 
 
 @pytest.fixture(autouse=True)
@@ -11,6 +11,9 @@ def _no_real_private_files(tmp_path, monkeypatch):
     monkeypatch.setattr(feedback, "STEPS", tmp_path / "steps")
     monkeypatch.setattr(career, "BOARD", tmp_path / "private" / "Board.json")
     monkeypatch.setattr(career, "SHOWN", tmp_path / "private" / "CareerShown.json")
+    monkeypatch.setattr(jobs, "PREFS", tmp_path / "private" / "JobPrefs.json")
+    monkeypatch.setattr(stack, "OUT", tmp_path / "private" / "Tools.json")
+    monkeypatch.setattr(stack, "FOLDER", tmp_path / "projects")   # nor look through your real projects
     monkeypatch.setattr(daily, "FRAGMENTS", tmp_path / "Fragments.csv")
     monkeypatch.setattr(daily, "DAYS", tmp_path / "days")       # nor the saved days of real emails
     monkeypatch.setattr(site, "DAYS", tmp_path / "days")
